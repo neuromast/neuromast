@@ -1,0 +1,75 @@
+{
+ "action": "propose",
+ "objective": {
+  "id": "obj:basil",
+  "author": "agent:claude-code-1",
+  "words": "Look after the basil. Tell me in the morning unless it is urgent.",
+  "subjects": [
+   "basil"
+  ],
+  "sources": [
+   "urn:nm:thing:31b611ee33e02a2d/soil_raw"
+  ],
+  "maintain": [
+   {
+    "fact": "moisture_index",
+    "builder": "calibrate@1"
+   },
+   {
+    "fact": "moisture_trend",
+    "builder": "window@1",
+    "params": {
+     "span_s": 86400
+    }
+   }
+  ],
+  "rules": [
+   "rule:basil-dry",
+   "rule:basil-morning"
+  ],
+  "tell": {
+   "default": "summary",
+   "route": "route:claude-code"
+  },
+  "review": "2027-02-22",
+  "expires": "2027-05-22T00:00:00Z"
+ },
+ "rules": [
+  {
+   "id": "rule:basil-dry",
+   "objective": "obj:basil",
+   "author": "agent:claude-code-1",
+   "label": "Basil is drying out",
+   "inputs": [
+    {
+     "id": "s",
+     "ref": "urn:nm:thing:31b611ee33e02a2d/soil_raw",
+     "kind": "measured",
+     "producer": "urn:nm:thing:31b611ee33e02a2d/soil_raw",
+     "max_age_ms": 180000,
+     "cal": "cal:3#a1c9",
+     "attest": "vouched"
+    }
+   ],
+   "condition": {
+    "id": "dry",
+    "input": "s",
+    "op": "gt",
+    "value": 26100
+   },
+   "hold_ms": 1800000,
+   "rearm": {
+    "after_clear_ms": 3600000
+   },
+   "cooldown_ms": 21600000,
+   "effect": {
+    "tell": {
+     "level": "wake",
+     "route": "route:claude-code",
+     "evidence": "summary"
+    }
+   },
+   "expires": "2027-05-21T00:00:00Z"
+  }
+ ]
+}

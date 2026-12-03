@@ -1,0 +1,8 @@
+name = "cyberbrick-core"
+family = "esp32"
+label = "simulated"
+shows = "An onboard button, a capped pixel pulse and a local stop latch"
+capabilities = ["state", "pulse"]
+acts = true
+run = "uv run python examples/esp32/cyberbrick-core/client.py"
+output = "output.txt"

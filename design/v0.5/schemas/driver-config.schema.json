@@ -1,0 +1,67 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/driver-config.schema.json",
+ "title": "The --config file of a service or adapter",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "JSON, written by the launcher and readable only by the node's account.",
+ "type": "object",
+ "properties": {
+  "thing": {
+   "type": "string",
+   "pattern": "^urn:nm:thing:[0-9a-f]{16}$"
+  },
+  "launched_by": {
+   "enum": [
+    "driver_host",
+    "authority"
+   ]
+  },
+  "config": {
+   "type": "object",
+   "additionalProperties": {
+    "oneOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer"
+     },
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "secret_fd": {
+        "type": "integer",
+        "minimum": 3
+       }
+      },
+      "required": [
+       "secret_fd"
+      ],
+      "additionalProperties": false
+     }
+    ]
+   },
+   "description": "One entry per key of driver.json's config. A secret is the number of an inherited, read-once file descriptor, never a value."
+  },
+  "ops": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    }
+   },
+   "description": "Per output ref, the operations qualified on this installation. Others are refused as unavailable."
+  }
+ },
+ "required": [
+  "thing",
+  "launched_by",
+  "config"
+ ],
+ "additionalProperties": false
+}

@@ -1,0 +1,14 @@
+{
+ "cmd": "c9",
+ "refused": {
+  "reason": "out_of_range",
+  "field": "for_ms",
+  "value": 900,
+  "unit": "ms",
+  "bound": 500,
+  "enforcer": "device",
+  "retry": "never"
+ },
+ "receipt": "rcpt:0219",
+ "journal_rev": 219
+}

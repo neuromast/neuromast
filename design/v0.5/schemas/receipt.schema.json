@@ -1,0 +1,329 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/receipt.schema.json",
+ "title": "Receipt: one journal entry for a request, refusal or outcome",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "A signature says who reported. It cannot make a false completion true; basis says how the outcome is known.",
+ "type": "object",
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^rcpt:"
+  },
+  "journal_rev": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "prev": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "at": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "principal": {
+   "type": "string"
+  },
+  "grant": {
+   "type": "string",
+   "pattern": "^grant:"
+  },
+  "grant_digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "route": {
+   "type": "string",
+   "pattern": "^route:"
+  },
+  "liveness": {
+   "enum": [
+    "transport",
+    "host_asserted",
+    "observed",
+    "owner",
+    "rule"
+   ]
+  },
+  "origin": {
+   "enum": [
+    "direct",
+    "rule",
+    "routine"
+   ]
+  },
+  "approval": {
+   "type": "string",
+   "pattern": "^approval:"
+  },
+  "objective": {
+   "type": "string",
+   "pattern": "^obj:"
+  },
+  "occurrence": {
+   "type": "string"
+  },
+  "cmd": {
+   "type": "string"
+  },
+  "target": {
+   "type": "string"
+  },
+  "args": {
+   "type": "object"
+  },
+  "device": {
+   "type": "object",
+   "properties": {
+    "thing": {
+     "type": "string",
+     "pattern": "^urn:nm:thing:[0-9a-f]{16}$"
+    },
+    "boot": {
+     "type": "string"
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "thing"
+   ],
+   "additionalProperties": false
+  },
+  "reservation": {
+   "type": "object",
+   "properties": {
+    "budget_key": {
+     "type": "string"
+    },
+    "amount": {
+     "type": "object"
+    },
+    "state": {
+     "enum": [
+      "held",
+      "spent",
+      "released"
+     ]
+    }
+   },
+   "required": [
+    "budget_key",
+    "amount",
+    "state"
+   ],
+   "additionalProperties": false
+  },
+  "checks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "check": {
+      "enum": [
+       "stop_latch",
+       "principal",
+       "grant",
+       "command_identity",
+       "liveness",
+       "limits",
+       "approval",
+       "preconditions",
+       "reservation",
+       "authority",
+       "device"
+      ]
+     },
+     "result": {
+      "enum": [
+       "pass",
+       "fail",
+       "skipped"
+      ]
+     }
+    },
+    "required": [
+     "check",
+     "result"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "outcome": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "enum": [
+      "accepted",
+      "running",
+      "completed",
+      "failed",
+      "cancelled",
+      "unknown",
+      "safe",
+      "stopping",
+      "not_reached"
+     ]
+    },
+    "basis": {
+     "enum": [
+      "reported",
+      "read_back",
+      "native",
+      "witnessed"
+     ]
+    },
+    "reason": {
+     "description": "Gateway observation explaining an unconfirmed stop: no matching reply arrived (reply_missing), the transport failed or the link was offline (link_unavailable), a reconnect confirmed a different boot without a valid stop reply (boot_changed), or a reply failed to confirm the requested stop (invalid_reply).",
+     "enum": [
+      "reply_missing",
+      "link_unavailable",
+      "boot_changed",
+      "invalid_reply"
+     ]
+    },
+    "latched": {
+     "type": "boolean"
+    },
+    "result": {
+     "$ref": "methods.schema.json#/$defs/result_ref"
+    }
+   },
+   "required": [
+    "state"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "state": {
+      "const": "unknown"
+     }
+    },
+    "required": [
+     "state"
+    ]
+   },
+   "then": {
+    "not": {
+     "required": [
+      "basis"
+     ]
+    }
+   },
+   "else": {
+    "properties": {
+     "reason": false
+    },
+    "required": [
+     "basis"
+    ]
+   }
+  },
+  "authority": {
+   "enum": [
+    "shared_account",
+    "own_account",
+    "own_host"
+   ],
+   "description": "Where the authority service ran for this entry, relative to the gateway (SP-5)."
+  },
+  "refused": {
+   "$ref": "refusal.schema.json"
+  },
+  "spent": {
+   "type": "object"
+  },
+  "simulated": {
+   "type": "boolean"
+  },
+  "sig": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "id",
+  "journal_rev",
+  "prev",
+  "at",
+  "principal",
+  "grant",
+  "grant_digest",
+  "route",
+  "liveness",
+  "origin",
+  "authority",
+  "cmd",
+  "target",
+  "checks",
+  "sig"
+ ],
+ "additionalProperties": false,
+ "oneOf": [
+  {
+   "required": [
+    "outcome"
+   ]
+  },
+  {
+   "required": [
+    "refused"
+   ]
+  }
+ ],
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "origin": {
+      "enum": [
+       "rule",
+       "routine"
+      ]
+     }
+    },
+    "required": [
+     "origin"
+    ]
+   },
+   "then": {
+    "required": [
+     "approval"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "origin": {
+      "const": "direct"
+     },
+     "liveness": {
+      "enum": [
+       "transport",
+       "host_asserted",
+       "observed"
+      ]
+     }
+    },
+    "required": [
+     "origin",
+     "liveness"
+    ]
+   },
+   "then": {
+    "properties": {
+     "authority": {
+      "enum": [
+       "own_account",
+       "own_host"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

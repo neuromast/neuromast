@@ -1,0 +1,30 @@
+{
+  "label": "scripted",
+  "note": "Recorded from the real sample run in results.real.json.",
+  "model": {
+    "id": "Roboflow/rf-detr-nano",
+    "digest": "sha256:497b1dbcc8f9d115b806fb82d140d7e22e5b5c3fba45abefef39dd4f99c1f737",
+    "licence": "Apache-2.0",
+    "runtime": {
+      "name": "Transformers / PyTorch",
+      "version": "5.14.0 / 2.13.0+cu130",
+      "device": "cuda:0",
+      "precision": "fp16"
+    },
+    "provenance": "provenanced",
+    "source": "https://huggingface.co/Roboflow/rf-detr-nano/tree/9f201577d9415f0378084748d27e68586e6b3600"
+  },
+  "inputs": {
+    "scenario": "sha256:72497bc47e40bae96e18c58e11a93f7c24cc0f46b09bbaefcd8224ade9a01a71"
+  },
+  "outputs": {
+    "crop": {
+      "detections": [
+        {
+          "label": "cat",
+          "score": 0.9341
+        }
+      ]
+    }
+  }
+}

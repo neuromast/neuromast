@@ -1,0 +1,4 @@
+soil_raw 24718 (no unit) 0.2 s old measured simulated
+  from urn:nm:thing:477e32628048a536/soil_raw
+button False (no unit) 0.2 s old measured simulated
+  from urn:nm:thing:477e32628048a536/button

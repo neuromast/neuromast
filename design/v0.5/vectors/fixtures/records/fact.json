@@ -1,0 +1,18 @@
+{
+ "subject": "basil",
+ "fact": "moisture_index",
+ "value": 0.31,
+ "unit": "/",
+ "kind": "computed",
+ "state": "fresh",
+ "observed": "2026-11-22T20:41:00Z",
+ "produced": "2026-11-22T20:41:01Z",
+ "valid_until": "2026-11-22T20:44:00Z",
+ "producer": "builder:calibrate@1",
+ "inputs": [
+  "urn:nm:thing:31b611ee33e02a2d/soil_raw#b7.27"
+ ],
+ "cal": "cal:3#a1c9",
+ "attest": "vouched",
+ "journal_rev": 211
+}

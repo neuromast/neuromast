@@ -1,0 +1,185 @@
+{
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. Capability types and quantity names. Additions are by pull request, with no fee. Matter cluster names are hints for adapters and were not checked against the Matter specification for this draft.",
+ "types": [
+  {
+   "type": "measure",
+   "meaning": "A number with a unit",
+   "maps_to": "WoT property; SenML",
+   "matter": "Matter measurement clusters",
+   "output": false,
+   "member": "properties",
+   "wire": "read: pack"
+  },
+  {
+   "type": "state",
+   "meaning": "A boolean or one of a closed list",
+   "maps_to": "WoT property",
+   "matter": "Matter OnOff, BooleanState",
+   "output": false,
+   "member": "properties",
+   "wire": "read: pack"
+  },
+  {
+   "type": "detect",
+   "meaning": "A model's claim about fixed regions; always inferred",
+   "maps_to": "WoT property plus a model digest",
+   "matter": null,
+   "output": false,
+   "member": "properties",
+   "wire": "read: claims[]"
+  },
+  {
+   "type": "capture",
+   "meaning": "A frame, clip or trace, read as a handle and released only as evidence",
+   "maps_to": "WoT property returning a handle",
+   "matter": null,
+   "output": false,
+   "member": "properties",
+   "wire": "read: captures[], then read {handle, part}"
+  },
+  {
+   "type": "switch",
+   "meaning": "A two-state output, held under a lease",
+   "maps_to": "WoT action",
+   "matter": "Matter OnOff",
+   "output": true,
+   "member": "actions",
+   "wire": "write {on}"
+  },
+  {
+   "type": "level",
+   "meaning": "A bounded numeric output or setpoint, held under a lease",
+   "maps_to": "WoT action",
+   "matter": "Matter LevelControl",
+   "output": true,
+   "member": "actions",
+   "wire": "write {level_<unit>}"
+  },
+  {
+   "type": "pulse",
+   "meaning": "A self-ending output",
+   "maps_to": "WoT action",
+   "matter": null,
+   "output": true,
+   "member": "actions",
+   "wire": "write {for_ms}"
+  },
+  {
+   "type": "run",
+   "meaning": "A native job: start, pause, resume, cancel",
+   "maps_to": "WoT action; LADS program; SiLA observable command; ROS action",
+   "matter": null,
+   "output": true,
+   "member": "actions",
+   "wire": "write {op, and one of program, of, job}"
+  },
+  {
+   "type": "show",
+   "meaning": "One of a fixed list of messages, or a light, for the person in the room",
+   "maps_to": "WoT action",
+   "matter": null,
+   "output": true,
+   "member": "actions",
+   "wire": "write {msg, for_ms}"
+  }
+ ],
+ "quantities": [
+  {
+   "name": "temperature",
+   "unit": "Cel",
+   "matter_cluster": "TemperatureMeasurement",
+   "note": null
+  },
+  {
+   "name": "humidity",
+   "unit": "%RH",
+   "matter_cluster": "RelativeHumidityMeasurement",
+   "note": null
+  },
+  {
+   "name": "pressure",
+   "unit": "Pa",
+   "matter_cluster": "PressureMeasurement",
+   "note": null
+  },
+  {
+   "name": "illuminance",
+   "unit": "lx",
+   "matter_cluster": "IlluminanceMeasurement",
+   "note": null
+  },
+  {
+   "name": "sound_level",
+   "unit": "dB",
+   "matter_cluster": null,
+   "note": null
+  },
+  {
+   "name": "gas_resistance",
+   "unit": "Ohm",
+   "matter_cluster": null,
+   "note": null
+  },
+  {
+   "name": "mass",
+   "unit": "kg",
+   "matter_cluster": null,
+   "note": null
+  },
+  {
+   "name": "contact",
+   "unit": null,
+   "matter_cluster": "BooleanState",
+   "note": null
+  },
+  {
+   "name": "button",
+   "unit": null,
+   "matter_cluster": "Switch",
+   "note": null
+  },
+  {
+   "name": "soil_raw",
+   "unit": null,
+   "matter_cluster": null,
+   "note": "An ADC count with no unit"
+  },
+  {
+   "name": "moisture_index",
+   "unit": "/",
+   "matter_cluster": null,
+   "note": "SenML ratio; 1.0 is the wet reference of this installation"
+  }
+ ],
+ "unknown_reasons": [
+  "open_circuit",
+  "no_response",
+  "out_of_range",
+  "warming_up",
+  "blind",
+  "fault"
+ ],
+ "claim_reasons": [
+  "occluded",
+  "dark",
+  "blurred",
+  "out_of_view"
+ ],
+ "direction_keys": {
+  "pulse": [
+   "pulse"
+  ],
+  "show": [
+   "show"
+  ],
+  "switch": [
+   "on",
+   "off"
+  ],
+  "level": [
+   "up",
+   "down"
+  ],
+  "run": "each value of args.op"
+ }
+}

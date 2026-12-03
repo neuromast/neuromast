@@ -1,0 +1,271 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_setup.json",
+ "title": "nm_setup: input",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: setup. Changes gateway records only, with outputs inhibited. It grants no bytes and no outputs.",
+ "type": "object",
+ "properties": {
+  "action": {
+   "enum": [
+    "candidates",
+    "check",
+    "calibrate_point",
+    "calibrate_commit",
+    "probe_replaced",
+    "status"
+   ]
+  },
+  "thing": {
+   "type": "string"
+  },
+  "step": {
+   "enum": [
+    "wiring",
+    "health",
+    "stop_seen"
+   ]
+  },
+  "ref": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]{0,31}$"
+  },
+  "label": {
+   "type": "string",
+   "description": "e.g. dry or moist."
+  },
+  "repeat": {
+   "type": "integer",
+   "minimum": 1
+  }
+ },
+ "required": [
+  "action"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "candidates"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {}
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "check"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "required": [
+     "thing"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "calibrate_point"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "required": [
+     "thing",
+     "ref",
+     "label"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "calibrate_commit"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "required": [
+     "thing",
+     "ref"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "probe_replaced"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "required": [
+     "thing",
+     "ref"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "status"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {}
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "candidates"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "check"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "thing",
+      "step"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "calibrate_point"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "thing",
+      "ref",
+      "label",
+      "repeat"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "calibrate_commit"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "thing",
+      "ref"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "probe_replaced"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "thing",
+      "ref"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "status"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "thing"
+     ]
+    }
+   }
+  }
+ ]
+}

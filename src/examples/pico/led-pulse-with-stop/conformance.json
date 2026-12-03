@@ -1,0 +1,12 @@
+{
+  "label": "simulated",
+  "profile": "bench-led",
+  "target": "serial",
+  "checks": {
+    "route/probe": "pass",
+    "route/session": "pass",
+    "route/describe": "pass",
+    "route/read": "pass",
+    "route/fixture": "skip"
+  }
+}

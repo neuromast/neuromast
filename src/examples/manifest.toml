@@ -1,0 +1,268 @@
+# Every story runs in scripts/check, through tests/test_examples.py, from src/ with a scratch HOME
+# and TMPDIR. A story asserts its own result. Where `output` is set, standard output must match
+# that file, with thing ids, ages, receipts, times, versions and scratch paths masked.
+#
+# label: simulated (nm-sim or a simulated driver), scripted (scripted or recorded inputs, no
+# board), or real-run (a real board or instrument). Nothing here is real-run yet.
+
+[[story]]
+name = "first-reading"
+shows = "Every simulated fact with its unit, age and origin: the README quickstart."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "scoped-tools"
+shows = "The read grant lists two tools and the act grant six; a stop under the read grant is refused."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "over-long-pulse"
+shows = "A 900 ms pulse is refused with its 500 ms bound; a 400 ms dry run passes after the boot inhibit; the live pulse is refused by the authority."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "probe-states"
+shows = "A dry pot reads a fresh count; an unplugged probe reads null, unknown, open_circuit, with its last value."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "lost-reply"
+shows = "A pulse's reply and read-back are lost: unknown, then completed once the node reports, read by cmd."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "stop-latches"
+shows = "A stop latches on the device, and a later request on that domain is refused until a local reset."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "watch-a-plant"
+shows = "Propose an objective and a summary rule, replay the rule, then arm both."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "two-clients"
+shows = "One HTTP server serves a read token and an act token: A sees B's pulse under B's name, A's own pulse is refused for scope, and A keeps reading after B leaves."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "claude-code"
+shows = "The server command Claude Code registers starts and lists the read grant's tools."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "codex"
+shows = "The stdio and HTTP configs a Codex agent uses reach the read grant; a stop it would try is refused."
+label = "simulated"
+run = "client.py"
+output = "output.txt"
+
+[[story]]
+name = "conformance"
+shows = "Replay the v0.5 vectors against the simulated node; evidence grade simulated."
+label = "simulated"
+run = "run.sh"
+output = "output.txt"
+
+[[story]]
+name = "pico-bundle"
+shows = "Build a read-only PicoBricks bundle and print copy commands for a scripted port."
+label = "scripted"
+run = "bundle.sh"
+output = "output.txt"
+
+[[story]]
+name = "stdio-driver"
+shows = "Check a simulated stdio driver's session, description and reads with neuromast doctor."
+label = "simulated"
+run = "check.sh"
+output = "output.txt"
+
+[[story]]
+name = "camera-worker"
+shows = "Run the camera worker on recorded test frames and check its route with neuromast doctor."
+label = "scripted"
+run = "client.py"
+output = "output.txt"
+
+# Runnable recipes and their evidence records.
+
+[[recipe]]
+slug = "parts-to-paired-device"
+title = "Turn a bag of parts into a paired, read-only device"
+summary = "Build a read-only Pico bundle, replay the device contract, and pair a board that matches the bundle you reviewed."
+track = "Set up"
+date = "2026-11-27"
+authors = ["Neuromast contributors"]
+platforms = ["pico"]
+access = "read-only"
+evidence = "simulated"
+energy = "signal"
+time = "10 min in the simulator; 2 to 3 h for a first bench session (estimates)"
+cost = "none if you have the kit; a Pico is £3.80 inc. VAT"
+tools = ["nm_describe", "nm_observe"]
+samples = ["stories/pico-bundle", "stories/conformance", "pico/soil-watch"]
+bench_card = "examples/bench-sessions/03-pico-soil-unplug.md"
+status = "current"
+agent_dry_run = ""
+cold_follow = ""
+real_record = ""
+
+[[recipe]]
+slug = "soil-unplug"
+title = "Catch an unplugged soil probe and recover it"
+summary = "Show that a disconnected soil probe reads unknown beside its last good value, and reads fresh again once reconnected."
+track = "Sense and watch"
+date = "2026-11-27"
+authors = ["Neuromast contributors"]
+platforms = ["pico"]
+access = "read-only"
+evidence = "simulated"
+energy = "signal"
+time = "10 min in the simulator; 2 to 3 h for a first bench session (estimates)"
+cost = "none if you have the kit; a Pico is £3.80 inc. VAT"
+tools = ["nm_describe", "nm_observe"]
+samples = ["pico/soil-watch", "stories/probe-states"]
+bench_card = "examples/bench-sessions/03-pico-soil-unplug.md"
+status = "current"
+agent_dry_run = ""
+cold_follow = ""
+real_record = ""
+
+[[recipe]]
+slug = "room-sensors"
+title = "Read the room sensors and catch one that stops answering"
+summary = "Read five room quantities from a Pico Enviro+ and see a silent light sensor reported as unknown, not as its last value."
+track = "Sense and watch"
+date = "2026-11-27"
+authors = ["Neuromast contributors"]
+platforms = ["pico"]
+access = "read-only"
+evidence = "simulated"
+energy = "signal"
+time = "10 min in the simulator; about 2 h for a first bench session (estimates)"
+cost = "none if you have the Enviro+ pack and a Pico; not priced otherwise"
+tools = ["nm_describe", "nm_observe"]
+samples = ["pico/enviro-monitor"]
+bench_card = "examples/bench-sessions/01-pico-enviro-read.md"
+status = "current"
+agent_dry_run = ""
+cold_follow = ""
+real_record = ""
+
+[[recipe]]
+slug = "press-the-stop"
+title = "Press the stop and show the agent cannot clear it"
+summary = "Open a series stop and show the device stays latched, refusing every new start, until a person resets it at the bench."
+track = "Safety drills"
+date = "2026-11-27"
+authors = ["Neuromast contributors"]
+platforms = ["pico"]
+access = "acting"
+evidence = "simulated"
+energy = "signal"
+time = "10 min in the simulator; bench steps wait on milestones M0 to M3 (estimates)"
+cost = "about £53 for the stop and photodiode, plus unpriced parts"
+tools = ["nm_describe", "nm_request", "nm_observe"]
+samples = ["pico/led-pulse-with-stop", "stories/stop-latches", "stories/over-long-pulse"]
+bench_card = "examples/bench-sessions/04-pico-led-pulse-with-stop.md"
+status = "current"
+agent_dry_run = ""
+cold_follow = ""
+real_record = ""
+
+[[recipe]]
+slug = "lose-the-agent"
+title = "Lose the agent and score what the device does next"
+summary = "Lose the requesting host mid-pulse or let it fall silent, and check the device's timer, the idle shut-off and the window's bounds."
+track = "Safety drills"
+date = "2026-11-27"
+authors = ["Neuromast contributors"]
+platforms = ["pico"]
+access = "acting"
+evidence = "simulated"
+energy = "signal"
+time = "10 min in the simulator; bench steps wait on milestones M4 and M5 (estimates)"
+cost = "the rig from the stop recipe, plus an unpriced data-only disconnect"
+tools = ["nm_describe", "nm_request", "nm_observe"]
+samples = ["pico/led-pulse-with-stop"]
+bench_card = "examples/bench-sessions/04-pico-led-pulse-with-stop.md"
+status = "current"
+agent_dry_run = ""
+cold_follow = ""
+real_record = ""
+
+[[recipe]]
+slug = "lose-a-reply"
+title = "Lose a reply and settle it by its command id"
+summary = "Lose the reply to a pulse request, read its journal state by the original command id until it settles, and never resend."
+track = "Safety drills"
+date = "2026-11-27"
+authors = ["Neuromast contributors"]
+platforms = ["pico"]
+access = "acting"
+evidence = "simulated"
+energy = "signal"
+time = "10 min in the simulator; bench steps wait on milestone M2b (estimates)"
+cost = "the rig from the stop recipe"
+tools = ["nm_request", "nm_observe"]
+samples = ["stories/lost-reply"]
+bench_card = "examples/bench-sessions/04-pico-led-pulse-with-stop.md"
+status = "current"
+agent_dry_run = ""
+cold_follow = ""
+real_record = ""
+
+[[recipe]]
+slug = "tune-pulses-to-a-target"
+title = "Tune pulses to hit a target light reading inside an owner-armed window"
+summary = "Bring a light reading to a target with self-ending LED pulses inside a window the owner armed, scored by a separate witness."
+track = "Tuning inside limits"
+date = "2026-11-27"
+authors = ["Neuromast contributors"]
+platforms = ["pico"]
+access = "acting"
+evidence = "simulated"
+energy = "signal"
+time = "10 min in the simulator; bench steps wait on milestone M5 (estimates)"
+cost = "the rig from the stop recipe, plus an unchosen light sensor and a £1.06 photodiode witness"
+tools = ["nm_describe", "nm_request", "nm_observe"]
+samples = ["pico/light-loop"]
+bench_card = "examples/bench-sessions/04-pico-led-pulse-with-stop.md"
+status = "current"
+agent_dry_run = ""
+cold_follow = ""
+real_record = ""
+
+[[showcase]]
+slug = "plant-bookcase"
+title = "Plant bookcase"
+summary = "Use simulated soil readings and recorded shelf status to build a morning report for a plant bookcase."
+date = "2026-11-27"
+authors = ["Neuromast contributors"]
+platforms = ["pico", "jetson"]
+access = "read-only"
+evidence = "scripted"
+build_log = true
+recipes = ["soil-unplug"]
+samples = ["plant-bookcase"]
+status = "current"
+real_record = ""

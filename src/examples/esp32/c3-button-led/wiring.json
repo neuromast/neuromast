@@ -1,0 +1,41 @@
+{
+  "label": "scripted",
+  "verified": false,
+  "pins": [
+    {
+      "pin": "GPIO3",
+      "connects_to": "Momentary button to GND, internal pull-up",
+      "direction": "input",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "GPIO10",
+      "connects_to": "1 k\u03a9 resistor, normally closed stop pole A, LED anode; 10 k\u03a9 pulldown to GND",
+      "direction": "output",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "GPIO1",
+      "connects_to": "Normally closed stop pole B to GND, internal pull-up",
+      "direction": "input",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "GND",
+      "connects_to": "LED cathode, button return, stop sense return and GPIO10 pulldown",
+      "direction": "return",
+      "voltage": "0 V",
+      "verified": false
+    },
+    {
+      "pin": "USB",
+      "connects_to": "Host data cable via native Serial/JTAG or the board's UART0 bridge",
+      "direction": "bidirectional",
+      "voltage": "5 V USB supply",
+      "verified": false
+    }
+  ]
+}

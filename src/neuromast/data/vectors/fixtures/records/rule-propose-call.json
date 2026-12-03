@@ -1,0 +1,46 @@
+{
+ "action": "propose",
+ "rule": {
+  "id": "rule:basil-button",
+  "objective": "obj:basil",
+  "author": "agent:claude-code-1",
+  "label": "Button blinks the lamp",
+  "inputs": [
+   {
+    "id": "b",
+    "ref": "urn:nm:thing:31b611ee33e02a2d/button",
+    "kind": "measured",
+    "producer": "urn:nm:thing:31b611ee33e02a2d/button",
+    "max_age_ms": 500,
+    "attest": "vouched"
+   }
+  ],
+  "condition": {
+   "id": "press",
+   "input": "b",
+   "op": "eq",
+   "value": true
+  },
+  "hold_ms": 50,
+  "cooldown_ms": 2000,
+  "effect": {
+   "then": {
+    "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+    "args": {
+     "for_ms": 250
+    },
+    "max_starts_per_day": 20,
+    "max_total": {
+     "on_ms_per_day": 5000
+    }
+   }
+  },
+  "tunable": {
+   "cooldown_ms": {
+    "min": 1000,
+    "max": 10000
+   }
+  },
+  "expires": "2026-12-22T00:00:00Z"
+ }
+}

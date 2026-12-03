@@ -1,0 +1,27 @@
+{
+ "id": "approval:three-blinks-1",
+ "kind": "routine",
+ "subject": "routine:three-blinks",
+ "subject_digest": "sha256:ad9dd655d46f7101c971420044a1a5f6e44752cbe049dc64aeaf06f6758b31fe",
+ "principal": "agent:claude-code-1",
+ "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+ "scope": "act",
+ "class": "benign",
+ "worst_case": "three pulses of 200 ms each time it runs, at most 10 runs a day",
+ "producers": [
+  {
+   "ref": "urn:nm:thing:31b611ee33e02a2d/button",
+   "producer": "urn:nm:thing:31b611ee33e02a2d/button"
+  }
+ ],
+ "max_starts_per_day": 10,
+ "max_total": {
+  "on_ms_per_day": 6000
+ },
+ "given": {
+  "at": "2026-11-22T19:30:00Z",
+  "method": "webauthn"
+ },
+ "expires": "2026-12-22T00:00:00Z",
+ "journal_rev": 197
+}

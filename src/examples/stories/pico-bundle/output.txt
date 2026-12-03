@@ -1,0 +1,4 @@
+mpremote connect /dev/cu.usbmodem-example cp -r /tmp/tmp.k3JqXw0b/pico-bundle/firmware /tmp/tmp.k3JqXw0b/pico-bundle/neuromast :/
+mpremote connect /dev/cu.usbmodem-example cp /tmp/tmp.k3JqXw0b/pico-bundle/manifest.json /tmp/tmp.k3JqXw0b/pico-bundle/pico-build.json :/
+mpremote connect /dev/cu.usbmodem-example cp /tmp/tmp.k3JqXw0b/pico-bundle/main.py :/main.py
+mpremote connect /dev/cu.usbmodem-example reset

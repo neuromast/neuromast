@@ -1,0 +1,33 @@
+{
+  "image": "chelsea.png",
+  "static_image": true,
+  "retention_s": 0,
+  "max_age_ms": 8000,
+  "task": "detect",
+  "title": "Object counts",
+  "purpose": "Count allowed objects in the public test photo",
+  "crop": [
+    5,
+    5,
+    441,
+    290
+  ],
+  "mask": [
+    [
+      4,
+      4,
+      433,
+      282
+    ]
+  ],
+  "labels": [
+    "cat",
+    "bottle",
+    "cup"
+  ],
+  "public_input": {
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.26.0/src/skimage/data/chelsea.png",
+    "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+    "licence": "CC0-1.0"
+  }
+}

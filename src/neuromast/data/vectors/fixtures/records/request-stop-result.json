@@ -1,0 +1,8 @@
+{
+ "cmd": "s1",
+ "state": "safe",
+ "basis": "reported",
+ "latched": true,
+ "receipt": "rcpt:0240",
+ "journal_rev": 240
+}

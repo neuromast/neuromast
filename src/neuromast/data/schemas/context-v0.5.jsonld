@@ -1,0 +1,46 @@
+{
+ "@context": {
+  "@version": 1.1,
+  "nm": "https://neuromast.example/ns/v0.5#",
+  "nm:site": {
+   "@id": "nm:site",
+   "@type": "@json"
+  },
+  "nm:fresh": {
+   "@id": "nm:fresh",
+   "@type": "@json"
+  },
+  "nm:limits": {
+   "@id": "nm:limits",
+   "@type": "@json"
+  },
+  "nm:safe": {
+   "@id": "nm:safe",
+   "@type": "@json"
+  },
+  "nm:detect": {
+   "@id": "nm:detect",
+   "@type": "@json"
+  },
+  "nm:capture": {
+   "@id": "nm:capture",
+   "@type": "@json"
+  },
+  "nm:show": {
+   "@id": "nm:show",
+   "@type": "@json"
+  },
+  "nm:compute": {
+   "@id": "nm:compute",
+   "@type": "@json"
+  },
+  "nm:couples": {
+   "@id": "nm:couples",
+   "@container": "@set"
+  },
+  "nm:interlocks": {
+   "@id": "nm:interlocks",
+   "@container": "@set"
+  }
+ }
+}

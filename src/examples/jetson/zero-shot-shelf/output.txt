@@ -1,0 +1,4 @@
+scripted | inferred | fresh
+google/siglip-base-patch16-224 | Apache-2.0 | provenanced
+left: pixel empty | zero-shot occupied pocket (0.8670) | reference empty (distance 0.000000, threshold 0.10)
+right: pixel occupied | zero-shot occupied pocket (0.9598) | reference occupied (distance 0.403606, threshold 0.10)

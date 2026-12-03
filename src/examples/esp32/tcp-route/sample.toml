@@ -1,0 +1,8 @@
+name = "tcp-route"
+family = "esp32"
+label = "simulated"
+shows = "Die temperature and reed contact over authenticated loopback TCP, with last-valid readings after link loss"
+capabilities = ["measure", "state"]
+acts = false
+run = "uv run python examples/esp32/tcp-route/client.py"
+output = "output.txt"

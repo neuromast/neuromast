@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 610" width="720" height="610" role="img" aria-labelledby="wiring-esp32-tcp-route-title wiring-esp32-tcp-route-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="wiring-esp32-tcp-route-title">TCP adds no wiring: the reed contact is still the only part you wire</title>
+<desc id="wiring-esp32-tcp-route-desc">TCP adds no wiring: the reed contact is still the only part you wire. Candidate wiring, unverified: check against a photograph of your board. A schematic for the esp32/tcp-route sample: the ESP32-C3 development board on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line carries load current; a thin line is a sense, signal or supply net. Pins: GPIO4, input, 3.3 V logic, no external voltage: Normally open dry reed contact to GND, using the internal pull-up; GPIO9, input, 3.3 V logic: Board BOOT button to GND, used for pairing only after boot; USB, bidirectional, 5 V USB supply: Host data cable via native Serial/JTAG or the board's UART0 bridge. Read-only: the profile exports no action, so there is nothing to stop. After serial pairing the same authenticated frames run over Wi-Fi TCP; the radio is inside the board and adds no wire. Pins and voltages are scripted, from examples/esp32/tcp-route/wiring.json; none has been checked on a board.</desc>
+<rect width="720" height="610" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">TCP adds no wiring: the reed contact is still the only part you wire</text>
+<rect x="24" y="56" width="672" height="34" rx="8" fill="#FBEAF0" stroke="#993556" stroke-width="1.25"/>
+<text x="360" y="78.6" font-size="16" font-weight="600" text-anchor="middle" fill="#72243E">Candidate wiring, unverified: check against a photograph of your board</text>
+<rect x="24" y="108" width="144" height="378" fill="#F1EFE8" stroke="#7A7972" stroke-width="1"/>
+<text x="96" y="133.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">ESP32-C3</text>
+<text x="96" y="153.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">development</text>
+<text x="96" y="173.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">board</text>
+<text x="96" y="192.2" font-size="12" text-anchor="middle" fill="#5F5E5A">pins used</text>
+<text x="34" y="436.2" font-size="12" fill="#5F5E5A">die temperature</text>
+<text x="34" y="454.2" font-size="12" fill="#5F5E5A">sensor: inside the</text>
+<text x="34" y="472.2" font-size="12" fill="#5F5E5A">chip, no wiring</text>
+<text x="160" y="234.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GPIO4</text>
+<text x="176" y="222.2" font-size="12" fill="#5F5E5A">input · 3.3 V logic, no external voltage</text>
+<text x="176" y="248.2" font-size="12" fill="#5F5E5A">internal pull-up</text>
+<path d="M168 230 L540 230" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="230" r="4.5" fill="#16805F"/>
+<circle cx="456" cy="230" r="3" fill="#7A7972"/>
+<circle cx="484" cy="230" r="3" fill="#7A7972"/>
+<rect x="457" y="228" width="26" height="4" fill="#FFFFFF"/>
+<path d="M456 230 L483 219" stroke="#7A7972" stroke-width="2" fill="none"/>
+<text x="470" y="206.9" font-size="14" text-anchor="middle" fill="#5F5E5A">dry reed contact, NO</text>
+<path d="M540 230 V238 M529 238 H551 M533 243 H547 M537 248 H543" stroke="#7A7972" stroke-width="2" fill="none"/>
+<text x="160" y="322.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GPIO9</text>
+<text x="176" y="310.2" font-size="12" fill="#5F5E5A">input · 3.3 V logic</text>
+<path d="M168 318 L300 318" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="318" r="4.5" fill="#16805F"/>
+<rect x="300" y="289" width="290" height="58" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="445" y="313.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">BOOT button, on the board</text>
+<text x="445" y="332.9" font-size="14" text-anchor="middle" fill="#5F5E5A">pairing, after boot</text>
+<text x="160" y="402.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">USB</text>
+<text x="176" y="390.2" font-size="12" fill="#5F5E5A">both ways · 5 V USB supply</text>
+<path d="M168 398 L340 398" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="398" r="4.5" fill="#7A7972"/>
+<rect x="340" y="369" width="290" height="58" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="485" y="393.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Host USB cable</text>
+<text x="485" y="412.9" font-size="14" text-anchor="middle" fill="#5F5E5A">serial pairing, supply</text>
+<text x="24" y="520.9" font-size="14" fill="#5F5E5A">Read-only: the profile exports no action, so there is nothing to stop. After serial pairing the same</text>
+<text x="24" y="540.9" font-size="14" fill="#5F5E5A">authenticated frames run over Wi-Fi TCP; the radio is inside the board and adds no wire.</text>
+<text x="24" y="564.9" font-size="14" fill="#5F5E5A">Pins and voltages are scripted, from examples/esp32/tcp-route/wiring.json; none has been</text>
+<text x="24" y="584.9" font-size="14" fill="#5F5E5A">checked on a board.</text>
+</svg>

@@ -1,0 +1,351 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/routine.schema.json",
+ "title": "Routine: a short typed list of steps",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "No loops, branches or scripts in v0.5: write, wait, check a measured fact, stop. Every write is admitted separately by the device. The digest is taken as for a rule.",
+ "type": "object",
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^routine:"
+  },
+  "revision": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "author": {
+   "type": "string"
+  },
+  "label": {
+   "type": "string",
+   "description": "For people. Never evaluated."
+  },
+  "inputs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+     },
+     "type": {
+      "enum": [
+       "integer",
+       "boolean"
+      ]
+     },
+     "min": {
+      "type": "integer"
+     },
+     "max": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "type"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "steps": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/step"
+   },
+   "minItems": 1,
+   "maxItems": 16
+  },
+  "max_run_ms": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 3600000
+  },
+  "max_cost": {
+   "type": "object",
+   "minProperties": 1,
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "description": "The most one run may spend, by limit name."
+  },
+  "on_loss": {
+   "enum": [
+    "stop",
+    "finish_step"
+   ]
+  },
+  "expires": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "approval": {
+   "type": "string",
+   "pattern": "^approval:"
+  },
+  "state": {
+   "enum": [
+    "proposed",
+    "tested",
+    "approved",
+    "retired"
+   ]
+  }
+ },
+ "required": [
+  "id",
+  "revision",
+  "digest",
+  "author",
+  "label",
+  "steps",
+  "max_run_ms",
+  "max_cost",
+  "on_loss",
+  "expires",
+  "state"
+ ],
+ "additionalProperties": false,
+ "if": {
+  "properties": {
+   "state": {
+    "const": "approved"
+   }
+  },
+  "required": [
+   "state"
+  ]
+ },
+ "then": {
+  "required": [
+   "approval"
+  ]
+ },
+ "$defs": {
+  "step": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "write"
+      },
+      "target": {
+       "type": "string",
+       "pattern": "^urn:nm:thing:[0-9a-f]{16}/[a-z][a-z0-9_]{0,31}$"
+      },
+      "args": {
+       "$ref": "methods.schema.json#/$defs/args"
+      },
+      "args_from": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+       },
+       "description": "Argument name to the routine input that supplies it."
+      }
+     },
+     "required": [
+      "do",
+      "target",
+      "args"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "wait"
+      },
+      "ms": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 600000
+      }
+     },
+     "required": [
+      "do",
+      "ms"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "check"
+      },
+      "fact": {
+       "type": "string",
+       "pattern": "^(urn:nm:thing:[0-9a-f]{16}/[a-z][a-z0-9_]{0,31}|[a-z][a-z0-9_-]{0,31}/[a-z][a-z0-9_]{0,31})$"
+      },
+      "kind": {
+       "const": "measured"
+      },
+      "op": {
+       "enum": [
+        "lt",
+        "le",
+        "eq",
+        "ne",
+        "ge",
+        "gt"
+       ]
+      },
+      "value": {
+       "type": [
+        "number",
+        "string",
+        "boolean"
+       ]
+      },
+      "max_age_ms": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "else": {
+       "enum": [
+        "stop",
+        "end"
+       ]
+      },
+      "producer": {
+       "type": "string",
+       "minLength": 1
+      },
+      "cal": {
+       "type": "string",
+       "pattern": "^cal:"
+      }
+     },
+     "required": [
+      "do",
+      "fact",
+      "kind",
+      "producer",
+      "op",
+      "value",
+      "max_age_ms",
+      "else"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "do": {
+       "const": "stop"
+      },
+      "scope": {
+       "type": "string",
+       "pattern": "^urn:nm:thing:[0-9a-f]{16}/(all|[a-z][a-z0-9_]{0,31})$"
+      }
+     },
+     "required": [
+      "do",
+      "scope"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "proposal": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^routine:"
+    },
+    "author": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string",
+     "description": "For people. Never evaluated."
+    },
+    "inputs": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+       },
+       "type": {
+        "enum": [
+         "integer",
+         "boolean"
+        ]
+       },
+       "min": {
+        "type": "integer"
+       },
+       "max": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "type"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/step"
+     },
+     "minItems": 1,
+     "maxItems": 16
+    },
+    "max_run_ms": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3600000
+    },
+    "max_cost": {
+     "type": "object",
+     "minProperties": 1,
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "description": "The most one run may spend, by limit name."
+    },
+    "on_loss": {
+     "enum": [
+      "stop",
+      "finish_step"
+     ]
+    },
+    "expires": {
+     "type": "string",
+     "format": "date-time"
+    }
+   },
+   "required": [
+    "id",
+    "author",
+    "label",
+    "steps",
+    "max_run_ms",
+    "max_cost",
+    "on_loss",
+    "expires"
+   ],
+   "additionalProperties": false,
+   "description": "What nm_routine accepts."
+  }
+ }
+}

@@ -1,0 +1,2 @@
+soil_raw 24718 fresh simulated
+producer: urn:nm:thing:<id>/soil_raw

@@ -1,0 +1,9 @@
+name = "enviro-monitor"
+family = "pico"
+label = "simulated"
+shows = "Read the room and diagnose a sensor fault."
+capabilities = ["measure", "state"]
+acts = false
+run = "uv run python examples/pico/enviro-monitor/client.py"
+output = "output.txt"
+results = ["conformance.json"]

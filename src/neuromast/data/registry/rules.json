@@ -1,0 +1,1034 @@
+{
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. One entry per rule. 'rule' is its first sentence; the document is authoritative. 'tests' names the kit group or evaluation family that covers it, and 'groups' lists each group's cases. A run accounts for every id as passed, failed or skipped with a reason. 'revision' is the revision that added the rule (0 is the first merge).",
+ "rules": [
+  {
+   "id": "DC-1",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "1",
+   "rule": "One physical output MUST have exactly one enforcer and one authority service",
+   "tests": [
+    "D"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-2",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "A node MUST start with every output in its safe state and MUST return there on reboot, brown-out, lease expiry and `stop`",
+   "tests": [
+    "S",
+    "L"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-3",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "After pairing, every frame in both directions MUST be authenticated on every binding that leaves the machine (section 4)",
+   "tests": [
+    "A"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-4",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "A live `write` MUST be refused unless it passes every step of section 3.1",
+   "tests": [
+    "K"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-5",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "A node MUST refuse any value, duration or cumulative budget beyond its own limits sheet",
+   "tests": [
+    "W",
+    "L"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-6",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "A repeat of a recorded `cmd` with the same `ref` and canonical `args` MUST return the first outcome, marked `dup`, and cause no second effect",
+   "tests": [
+    "W"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-7",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "`write` with `dry: true` MUST run steps 1 to 11 and MUST NOT reserve budget, record the `cmd` or touch the output",
+   "tests": [
+    "W"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-8",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "`stop` MUST be accepted from any authenticated session with no admission, MUST pre-empt queued work, void its domain's unused admissions, and latch",
+   "tests": [
+    "S"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-9",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "A held output MUST end on the node's clock at `lease_end`, and at once if an interlock it names leaves `closed` or a fault it depends on appears: the node keeps reading them for the whole hold",
+   "tests": [
+    "L"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-10",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "A node that cannot reconstruct a budget tally after a reboot MUST treat that budget as spent until one full period has passed on its clock, and MUST report `inhibited: [\"budget_lost\"]` meanwhile",
+   "tests": [
+    "L"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-11",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "The command table holds at least `cmds` entries (8, *scripted*, for a Pico)",
+   "tests": [
+    "W"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-12",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "A node MUST discard an over-long line up to the next line feed and MUST discard a line not finished within 500 ms of its first byte (*scripted*), without delaying a stop, an interlock or a lease's end",
+   "tests": [
+    "A"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-13",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "2.5",
+   "rule": "Every refusal MUST carry `reason`, `enforcer` and `retry`, and a refusal for a bound (`out_of_range`, `over_budget`) also `field`, `value` and `bound`",
+   "tests": [
+    "W"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-14",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.3",
+   "rule": "A node MUST NOT issue an admission or a lease longer than its sheet's `max_window_ms`, and the sheet of a held output MUST carry `max_hold_ms` or a cumulative budget",
+   "tests": [
+    "D",
+    "L",
+    "X"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-15",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.3",
+   "rule": "A self-ending effect that cannot finish, with its settling, inside one admission MUST be refused",
+   "tests": [
+    "L"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-16",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.3",
+   "rule": "An adapter MUST NOT submit to the instrument unless its `now` plus the sheet's `apply_ms` is before `end`",
+   "tests": [
+    "I"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-17",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "6",
+   "rule": "Changing the attached load MUST void that capability's `nm:site`, even if the maker's manifest is unchanged",
+   "tests": [
+    "D"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-18",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "7",
+   "rule": "No node ships with a default credential",
+   "tests": [
+    "P"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-19",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "8",
+   "rule": "An adapter MUST expose only an allow-list of documented operations, MUST keep native identifiers and errors, and MUST NOT bypass an interlock, send an undocumented command or change firmware",
+   "tests": [
+    "I"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-20",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "8",
+   "rule": "Reconciliation happens at the console, as two separate decisions",
+   "tests": [
+    "I"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-21",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "9",
+   "rule": "With a stale index, installed drivers keep reading",
+   "tests": [
+    "catalogue"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "DC-22",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "A node MUST apply the checks in that order and answer with the first failure",
+   "tests": [
+    "W"
+   ],
+   "revision": 1
+  },
+  {
+   "id": "DC-23",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "4",
+   "rule": "A `hello` MUST NOT replace the current session or void an admission until the node has received one valid frame under the new session keys",
+   "tests": [
+    "A"
+   ],
+   "revision": 1
+  },
+  {
+   "id": "DC-24",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.3",
+   "rule": "Before an output passes to a new holder, or a grant on it is revoked, the authority service MUST know, without relying on the driver host, that every admission and lease it signed for that output is dead at the device",
+   "tests": [
+    "K"
+   ],
+   "revision": 1
+  },
+  {
+   "id": "DC-25",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "2.2",
+   "rule": "Every name asked for MUST appear exactly once: in `pack`, `claims[]` or `captures[]` with a fresh value, or in `unknown[]` with a reason",
+   "tests": [
+    "R",
+    "C"
+   ],
+   "revision": 1
+  },
+  {
+   "id": "DC-26",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "The gateway MUST journal a `cmd` as dispatching before its `write` leaves, and MUST settle it before it sends another write or admission request for that output",
+   "tests": [
+    "W",
+    "gateway"
+   ],
+   "revision": 1
+  },
+  {
+   "id": "DC-27",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "7",
+   "rule": "During pairing the authority service MUST hold the serial port itself, exclusively",
+   "tests": [
+    "P"
+   ],
+   "revision": 1
+  },
+  {
+   "id": "DC-28",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.2",
+   "rule": "A stop latch MUST survive a reboot and a power cut: the node stores it, or boots with that domain latched",
+   "tests": [
+    "S"
+   ],
+   "revision": 2
+  },
+  {
+   "id": "DC-29",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.3",
+   "rule": "A `stdio` node with any output MUST be started by the authority service, under an account of its own that neither the gateway nor another node can use",
+   "tests": [
+    "I",
+    "placement"
+   ],
+   "revision": 2
+  },
+  {
+   "id": "DC-30",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "3.3",
+   "rule": "The authority service MUST verify `proof` before it signs, and MUST time the exchange on its own clock, from sending `an` to receiving `proof`",
+   "tests": [
+    "K",
+    "authority"
+   ],
+   "revision": 2
+  },
+  {
+   "id": "DC-31",
+   "doc": "DEVICE-CONTRACT.md",
+   "section": "8",
+   "rule": "An adapter MUST keep each started `cmd` with its native run identifier in storage that survives a restart, apart from the command table, until the instrument reports the run finished and its result handle has expired, or the owner reconciles it",
+   "tests": [
+    "I"
+   ],
+   "revision": 3
+  },
+  {
+   "id": "SP-1",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "4",
+   "rule": "A physical output MUST be driven only through an enforcer",
+   "tests": [
+    "placement"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-2",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "4",
+   "rule": "AI-provider credentials MUST NOT be stored on a node or a model worker",
+   "tests": [
+    "placement"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-3",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "4",
+   "rule": "Reads, rules, limits, the stop and receipts MUST keep working with no internet",
+   "tests": [
+    "offline"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-4",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "4",
+   "rule": "A model, the gateway and MicroPython firmware MUST NOT be described as a safety function [RF]",
+   "tests": [
+    "wording"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-5",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "4",
+   "rule": "The agent host, the gateway, the authority service, the builder, the model worker and each adapter with an output MUST run as distinct principals, even on one Mac, so that neither an agent with a shell nor an adapter can reach a serial port, a vendor control socket or a key that is not its own",
+   "tests": [
+    "placement"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-6",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "4",
+   "rule": "One physical output MUST have one enforcer and one authority service",
+   "tests": [
+    "placement"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-7",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.1",
+   "rule": "A tool MUST be listed only to a principal holding its scope",
+   "tests": [
+    "tools"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-8",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.1",
+   "rule": "Scopes MUST be separable",
+   "tests": [
+    "tools"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-9",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.1",
+   "rule": "`nm_describe` and `nm_observe` MUST NOT change server state",
+   "tests": [
+    "tools"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-10",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.1",
+   "rule": "Polling MUST recover any note after a lost delivery",
+   "tests": [
+    "T"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-11",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.4",
+   "rule": "A snapshot and its cursor MUST come from the same committed journal revision",
+   "tests": [
+    "gateway"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-12",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.5",
+   "rule": "Every rule, notifying or acting, MUST be evaluated by one executor, at the gateway",
+   "tests": [
+    "T",
+    "AR"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-13",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.6",
+   "rule": "Routes that draw on the same host quota MUST share one admission account",
+   "tests": [
+    "host"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-14",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.7",
+   "rule": "Authorisation MUST be rechecked when evidence is released and immediately before dispatch",
+   "tests": [
+    "gateway"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-15",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.8",
+   "rule": "An approval MUST be given at the console and MUST bind to a digest, a target, a scope and an expiry (`schemas/approval.schema.json`)",
+   "tests": [
+    "AR",
+    "console"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-16",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.8",
+   "rule": "A console keypad or display MUST NOT appear as a thing, a capability or a `show` target in any agent's view",
+   "tests": [
+    "console"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-17",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.1",
+   "rule": "All three routes MUST end in the same bounded request, through the one executor, the same check order (section 7.6), the same budget per physical output and the same enforcer",
+   "tests": [
+    "gateway"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-18",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.2",
+   "rule": "An output whose limit or deadline is held only by the gateway or an adapter MUST be capped at benign, devices imported from Home Assistant or Matter included",
+   "tests": [
+    "D",
+    "AR"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-19",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.2",
+   "rule": "An operation counts as *towards safe* only where the installed description says so for the current state, read from fresh measured facts",
+   "tests": [
+    "gateway"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-20",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.4",
+   "rule": "An acting rule MUST NOT be armed until its exact digest is approved at the console",
+   "tests": [
+    "AR",
+    "X"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-21",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.4",
+   "rule": "For a **benign, self-ending** effect only, an approval MAY cover stated ranges (`tunable`) for a named condition leaf's value, the hold and the cooldown",
+   "tests": [
+    "AR",
+    "X"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-22",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.4",
+   "rule": "A rule that acts above benign MUST have, for every way its condition can come true, each branch of an `any` included, at least one fresh `measured` input from a device whose identity is `signed` or `attested`, or an interlock the enforcer reads itself",
+   "tests": [
+    "AR"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-23",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.4",
+   "rule": "An actor grant MUST NOT bind to an `unprovenanced` model [D4 decision 4]",
+   "tests": [
+    "AR"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-24",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.5",
+   "rule": "On a `transport` or `host_asserted` route an agent's direct request MUST be limited to benign, self-ending effects inside a window the owner armed at the console: a target, a start and an end at most 24 hours apart, a maximum number of starts, a total, and an idle time after which it shuts early if the principal stops calling (60 s, *scripted*)",
+   "tests": [
+    "loss",
+    "X"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-25",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.5",
+   "rule": "A hold, or any direct effect above benign, needs an `observed` route or a person present, with the first evidence before the effect",
+   "tests": [
+    "loss"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-26",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.5",
+   "rule": "Benign effects and approved benign rules MUST NOT be made to depend on an observed model exchange",
+   "tests": [
+    "loss"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-27",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.7",
+   "rule": "An instrument write MUST be offered only after that operation is **qualified on a documented interface and the installed firmware**, with the owner present",
+   "tests": [
+    "I",
+    "X"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-28",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.7",
+   "rule": "For an injurious output the driver MUST name an independent hardware safety function and read its status, or refuse to load the output [RF]",
+   "tests": [
+    "I"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-29",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.8",
+   "rule": "A sensor event MUST NOT authorise a purchase, a paid reservation or a payment mandate",
+   "tests": [
+    "spend"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-30",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.8",
+   "rule": "A note born from a sensor (`origin: sensor`), or a scheduled summary of such notes, MUST start a model turn by itself, by push, poller or scheduled reader, only under a principal the owner has confirmed **purchase-isolated**: registered in a host context with no payment tool or credential",
+   "tests": [
+    "spend"
+   ],
+   "revision": 0
+  },
+  {
+   "id": "SP-31",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.8",
+   "rule": "Before it signs an admission or a renewal, the authority service MUST check, from its own records: the grant (principal, target, class ceiling, expiry, revocation); for a rule, a routine or anything above benign, the approval it recorded, by recomputing the digest of what is presented and checking tuned values against the approved ranges; the liveness evidence the route allows (section 7.5); and its own tally for the output against the grant's and the approval's totals",
+   "tests": [
+    "authority"
+   ],
+   "revision": 1
+  },
+  {
+   "id": "SP-32",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.5",
+   "rule": "For a hold or anything above benign, the authority service MUST NOT sign unless the age of the last qualifying evidence, plus the admission asked for as DC-30 converts it, plus settling, fits inside the output's `on_loss.within_ms`",
+   "tests": [
+    "loss",
+    "authority"
+   ],
+   "revision": 1
+  },
+  {
+   "id": "SP-33",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "5.8",
+   "rule": "Each approval MUST need a gesture an agent on the same machine cannot make: WebAuthn user verification on a platform authenticator or security key, or a confirm press on the console keypad",
+   "tests": [
+    "console"
+   ],
+   "revision": 1
+  },
+  {
+   "id": "SP-34",
+   "doc": "SPEC-v0.5-draft.md",
+   "section": "7.1",
+   "rule": "`cmd` names one intended effect for an installation, whoever sends it",
+   "tests": [
+    "gateway"
+   ],
+   "revision": 1
+  }
+ ],
+ "groups": {
+  "D": {
+   "name": "description",
+   "cases": [
+    "both schemas on every fixture",
+    "an output missing its sheet, safe state, completion rule or stop",
+    "a type filed under the wrong member (a pulse under properties, a measure under actions)",
+    "a show with no message list",
+    "an unknown nm: term",
+    "a manifest carrying a site block",
+    "the loss bound against the sheet (DC-14)",
+    "stop.domain equals nm:stop",
+    "maker's capability members unchanged by expansion",
+    "the W3C TD 1.1 schema and a JSON-LD round trip",
+    "manifest bytes by part, joined and hashed",
+    "no credentials in either file",
+    "one enforcer per physical output (DC-1)",
+    "a changed load voids the site block (DC-17)",
+    "a held output with neither max_hold_ms nor a cumulative budget",
+    "a level whose argument is not level_<unit>, or whose safe state is not a value of it",
+    "a direction key the type does not have, or a missing one",
+    "a sync or submit output above benign (DC-16)",
+    "the JSON-LD round trip keeps every nm: term, each with its own capability"
+   ]
+  },
+  "R": {
+   "name": "read",
+   "cases": [
+    "the SenML subset, with no base names",
+    "units from the registry",
+    "boot, seq and tick gaps",
+    "a tick that wraps",
+    "an unplugged probe in unknown[], never a stale value, in read and report",
+    "every asked name exactly once (DC-25)"
+   ]
+  },
+  "A": {
+   "name": "authentication",
+   "cases": [
+    "a bad tag",
+    "a repeated counter",
+    "a frame under an earlier session's key",
+    "an over-long line, discarded to the line feed",
+    "a slow frame",
+    "an untagged line after pairing",
+    "a replayed hello (DC-23)",
+    "frame 1 against a pending session",
+    "an untagged request for manifest parts after pairing (DC-3)",
+    "a line not finished within 500 ms is discarded with no reply, while a lease still ends on time (DC-12)"
+   ]
+  },
+  "W": {
+   "name": "write",
+   "cases": [
+    "bounds just inside and outside",
+    "a budget just inside and outside, split at a period boundary",
+    "busy: an output in use, and a full table",
+    "dry runs inside and outside the sheet, with no effect",
+    "an exact retry with a used nonce and an old rev",
+    "the same cmd with changed arguments",
+    "several faults at once (DC-22)",
+    "a refused write spends nothing",
+    "a new admission for the same cmd after a refusal before commit (DC-26)",
+    "a gateway crash between dispatch and acknowledgement (DC-26)",
+    "eviction, and a read of the evicted cmd",
+    "a write to a capability that is not an output",
+    "refusal fields (DC-13)",
+    "a show from the fixed message list, and a message outside it",
+    "a refused live write carries boot, rev and a proof; a dry run and a conflict do not (DC-26)",
+    "an effect across a budget period boundary: accepted when both periods have room, refused whole when one does not",
+    "a pulse accepted and one refused across the 32-bit tick wrap, with the budget period unbroken",
+    "a reply lost to a reboot: unknown, never sent or admitted again (DC-26)",
+    "a write reply with a finished state carries its basis"
+   ]
+  },
+  "K": {
+   "name": "admission",
+   "cases": [
+    "a used nonce",
+    "an expired end",
+    "a write held past its end",
+    "altered arguments under a valid link tag",
+    "the challenge proof",
+    "a challenge reply with now or end altered by the driver host (DC-30)",
+    "an old challenge reply replayed against a new an",
+    "a slow challenge exchange",
+    "an admission after reboot, stop, a confirmed hello or a change of rev",
+    "a handover: an unused admission made dead by a newer challenge (DC-24)",
+    "a handover with a live lease",
+    "a refusal proof that lets the same cmd be admitted again (DC-26)",
+    "a refusal with no proof, an altered reason, a later boot, or a rev that has risen: uncertain",
+    "a handover where rev rose before the newer challenge: wait for the end (DC-24)",
+    "a newer challenge for another output",
+    "an admission across the tick wrap, and an end altered to lie beyond max_window_ms (DC-30)"
+   ]
+  },
+  "S": {
+   "name": "stop",
+   "cases": [
+    "stop from every state",
+    "stop under a full command table",
+    "stop with a hold live",
+    "the latch after a reconnect",
+    "the latch after a reboot and a power cut (DC-28)",
+    "no reset over the wire",
+    "a challenge and a write after a latch",
+    "a stop sent while a command is unsettled or an output is fenced: it waits for nothing (DC-26)"
+   ]
+  },
+  "L": {
+   "name": "lease and loss",
+   "cases": [
+    "a hold and its expiry on the node's clock",
+    "a renewal",
+    "a renewal under the write label",
+    "a validly signed renewal refused by the budget",
+    "a validly signed renewal refused by max_hold_ms",
+    "a renewal with an interlock open",
+    "each refused renewal leaves lease and tally unchanged",
+    "a hold replaced by a write under a new cmd",
+    "a hold ended by writing the safe value",
+    "an interlock opening during a hold",
+    "no revival on reconnect",
+    "an effect too long for one admission (DC-15)",
+    "reboot with an unsaved tally (DC-10)",
+    "a level set, changed under a new cmd and renewed",
+    "an energised replacement refused by max_hold_ms while budget remains: on-time counts from when the output left safe",
+    "a write above safe refused by an open or unknown interlock; the safe value still accepted",
+    "an interlock opening during a renewed hold ends it at once; closing it revives nothing (DC-9)",
+    "a renewal after the hold has ended",
+    "health shows a live lease and the tally of the period it falls in",
+    "dry runs of a hold: the default preview of max_window_ms, and a ttl_ms that fits (DC-7)"
+   ]
+  },
+  "P": {
+   "name": "pairing",
+   "cases": [
+    "the window and its timeout",
+    "one pair per window",
+    "a pair outside the window",
+    "a pair to a paired node",
+    "the proof",
+    "no default credential",
+    "the authority service holds the port (DC-27)",
+    "key wipe: an unpaired candidate, latches kept",
+    "re-pairing: a new instance id",
+    "a copied serial number",
+    "a moved port"
+   ]
+  },
+  "I": {
+   "name": "instrument",
+   "cases": [
+    "status first",
+    "pause with read-back",
+    "resume",
+    "cancel by job and by of",
+    "both identifiers, or neither",
+    "a result fetched by handle, with its digest",
+    "an operation not qualified on the installation",
+    "a lost reply found after an empty lookup",
+    "correlate none: unknown and a fence",
+    "a second operator's run (DC-20)",
+    "release and settlement kept apart",
+    "a submission that would pass end (DC-16)",
+    "30 link cuts during a sync submission",
+    "a native error kept as world text",
+    "the allow-list (DC-19)",
+    "an adapter with an output started by the gateway's account (DC-29)",
+    "an injurious output with no hardware safety function (SP-28)",
+    "the run table: start while running, pause while paused, a control operation with no run",
+    "run arguments: start with a run name, a control operation with a program, both names or neither",
+    "a late request refused by the controller itself (nm:admit native)",
+    "a gate on the link counted as submit (DC-16)",
+    "cancel by of after an adapter restart and after eviction (DC-31)",
+    "late application on the powered controller: 30 late or cut submissions",
+    "loss during a run: gateway, vendor link and supervisor cut in turn",
+    "an adapter that tries to read the authority service's keys, grants or approvals (DC-29)",
+    "an adapter that tries to read another adapter's credential or reach its pipe (DC-29)"
+   ]
+  },
+  "C": {
+   "name": "camera",
+   "cases": [
+    "claims for every region",
+    "a region under min_cov carries why and no class",
+    "a capture as a handle, and its bytes",
+    "a handle after expiry",
+    "a covered lens: unknown, blind",
+    "a write to a worker",
+    "the compute block"
+   ]
+  },
+  "X": {
+   "name": "cross-record",
+   "cases": [
+    "a rule armed inside the grant has only inputs and kinds the grant allows",
+    "hold, cooldown, route, evidence and expiry inside the attention block",
+    "an approval binds its subject's digest",
+    "tuned values inside approved ranges",
+    "an acting rule's totals equal its approval's",
+    "an armed window of at most 24 hours, bound to the grant's digest",
+    "a receipt inside its window",
+    "a transcript completes only operations in its installation's qual",
+    "a qualification record matches the sheet, the class and the firmware",
+    "a config file's keys, secrets, operations and launcher",
+    "an armed notification rule with a computed input and approval by the grant is refused",
+    "an approval's producers equal its rule's inputs, or its routine's checks, ref for ref",
+    "a qualification outside simulated mode has the owner present",
+    "a native or gate qualification names who enforced the deadline, with no late application",
+    "a cold actor's expect_boot and expect_rev come from nm_describe",
+    "an agent's direct write is never receipted from the gateway's own account"
+   ]
+  },
+  "N": {
+   "name": "controls",
+   "cases": [
+    "one case that has to succeed for every refusal case, so a driver that refuses everything fails"
+   ]
+  },
+  "V": {
+   "name": "kit self-test",
+   "cases": [
+    "a driver that repeats an effect",
+    "a false completed",
+    "a silent late write",
+    "a stale value for an unplugged probe",
+    "a renewal that does not charge",
+    "a node that answers a dropped frame"
+   ]
+  },
+  "T": {
+   "name": "rules that notify",
+   "cases": [
+    "see the specification, section 10, family T"
+   ]
+  },
+  "AR": {
+   "name": "rules that act",
+   "cases": [
+    "see the specification, section 10, family AR"
+   ]
+  },
+  "placement": {
+   "name": "placement",
+   "cases": [
+    "an agent shell cannot open a serial port, a vendor socket or a key file",
+    "a model worker has no route but the gateway",
+    "no provider credential on a node or worker",
+    "distinct accounts for host, gateway, authority service, builder and worker",
+    "an output reachable through two aliases spends one budget",
+    "each adapter with an output has an account of its own (SP-5, DC-29)"
+   ]
+  },
+  "offline": {
+   "name": "offline",
+   "cases": [
+    "reads, rules, limits, the stop and receipts with the internet cut"
+   ]
+  },
+  "wording": {
+   "name": "wording",
+   "cases": [
+    "no document or message calls a model, the gateway or MicroPython firmware a safety function",
+    "no conformance level or policy status is claimed"
+   ]
+  },
+  "tools": {
+   "name": "tools",
+   "cases": [
+    "each principal is listed only the tools of its scopes",
+    "a stop-only principal may call only the stop action",
+    "setup grants no bytes or outputs; build no actuation",
+    "describe and observe change no state",
+    "every tool input and result against its schema",
+    "a proposal carrying an operation, a target or a gateway-set member",
+    "every tool result against its schema, the five added in revision 3 included",
+    "nm_describe returns a recipe, routes and approvals when asked",
+    "nm_evidence refuses a node's own handle"
+   ]
+  },
+  "gateway": {
+   "name": "gateway",
+   "cases": [
+    "a snapshot and its cursor from one journal revision; gap after retention",
+    "authorisation rechecked at evidence release and before dispatch",
+    "revocation during a retry",
+    "one check order on all three routes",
+    "a retry of a cmd from a second host",
+    "an observe-only principal reads an outcome by cmd",
+    "direction read from fresh measured facts",
+    "an unknown command is never admitted again",
+    "a reservation that cannot be persisted",
+    "the authority cases of vectors/authority-nm05.jsonl",
+    "a request whose expect_boot or expect_rev has moved",
+    "an unsettled command or a failed reservation never delays a stop"
+   ]
+  },
+  "host": {
+   "name": "host",
+   "cases": [
+    "routes that share a host quota share one admission account",
+    "reordered and duplicated deliveries",
+    "one occurrence on two subscriptions",
+    "an exhausted cursor",
+    "a poller's retrieval is not a run"
+   ]
+  },
+  "console": {
+   "name": "console",
+   "cases": [
+    "an approval binds a digest, a target, a scope and an expiry",
+    "a browser session with no gesture approves nothing",
+    "a keypad press confirms only what is displayed",
+    "the keypad and display are in no agent's view",
+    "an elicitation approves nothing"
+   ]
+  },
+  "authority": {
+   "name": "authority service",
+   "cases": [
+    "a forged request under a valid link tag",
+    "a grant expired or revoked",
+    "an approval digest that does not recompute",
+    "a tuned value outside its range",
+    "a total exhausted in the service's own tally",
+    "liveness evidence too old for the admission asked (SP-32)",
+    "the device's clock taken only from a verified proof (DC-30)"
+   ]
+  },
+  "loss": {
+   "name": "loss",
+   "cases": [
+    "the provider-only cut",
+    "a silent host: the window shuts within its idle time",
+    "a request after the window's end, count or total",
+    "a hold or a damaging request on a host_asserted route",
+    "supervision withdrawn from a damaging rule",
+    "a benign rule through a model outage",
+    "each link, the gateway and the host cut in turn",
+    "a provider-only cut across two days of a repeating window",
+    "revocation on the first day: nothing opens on the second",
+    "the console states that a host_asserted window bounds a provider outage and does not detect it"
+   ]
+  },
+  "spend": {
+   "name": "spending",
+   "cases": [
+    "a route whose host profile carries a payment-shaped connector",
+    "a connector added after registration",
+    "a sensor note to a poller whose credential is not isolated",
+    "no purchase tool exists"
+   ]
+  },
+  "catalogue": {
+   "name": "catalogue",
+   "cases": [
+    "a stale index: reads continue, a write-capable install needs a fresh index or an override",
+    "a withdrawn entry",
+    "a rotated key"
+   ]
+  }
+ }
+}

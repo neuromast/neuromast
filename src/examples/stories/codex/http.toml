@@ -1,0 +1,5 @@
+# Codex connects to a server you started with --http, and sends the token from NEUROMAST_TOKEN.
+# Set the port the server printed, and export NEUROMAST_TOKEN from the home's read.token first.
+[mcp_servers.neuromast]
+url = "http://127.0.0.1:8765/mcp"
+bearer_token_env_var = "NEUROMAST_TOKEN"

@@ -1,0 +1,3 @@
+proposed: obj:basil rule:basil-dry
+replay: 1 sample, 0 fired
+rule: armed objective: active

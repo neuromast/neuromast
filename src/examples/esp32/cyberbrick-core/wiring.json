@@ -1,0 +1,34 @@
+{
+  "label": "scripted",
+  "verified": false,
+  "pins": [
+    {
+      "pin": "GPIO8",
+      "connects_to": "Onboard WS2812 data, stock wiring only",
+      "direction": "output",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "GPIO9",
+      "connects_to": "Onboard active-low button, stock wiring only",
+      "direction": "input",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "USB-C VBUS",
+      "connects_to": "USB data cable with a latching series power contact or a physical unplug as sole supply",
+      "direction": "supply",
+      "voltage": "5 V USB supply",
+      "verified": false
+    },
+    {
+      "pin": "VBAT",
+      "connects_to": "Leave disconnected together with any other supply",
+      "direction": "supply",
+      "voltage": "no applied voltage",
+      "verified": false
+    }
+  ]
+}

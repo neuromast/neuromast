@@ -1,0 +1,1 @@
+uv run pytest -q tests/gateway/test_executor.py::test_a_pulse_in_the_armed_window_runs_and_completes_with_its_receipt tests/gateway/test_authority.py::test_a_window_approval_bound_to_another_grant_digest_is_refused tests/gateway/test_executor.py::test_a_request_after_the_window_ends_is_refused_by_the_authority

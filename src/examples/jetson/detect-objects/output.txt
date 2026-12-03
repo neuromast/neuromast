@@ -1,0 +1,5 @@
+scripted | inferred | fresh
+Roboflow/rf-detr-nano | Apache-2.0 | provenanced
+cat: 1 (confidence 0.9341)
+bottle: 0 (confidence none)
+cup: 0 (confidence none)

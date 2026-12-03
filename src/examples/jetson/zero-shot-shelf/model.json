@@ -1,0 +1,38 @@
+{
+  "label": "scripted",
+  "id": "google/siglip-base-patch16-224",
+  "source": "https://huggingface.co/google/siglip-base-patch16-224/tree/7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed",
+  "digest": "sha256:2c63cb7d1f2e95ba501893cbb8faeb4ea9a3af295498d35097126228659c2af8",
+  "licence": "Apache-2.0",
+  "provenance": "provenanced",
+  "input": {
+    "width": 224,
+    "height": 224,
+    "format": "RGB"
+  },
+  "runtime": {
+    "name": "Transformers / PyTorch",
+    "version": "4.57.6 / 2.13.0+cu130",
+    "device": "cuda:0",
+    "precision": "fp16"
+  },
+  "weights": "model.safetensors",
+  "files": [
+    "config.json",
+    "model.safetensors",
+    "preprocessor_config.json",
+    "special_tokens_map.json",
+    "spiece.model",
+    "tokenizer.json",
+    "tokenizer_config.json"
+  ],
+  "packages": [
+    "torch==2.13.0",
+    "torchvision==0.28.0",
+    "transformers==4.57.6",
+    "sentencepiece==0.2.1",
+    "pillow==13.0.0",
+    "numpy==2.5.5",
+    "protobuf==7.36.2"
+  ]
+}

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 668" width="720" height="668" role="img" aria-labelledby="pipeline-jetson-zero-shot-shelf-title pipeline-jetson-zero-shot-shelf-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="pipeline-jetson-zero-shot-shelf-title">Every fixed pocket gets a model check and a pixel check; no pixels leave</title>
+<desc id="pipeline-jetson-zero-shot-shelf-desc">A fork-and-join pipeline inside the Jetson worker, which has no outputs. Its input is a scripted tray still (CC0-1.0). The worker crops and masks it, then splits it into the owner's fixed pockets (left and right). For each pocket, two checks run side by side: the local model, google/siglip-base-patch16-224, licence Apache-2.0, provenance grade provenanced, pinned by its sha256 digest, gives a label, a score and an embedding; a pixel check compares the pocket with a scripted empty reference. The results join per pocket and cross to the gateway as an advisory inferred fact; the agent reads it with nm_observe. The frame, the crop and the pixels never leave the worker. The gate replays recorded outputs (scripted); no timing or score is shown.</desc>
+<defs><marker id="ah-te-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#16805F"/></marker></defs>
+<rect width="720" height="668" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">Every fixed pocket gets a model check and a pixel check; no</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#1F1E1D">pixels leave</text>
+<text x="24" y="84.2" font-size="12" fill="#5F5E5A">Scripted replay · input: a scripted tray still, CC0-1.0</text>
+<rect x="24" y="96" width="392" height="470" rx="10" fill="none" stroke="#8F8D86" stroke-width="1.25" stroke-dasharray="6 4"/>
+<text x="36" y="116.9" font-size="14" font-weight="600" fill="#5F5E5A">Jetson worker · memory only</text>
+<path d="M40 128 L386 128 L400 142 L400 176 L40 176 Z" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="220" y="157.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Scripted tray still</text>
+<path d="M220 176 L220 206" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<rect x="40" y="208" width="360" height="52" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="220" y="229.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Crop and mask</text>
+<text x="220" y="248.9" font-size="14" text-anchor="middle" fill="#5F5E5A">fixed pockets: left and right</text>
+<path d="M150 260 L150 300" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<path d="M336 260 L336 300" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="220" y="284.9" font-size="14" text-anchor="middle" fill="#5F5E5A">each pocket</text>
+<rect x="40" y="302" width="220" height="102" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="150" y="328.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Local model (GPU)</text>
+<text x="150" y="347.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">google/</text>
+<text x="150" y="367.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">siglip-base-patch16-224</text>
+<text x="150" y="387.9" font-size="14" text-anchor="middle" fill="#5F5E5A">Apache-2.0 · provenanced</text>
+<rect x="272" y="302" width="128" height="102" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="336" y="328.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Pixel check</text>
+<text x="336" y="347.9" font-size="14" text-anchor="middle" fill="#5F5E5A">against a</text>
+<text x="336" y="367.9" font-size="14" text-anchor="middle" fill="#5F5E5A">scripted</text>
+<text x="336" y="387.9" font-size="14" text-anchor="middle" fill="#5F5E5A">empty reference</text>
+<path d="M150 404 L150 438" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<path d="M336 404 L336 438" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<rect x="40" y="440" width="360" height="52" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="2.5"/>
+<text x="220" y="461.6" font-size="16" font-weight="600" text-anchor="middle" fill="#085041">Per pocket, advisory</text>
+<text x="220" y="480.9" font-size="14" text-anchor="middle" fill="#0F6E56">label, score, embedding, pixel result</text>
+<path d="M400 466 L488 466" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="453" y="456.9" font-size="14" font-weight="600" text-anchor="middle" fill="#085041">result</text>
+<text x="453" y="438.9" font-size="14" font-weight="600" text-anchor="middle" fill="#085041">advisory</text>
+<rect x="490" y="426" width="206" height="122" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="2.5"/>
+<text x="593" y="462.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Gateway</text>
+<text x="593" y="481.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">kind: inferred</text>
+<text x="593" y="501.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">grade: provenanced</text>
+<text x="593" y="521.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">licence: Apache-2.0</text>
+<path d="M593 548 L593 592" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="601" y="574.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#5F5E5A">nm_observe</text>
+<rect x="490" y="594" width="206" height="52" rx="26" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.25"/>
+<text x="593" y="625.6" font-size="16" font-weight="600" text-anchor="middle" fill="#3C3489">Agent reads it</text>
+<text x="40" y="530.9" font-size="14" font-weight="600" fill="#712B13">Never leaves the worker:</text>
+<text x="40" y="550.9" font-size="14" fill="#5F5E5A">the frame, the crop, the pixels</text>
+<text x="24" y="604.9" font-size="14" fill="#5F5E5A">Scripted: the gate replays recorded outputs. No timing is shown.</text>
+<text x="24" y="624.2" font-size="12" fill="#5F5E5A">The model is pinned by its sha256 digest in model.json.</text>
+</svg>

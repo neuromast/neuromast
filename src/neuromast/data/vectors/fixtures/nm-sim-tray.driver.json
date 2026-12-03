@@ -1,0 +1,59 @@
+{
+ "name": "nm-sim-tray",
+ "version": "0.1.0",
+ "kind": "linux-service",
+ "manifests": [
+  "sha256:27bda1c10724b89a8aa178a38d3d69a0ad0cbc5bc63a9ff85238244cc65eba30"
+ ],
+ "bindings": [
+  "stdio/nm05"
+ ],
+ "targets": [
+  {
+   "os": "linux|macos",
+   "runtime": "python>=3.11"
+  }
+ ],
+ "artifacts": [
+  {
+   "file": "nm_sim_tray-0.1.0-py3-none-any.whl",
+   "digest": "sha256:cc3e09b81c9999286efed1365475566bbef16a7997d074c2617dcfef396e0257"
+  }
+ ],
+ "entry": [
+  "python",
+  "-m",
+  "nm_sim_tray"
+ ],
+ "config": {
+  "camera": {
+   "type": "string",
+   "about": "Camera device"
+  },
+  "crop": {
+   "type": "string",
+   "about": "Crop rectangle, set at the console"
+  }
+ },
+ "permissions": [
+  "camera"
+ ],
+ "licence": "Apache-2.0",
+ "maintainer": "neuromast-fixtures",
+ "security_contact": "security@neuromast.example",
+ "support_end": "2028-12-31",
+ "reviewed_by": "none",
+ "fixtures": [
+  "claims-with-occlusion",
+  "capture-by-handle",
+  "covered-lens"
+ ],
+ "evidence": [
+  {
+   "suite": "nm-check 0.5",
+   "mode": "simulated",
+   "report": "sha256:9bbc2aa2c49a68b61397785a9898a7c633e8f63918836dd13d8c85807ca85360"
+  }
+ ],
+ "status": "active"
+}

@@ -1,0 +1,177 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/model-catalogue-entry.schema.json",
+ "title": "Model catalogue entry",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "type": "object",
+ "properties": {
+  "name": {
+   "type": "string"
+  },
+  "version": {
+   "type": "string"
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "task": {
+   "enum": [
+    "detect",
+    "classify",
+    "compare",
+    "caption"
+   ]
+  },
+  "provenance": {
+   "enum": [
+    "provenanced",
+    "unprovenanced"
+   ]
+  },
+  "source": {
+   "type": "string"
+  },
+  "licence": {
+   "type": "string",
+   "description": "SPDX identifier."
+  },
+  "runtime": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string",
+     "description": "Exact version; an engine is offered only to a board reporting it."
+    }
+   },
+   "required": [
+    "name",
+    "version"
+   ],
+   "additionalProperties": false
+  },
+  "input": {
+   "type": "object",
+   "properties": {
+    "width": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "format": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "width",
+    "height",
+    "format"
+   ],
+   "additionalProperties": false
+  },
+  "decoder": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string"
+    },
+    "nms": {
+     "enum": [
+      "in_graph",
+      "external",
+      "none"
+     ]
+    },
+    "max_detections": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "kind",
+    "nms"
+   ],
+   "additionalProperties": false
+  },
+  "memory": {
+   "type": "object",
+   "properties": {
+    "ram_mb": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "accelerator_mb": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "ram_mb"
+   ],
+   "additionalProperties": false
+  },
+  "max_context_tokens": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "For language models: the cap on the key-value cache."
+  },
+  "classes": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "boards": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "eval": {
+   "type": "object",
+   "properties": {
+    "suite": {
+     "type": "string"
+    },
+    "mode": {
+     "enum": [
+      "simulated",
+      "bench-measured",
+      "witnessed",
+      "reproduced"
+     ]
+    },
+    "report": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+   },
+   "required": [
+    "suite",
+    "mode",
+    "report"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "name",
+  "version",
+  "digest",
+  "task",
+  "provenance",
+  "licence",
+  "runtime",
+  "input",
+  "decoder",
+  "memory",
+  "classes"
+ ],
+ "additionalProperties": false
+}

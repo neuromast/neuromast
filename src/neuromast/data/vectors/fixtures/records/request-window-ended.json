@@ -1,0 +1,13 @@
+{
+ "cmd": "c22",
+ "refused": {
+  "reason": "denied",
+  "field": "armed.until",
+  "value": "2026-11-22T19:15:04Z",
+  "bound": "2026-11-22T19:15:00Z",
+  "enforcer": "authority",
+  "retry": "after_owner"
+ },
+ "receipt": "rcpt:0231",
+ "journal_rev": 231
+}

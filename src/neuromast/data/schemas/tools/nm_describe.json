@@ -1,0 +1,48 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_describe.json",
+ "title": "nm_describe: input",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: observe. A pure read. With no arguments it returns the first-connection card.",
+ "type": "object",
+ "properties": {
+  "what": {
+   "enum": [
+    "site",
+    "things",
+    "thing",
+    "subjects",
+    "grant",
+    "routes",
+    "objectives",
+    "objective",
+    "recipes",
+    "recipe",
+    "approvals"
+   ]
+  },
+  "id": {
+   "type": "string"
+  }
+ },
+ "additionalProperties": false,
+ "if": {
+  "properties": {
+   "what": {
+    "enum": [
+     "thing",
+     "objective",
+     "recipe"
+    ]
+   }
+  },
+  "required": [
+   "what"
+  ]
+ },
+ "then": {
+  "required": [
+   "id"
+  ]
+ }
+}

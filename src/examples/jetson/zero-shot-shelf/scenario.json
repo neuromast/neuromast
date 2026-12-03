@@ -1,0 +1,47 @@
+{
+  "image": "chelsea.png",
+  "static_image": true,
+  "retention_s": 0,
+  "max_age_ms": 8000,
+  "task": "shelf",
+  "title": "Shelf pockets",
+  "purpose": "Compare the scripted tray pockets",
+  "crop": [
+    4,
+    4,
+    236,
+    120
+  ],
+  "mask": [
+    [
+      2,
+      2,
+      232,
+      116
+    ]
+  ],
+  "labels": [
+    "empty pocket",
+    "occupied pocket"
+  ],
+  "regions": {
+    "left": [
+      2,
+      2,
+      116,
+      116
+    ],
+    "right": [
+      118,
+      2,
+      116,
+      116
+    ]
+  },
+  "public_input": {
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.26.0/src/skimage/data/chelsea.png",
+    "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+    "licence": "CC0-1.0"
+  },
+  "reference_distance": 0.1
+}

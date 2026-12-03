@@ -1,0 +1,1765 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/methods.schema.json",
+ "title": "Device methods: params and results, by name",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "A library of definitions. message.schema.json selects params by method; a result is checked against <method>.result by pairing its id with the request.",
+ "$defs": {
+  "senml": {
+   "type": "object",
+   "properties": {
+    "n": {
+     "type": "string"
+    },
+    "u": {
+     "type": "string"
+    },
+    "v": {
+     "type": "number"
+    },
+    "vb": {
+     "type": "boolean"
+    },
+    "vs": {
+     "type": "string"
+    },
+    "t": {
+     "type": "number"
+    },
+    "ut": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "n"
+   ],
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "v"
+     ]
+    },
+    {
+     "required": [
+      "vb"
+     ]
+    },
+    {
+     "required": [
+      "vs"
+     ]
+    }
+   ],
+   "description": "The SenML subset (RFC 8428): exactly one of v, vb, vs. No base names and no added members."
+  },
+  "claim_item": {
+   "type": "object",
+   "properties": {
+    "region": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "cls": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "score": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "cov": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "why": {
+     "enum": [
+      "occluded",
+      "dark",
+      "blurred",
+      "out_of_view"
+     ]
+    }
+   },
+   "required": [
+    "region",
+    "cov"
+   ],
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "cls",
+      "score"
+     ],
+     "not": {
+      "required": [
+       "why"
+      ]
+     }
+    },
+    {
+     "required": [
+      "why"
+     ],
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "cls"
+        ]
+       },
+       {
+        "required": [
+         "score"
+        ]
+       },
+       {
+        "required": [
+         "count"
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "description": "One fixed region. Below the manifest's min_cov it carries why and no class: unknown, never a guess."
+  },
+  "claim": {
+   "type": "object",
+   "properties": {
+    "n": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "frame": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "model": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/claim_item"
+     },
+     "minItems": 1
+    }
+   },
+   "required": [
+    "n",
+    "frame",
+    "model",
+    "items"
+   ],
+   "additionalProperties": false,
+   "description": "A detect reading: a model's claim. Always inferred."
+  },
+  "capture": {
+   "type": "object",
+   "properties": {
+    "n": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "handle": {
+     "type": "string",
+     "pattern": "^ev:[A-Za-z0-9_.-]{4,40}$"
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "digest": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "media": {
+     "type": "string"
+    },
+    "frame": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "expires": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    }
+   },
+   "required": [
+    "n",
+    "handle",
+    "bytes",
+    "digest",
+    "media",
+    "expires"
+   ],
+   "additionalProperties": false,
+   "description": "A capture reading: a handle to bytes fetched by read {handle, part}. The bytes are already cropped and masked."
+  },
+  "result_ref": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string"
+    },
+    "handle": {
+     "type": "string",
+     "pattern": "^ev:[A-Za-z0-9_.-]{4,40}$"
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "digest": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "media": {
+     "type": "string"
+    },
+    "sample": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "ref"
+   ],
+   "additionalProperties": false,
+   "description": "A native result. With handle, bytes and digest it can be fetched by read {handle, part}."
+  },
+  "samples": {
+   "type": "object",
+   "properties": {
+    "boot": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "seq": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "tick": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "pack": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/senml"
+     }
+    },
+    "claims": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/claim"
+     },
+     "minItems": 1
+    },
+    "captures": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/capture"
+     },
+     "minItems": 1
+    },
+    "unknown": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "n": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+       },
+       "why": {
+        "enum": [
+         "open_circuit",
+         "no_response",
+         "out_of_range",
+         "warming_up",
+         "blind",
+         "fault"
+        ]
+       }
+      },
+      "required": [
+       "n",
+       "why"
+      ],
+      "additionalProperties": false
+     },
+     "minItems": 1
+    }
+   },
+   "required": [
+    "boot",
+    "seq",
+    "tick",
+    "pack"
+   ],
+   "additionalProperties": false,
+   "description": "Every asked name appears once: in pack, claims or captures, or in unknown with a reason. Never a stale value. The kit checks the once-only rule (DC-25)."
+  },
+  "adm": {
+   "type": "object",
+   "properties": {
+    "nonce": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{16,32}$"
+    },
+    "end": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    }
+   },
+   "required": [
+    "nonce",
+    "end"
+   ],
+   "additionalProperties": false
+  },
+  "args": {
+   "type": "object",
+   "maxProperties": 8,
+   "propertyNames": {
+    "pattern": "^[a-z][a-z0-9_]{0,23}$"
+   },
+   "additionalProperties": {
+    "oneOf": [
+     {
+      "type": "integer",
+      "minimum": -2147483648,
+      "maximum": 2147483647
+     },
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+     }
+    ]
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "op": {
+        "const": "start"
+       }
+      },
+      "required": [
+       "op"
+      ]
+     },
+     "then": {
+      "required": [
+       "program"
+      ],
+      "not": {
+       "anyOf": [
+        {
+         "required": [
+          "job"
+         ]
+        },
+        {
+         "required": [
+          "of"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "op": {
+        "enum": [
+         "pause",
+         "resume",
+         "cancel"
+        ]
+       }
+      },
+      "required": [
+       "op"
+      ]
+     },
+     "then": {
+      "not": {
+       "required": [
+        "program"
+       ]
+      },
+      "oneOf": [
+       {
+        "required": [
+         "job"
+        ]
+       },
+       {
+        "required": [
+         "of"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "command": {
+   "type": "object",
+   "properties": {
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "state": {
+     "enum": [
+      "accepted",
+      "running",
+      "completed",
+      "failed",
+      "cancelled",
+      "unknown"
+     ]
+    },
+    "basis": {
+     "enum": [
+      "reported",
+      "read_back",
+      "native"
+     ]
+    },
+    "tick": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "native": {
+     "type": "object"
+    },
+    "result": {
+     "$ref": "#/$defs/result_ref"
+    },
+    "progress": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "settling_ms": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "cmd",
+    "state"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "state": {
+      "const": "unknown"
+     }
+    },
+    "required": [
+     "state"
+    ]
+   },
+   "then": {
+    "not": {
+     "required": [
+      "basis"
+     ]
+    }
+   },
+   "else": {
+    "required": [
+     "basis"
+    ]
+   }
+  },
+  "describe.params": {
+   "type": "object",
+   "properties": {
+    "part": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "describe.result": {
+   "type": "object",
+   "properties": {
+    "model": {
+     "type": "string"
+    },
+    "fw": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "manifest": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "refs": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+     }
+    }
+   },
+   "required": [
+    "model",
+    "fw",
+    "manifest",
+    "rev",
+    "refs"
+   ],
+   "additionalProperties": false
+  },
+  "describe.probe_result": {
+   "type": "object",
+   "properties": {
+    "model": {
+     "type": "string"
+    },
+    "fw": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "manifest": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "paired": {
+     "type": "boolean"
+    },
+    "window_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "thing": {
+     "type": "string",
+     "pattern": "^urn:nm:thing:[0-9a-f]{16}$"
+    }
+   },
+   "required": [
+    "model",
+    "fw",
+    "paired"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "paired": {
+      "const": true
+     }
+    },
+    "required": [
+     "paired"
+    ]
+   },
+   "then": {
+    "required": [
+     "thing"
+    ]
+   },
+   "else": {
+    "required": [
+     "manifest",
+     "window_ms"
+    ]
+   },
+   "description": "The answer to describe on an untagged line. A paired node gives no more than this."
+  },
+  "describe.part_result": {
+   "type": "object",
+   "properties": {
+    "manifest": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "part": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "of": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "b64": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+   },
+   "required": [
+    "manifest",
+    "part",
+    "of",
+    "b64"
+   ],
+   "additionalProperties": false
+  },
+  "read.params": {
+   "type": "object",
+   "properties": {
+    "refs": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+     },
+     "minItems": 1,
+     "uniqueItems": true
+    },
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "handle": {
+     "type": "string",
+     "pattern": "^ev:[A-Za-z0-9_.-]{4,40}$"
+    },
+    "part": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "refs"
+     ],
+     "not": {
+      "required": [
+       "part"
+      ]
+     }
+    },
+    {
+     "required": [
+      "cmd"
+     ],
+     "not": {
+      "required": [
+       "part"
+      ]
+     }
+    },
+    {
+     "required": [
+      "handle",
+      "part"
+     ]
+    }
+   ]
+  },
+  "read.blob_result": {
+   "type": "object",
+   "properties": {
+    "handle": {
+     "type": "string",
+     "pattern": "^ev:[A-Za-z0-9_.-]{4,40}$"
+    },
+    "part": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "of": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "b64": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+   },
+   "required": [
+    "handle",
+    "part",
+    "of",
+    "b64"
+   ],
+   "additionalProperties": false
+  },
+  "read.result": {
+   "oneOf": [
+    {
+     "$ref": "#/$defs/samples"
+    },
+    {
+     "$ref": "#/$defs/command"
+    },
+    {
+     "$ref": "#/$defs/read.blob_result"
+    }
+   ]
+  },
+  "write.params": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "args": {
+     "$ref": "#/$defs/args"
+    },
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "dry": {
+     "const": true
+    },
+    "adm": {
+     "$ref": "#/$defs/adm"
+    },
+    "auth": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{32}$"
+    },
+    "ttl_ms": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Dry run of a held output only: the lease length to preview. Default and ceiling: max_window_ms."
+    }
+   },
+   "required": [
+    "ref",
+    "args",
+    "cmd",
+    "rev"
+   ],
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "dry"
+     ],
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "adm"
+        ]
+       },
+       {
+        "required": [
+         "auth"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "required": [
+      "adm",
+      "auth"
+     ],
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "dry"
+        ]
+       },
+       {
+        "required": [
+         "ttl_ms"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "write.params_stdio": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "args": {
+     "$ref": "#/$defs/args"
+    },
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "dry": {
+     "const": true
+    },
+    "adm": {
+     "$ref": "#/$defs/adm"
+    },
+    "auth": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{32}$"
+    },
+    "ttl_ms": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Dry run of a held output only: the lease length to preview. Default and ceiling: max_window_ms."
+    }
+   },
+   "required": [
+    "ref",
+    "args",
+    "cmd",
+    "rev"
+   ],
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "dry"
+     ],
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "adm"
+        ]
+       },
+       {
+        "required": [
+         "auth"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "required": [
+      "adm"
+     ],
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "dry"
+        ]
+       },
+       {
+        "required": [
+         "auth"
+        ]
+       },
+       {
+        "required": [
+         "ttl_ms"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "write.result": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "cmd": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+      },
+      "dry": {
+       "const": true
+      }
+     },
+     "required": [
+      "cmd",
+      "dry"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "cmd": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+      },
+      "state": {
+       "enum": [
+        "accepted",
+        "running",
+        "completed",
+        "failed",
+        "cancelled"
+       ]
+      },
+      "rev": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "until": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 4294967295
+      },
+      "lease_end": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 4294967295
+      },
+      "rb": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/senml"
+       }
+      },
+      "native": {
+       "type": "object"
+      },
+      "left": {
+       "type": "object"
+      },
+      "dup": {
+       "const": true
+      },
+      "basis": {
+       "enum": [
+        "reported",
+        "read_back",
+        "native"
+       ]
+      }
+     },
+     "required": [
+      "cmd",
+      "state",
+      "rev"
+     ],
+     "additionalProperties": false,
+     "if": {
+      "properties": {
+       "state": {
+        "enum": [
+         "completed",
+         "failed",
+         "cancelled"
+        ]
+       }
+      },
+      "required": [
+       "state"
+      ]
+     },
+     "then": {
+      "required": [
+       "basis"
+      ]
+     },
+     "else": {
+      "not": {
+       "required": [
+        "basis"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "stop.params": {
+   "type": "object",
+   "properties": {
+    "scope": {
+     "type": "string",
+     "pattern": "^(all|[a-z][a-z0-9_]{0,31})$"
+    },
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    }
+   },
+   "required": [
+    "scope",
+    "cmd"
+   ],
+   "additionalProperties": false
+  },
+  "stop.result": {
+   "type": "object",
+   "properties": {
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "latched": {
+     "type": "boolean"
+    },
+    "state": {
+     "enum": [
+      "safe",
+      "stopping",
+      "not_reached"
+     ]
+    },
+    "basis": {
+     "enum": [
+      "reported",
+      "read_back",
+      "native"
+     ]
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "native": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "cmd",
+    "latched",
+    "state",
+    "basis",
+    "rev"
+   ],
+   "additionalProperties": false
+  },
+  "health.params": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "health.result": {
+   "type": "object",
+   "properties": {
+    "boot": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "tick": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "latched": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+     }
+    },
+    "faults": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+     }
+    },
+    "interlocks": {
+     "type": "object",
+     "additionalProperties": {
+      "enum": [
+       "closed",
+       "open",
+       "unknown"
+      ]
+     }
+    },
+    "left": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "integer"
+      }
+     }
+    },
+    "leases": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "cmd": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+       },
+       "ref": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+       },
+       "lease_end": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+       }
+      },
+      "required": [
+       "cmd",
+       "ref",
+       "lease_end"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "inhibited": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "pairing",
+       "budget_lost",
+       "fault",
+       "unqualified"
+      ]
+     }
+    },
+    "fw": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "compute": {
+     "$ref": "manifest.schema.json#/$defs/compute"
+    }
+   },
+   "required": [
+    "boot",
+    "tick",
+    "rev",
+    "latched",
+    "faults",
+    "left",
+    "leases",
+    "inhibited",
+    "fw"
+   ],
+   "additionalProperties": false
+  },
+  "hello.params": {
+   "type": "object",
+   "properties": {
+    "v": {
+     "const": "nm05"
+    },
+    "thing": {
+     "type": "string",
+     "pattern": "^urn:nm:thing:[0-9a-f]{16}$"
+    },
+    "ng": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{32}$"
+    },
+    "rx": {
+     "type": "integer",
+     "minimum": 256
+    }
+   },
+   "required": [
+    "v",
+    "thing",
+    "ng",
+    "rx"
+   ],
+   "additionalProperties": false
+  },
+  "hello.result": {
+   "type": "object",
+   "properties": {
+    "v": {
+     "const": "nm05"
+    },
+    "boot": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "ng": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{32}$"
+    },
+    "nd": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{32}$"
+    },
+    "rx": {
+     "type": "integer",
+     "minimum": 256
+    },
+    "tick": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "cmds": {
+     "type": "integer",
+     "minimum": 8
+    }
+   },
+   "required": [
+    "v",
+    "boot",
+    "ng",
+    "nd",
+    "rx",
+    "tick",
+    "cmds"
+   ],
+   "additionalProperties": false
+  },
+  "hello.params_stdio": {
+   "type": "object",
+   "properties": {
+    "v": {
+     "const": "nm05"
+    },
+    "thing": {
+     "type": "string",
+     "pattern": "^urn:nm:thing:[0-9a-f]{16}$"
+    },
+    "rx": {
+     "type": "integer",
+     "minimum": 256
+    }
+   },
+   "required": [
+    "v",
+    "thing",
+    "rx"
+   ],
+   "additionalProperties": false
+  },
+  "hello.result_stdio": {
+   "type": "object",
+   "properties": {
+    "v": {
+     "const": "nm05"
+    },
+    "boot": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "rx": {
+     "type": "integer",
+     "minimum": 256
+    },
+    "tick": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "cmds": {
+     "type": "integer",
+     "minimum": 8
+    }
+   },
+   "required": [
+    "v",
+    "boot",
+    "rx",
+    "tick",
+    "cmds"
+   ],
+   "additionalProperties": false
+  },
+  "pair.params": {
+   "type": "object",
+   "properties": {
+    "v": {
+     "const": "nm05"
+    },
+    "thing": {
+     "type": "string",
+     "pattern": "^urn:nm:thing:[0-9a-f]{16}$"
+    },
+    "s": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   },
+   "required": [
+    "v",
+    "thing",
+    "s"
+   ],
+   "additionalProperties": false
+  },
+  "pair.result": {
+   "type": "object",
+   "properties": {
+    "thing": {
+     "type": "string",
+     "pattern": "^urn:nm:thing:[0-9a-f]{16}$"
+    },
+    "proof": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{32}$"
+    }
+   },
+   "required": [
+    "thing",
+    "proof"
+   ],
+   "additionalProperties": false
+  },
+  "challenge.params": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "ttl_ms": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "an": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{16}$",
+     "description": "The authority service's own nonce, covered by proof."
+    }
+   },
+   "required": [
+    "ref",
+    "cmd",
+    "ttl_ms",
+    "an"
+   ],
+   "additionalProperties": false
+  },
+  "challenge.params_stdio": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "ttl_ms": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "ref",
+    "cmd",
+    "ttl_ms"
+   ],
+   "additionalProperties": false
+  },
+  "challenge.result": {
+   "type": "object",
+   "properties": {
+    "nonce": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{16,32}$"
+    },
+    "boot": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "now": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "end": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "proof": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{32}$"
+    }
+   },
+   "required": [
+    "nonce",
+    "boot",
+    "rev",
+    "now",
+    "end",
+    "proof"
+   ],
+   "additionalProperties": false,
+   "description": "proof is under the authority key, so the authority service reads now, end, rev and boot without trusting the driver host."
+  },
+  "challenge.result_stdio": {
+   "type": "object",
+   "properties": {
+    "nonce": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{16,32}$"
+    },
+    "boot": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "now": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "end": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    }
+   },
+   "required": [
+    "nonce",
+    "boot",
+    "rev",
+    "now",
+    "end"
+   ],
+   "additionalProperties": false
+  },
+  "renew.params": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "adm": {
+     "$ref": "#/$defs/adm"
+    },
+    "auth": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{32}$"
+    }
+   },
+   "required": [
+    "ref",
+    "cmd",
+    "rev",
+    "adm",
+    "auth"
+   ],
+   "additionalProperties": false
+  },
+  "renew.params_stdio": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "adm": {
+     "$ref": "#/$defs/adm"
+    }
+   },
+   "required": [
+    "ref",
+    "cmd",
+    "rev",
+    "adm"
+   ],
+   "additionalProperties": false
+  },
+  "renew.result": {
+   "type": "object",
+   "properties": {
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "lease_end": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "left": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer"
+     }
+    }
+   },
+   "required": [
+    "cmd",
+    "lease_end"
+   ],
+   "additionalProperties": false
+  },
+  "report.params": {
+   "$ref": "#/$defs/samples"
+  },
+  "event.params": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "enum": [
+      "command",
+      "lease",
+      "stop",
+      "fault"
+     ]
+    },
+    "cmd": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "state": {
+     "enum": [
+      "accepted",
+      "running",
+      "completed",
+      "failed",
+      "cancelled",
+      "unknown"
+     ]
+    },
+    "basis": {
+     "enum": [
+      "reported",
+      "read_back",
+      "native"
+     ]
+    },
+    "tick": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4294967295
+    },
+    "rev": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "left": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer"
+     }
+    },
+    "why": {
+     "enum": [
+      "lease_expired",
+      "replaced",
+      "interlock",
+      "stop",
+      "fault",
+      "reboot"
+     ]
+    },
+    "scope": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "latched": {
+     "type": "boolean"
+    },
+    "fault": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "native": {
+     "type": "object"
+    },
+    "rb": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/senml"
+     }
+    },
+    "result": {
+     "$ref": "#/$defs/result_ref"
+    },
+    "progress": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "required": [
+    "kind",
+    "tick"
+   ],
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "command"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     "then": {
+      "required": [
+       "cmd",
+       "state"
+      ],
+      "if": {
+       "properties": {
+        "state": {
+         "const": "unknown"
+        }
+       },
+       "required": [
+        "state"
+       ]
+      },
+      "then": {
+       "not": {
+        "required": [
+         "basis"
+        ]
+       }
+      },
+      "else": {
+       "required": [
+        "basis"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "lease"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     "then": {
+      "required": [
+       "cmd",
+       "state",
+       "why",
+       "rev"
+      ],
+      "if": {
+       "properties": {
+        "state": {
+         "const": "unknown"
+        }
+       },
+       "required": [
+        "state"
+       ]
+      },
+      "then": {
+       "not": {
+        "required": [
+         "basis"
+        ]
+       }
+      },
+      "else": {
+       "required": [
+        "basis"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "stop"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     "then": {
+      "required": [
+       "scope",
+       "latched",
+       "rev"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "fault"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     "then": {
+      "required": [
+       "fault"
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

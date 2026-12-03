@@ -1,0 +1,6 @@
+# Codex starts the simulator over stdio with the read grant. Put this table in ~/.codex/config.toml,
+# or pass each key with -c as live.py does. Replace /path/to/neuromast/src with your absolute src/.
+[mcp_servers.neuromast]
+command = "uv"
+args = ["run", "--directory", "/path/to/neuromast/src", "neuromast", "serve", "--sim", "--no-channel"]
+startup_timeout_sec = 30

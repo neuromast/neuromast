@@ -1,0 +1,27 @@
+{
+  "label": "scripted",
+  "verified": false,
+  "pins": [
+    {
+      "pin": "GPIO4",
+      "connects_to": "Normally open dry reed contact to GND, using the internal pull-up",
+      "direction": "input",
+      "voltage": "3.3 V logic, no external voltage",
+      "verified": false
+    },
+    {
+      "pin": "GPIO9",
+      "connects_to": "Board BOOT button to GND, used for pairing only after boot",
+      "direction": "input",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "USB",
+      "connects_to": "Host data cable via native Serial/JTAG or the board's UART0 bridge",
+      "direction": "bidirectional",
+      "voltage": "5 V USB supply",
+      "verified": false
+    }
+  ]
+}

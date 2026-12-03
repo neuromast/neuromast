@@ -1,0 +1,3 @@
+# Docs site build output and its own environment: rebuild with prepare.py and zensical.
+.build/
+.venv/

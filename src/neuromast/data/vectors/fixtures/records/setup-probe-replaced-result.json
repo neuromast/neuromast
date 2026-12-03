@@ -1,0 +1,14 @@
+{
+ "action": "probe_replaced",
+ "journal_rev": 301,
+ "thing": "urn:nm:thing:31b611ee33e02a2d",
+ "ref": "soil_raw",
+ "voided_cal": "cal:3#a1c9",
+ "affected_facts": [
+  "basil/moisture_index",
+  "basil/moisture_trend"
+ ],
+ "suspended_rules": [
+  "rule:basil-dry"
+ ]
+}

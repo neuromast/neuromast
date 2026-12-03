@@ -1,0 +1,938 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/rule.schema.json",
+ "title": "Rule: a notification rule (effect.tell) or an acting rule (effect.then)",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "The digest is the SHA-256 of the RFC 8785 canonical form of the record without revision, digest, state, approval and tuned. A schedule belongs to a summary rule only; an acting rule needs a condition.",
+ "type": "object",
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^rule:"
+  },
+  "revision": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "objective": {
+   "type": "string",
+   "pattern": "^obj:"
+  },
+  "author": {
+   "type": "string"
+  },
+  "label": {
+   "type": "string",
+   "description": "For people. Never evaluated."
+  },
+  "inputs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+     },
+     "ref": {
+      "type": "string",
+      "pattern": "^(urn:nm:thing:[0-9a-f]{16}/[a-z][a-z0-9_]{0,31}|[a-z][a-z0-9_-]{0,31}/[a-z][a-z0-9_]{0,31})$"
+     },
+     "kind": {
+      "enum": [
+       "measured",
+       "computed",
+       "inferred"
+      ]
+     },
+     "producer": {
+      "type": "string"
+     },
+     "max_age_ms": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "cal": {
+      "type": "string",
+      "pattern": "^cal:"
+     },
+     "attest": {
+      "enum": [
+       "none",
+       "vouched",
+       "signed",
+       "attested"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "ref",
+     "kind",
+     "producer",
+     "max_age_ms"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "condition": {
+   "$ref": "#/$defs/condition"
+  },
+  "schedule": {
+   "type": "object",
+   "properties": {
+    "every": {
+     "type": "string",
+     "description": "ISO 8601 duration."
+    },
+    "at": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "every"
+   ],
+   "additionalProperties": false
+  },
+  "hold_ms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "rearm": {
+   "type": "object",
+   "properties": {
+    "after_clear_ms": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "after_clear_ms"
+   ],
+   "additionalProperties": false
+  },
+  "cooldown_ms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "blanking_ms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "effect": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "tell": {
+       "$ref": "#/$defs/tell"
+      }
+     },
+     "required": [
+      "tell"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "then": {
+       "$ref": "#/$defs/then"
+      }
+     },
+     "required": [
+      "then"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "tunable": {
+   "type": "object",
+   "minProperties": 1,
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "min": {
+      "type": "number"
+     },
+     "max": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "min",
+     "max"
+    ],
+    "additionalProperties": false
+   },
+   "propertyNames": {
+    "pattern": "^(hold_ms|cooldown_ms|value:[a-z][a-z0-9_]{0,31})$"
+   },
+   "description": "Acting rules only. Keys are hold_ms, cooldown_ms, or value:<id of a condition leaf>. Nothing else is tunable (SP-21). Part of the digest."
+  },
+  "tuned": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   },
+   "propertyNames": {
+    "pattern": "^(hold_ms|cooldown_ms|value:[a-z][a-z0-9_]{0,31})$"
+   },
+   "description": "Current values inside tunable. Outside the digest; each change is journalled with the digest it was checked against.",
+   "minProperties": 1
+  },
+  "expires": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "pinned": {
+   "type": "boolean"
+  },
+  "approval": {
+   "type": "string",
+   "pattern": "^(grant|approval:[A-Za-z0-9_.:-]+)$"
+  },
+  "state": {
+   "enum": [
+    "proposed",
+    "tested",
+    "approved",
+    "armed",
+    "paused",
+    "suspended",
+    "expired",
+    "retired"
+   ]
+  }
+ },
+ "required": [
+  "id",
+  "revision",
+  "digest",
+  "author",
+  "label",
+  "inputs",
+  "effect",
+  "expires",
+  "state"
+ ],
+ "additionalProperties": false,
+ "oneOf": [
+  {
+   "required": [
+    "condition"
+   ]
+  },
+  {
+   "required": [
+    "schedule"
+   ]
+  }
+ ],
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "effect": {
+      "required": [
+       "then"
+      ]
+     }
+    },
+    "required": [
+     "effect"
+    ]
+   },
+   "then": {
+    "required": [
+     "condition"
+    ],
+    "not": {
+     "required": [
+      "schedule"
+     ]
+    }
+   },
+   "else": {
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "tunable"
+       ]
+      },
+      {
+       "required": [
+        "tuned"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "schedule"
+    ]
+   },
+   "then": {
+    "properties": {
+     "effect": {
+      "properties": {
+       "tell": {
+        "properties": {
+         "level": {
+          "const": "summary"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "tuned"
+    ]
+   },
+   "then": {
+    "required": [
+     "tunable"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "state": {
+      "const": "armed"
+     }
+    },
+    "required": [
+     "state"
+    ]
+   },
+   "then": {
+    "required": [
+     "approval"
+    ]
+   }
+  },
+  {
+   "if": {
+    "allOf": [
+     {
+      "properties": {
+       "state": {
+        "enum": [
+         "approved",
+         "armed",
+         "paused"
+        ]
+       }
+      },
+      "required": [
+       "state"
+      ]
+     },
+     {
+      "properties": {
+       "effect": {
+        "required": [
+         "then"
+        ]
+       }
+      },
+      "required": [
+       "effect"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "required": [
+     "approval"
+    ],
+    "properties": {
+     "approval": {
+      "pattern": "^approval:"
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "allOf": [
+     {
+      "properties": {
+       "state": {
+        "enum": [
+         "approved",
+         "armed",
+         "paused"
+        ]
+       }
+      },
+      "required": [
+       "state"
+      ]
+     },
+     {
+      "anyOf": [
+       {
+        "properties": {
+         "inputs": {
+          "contains": {
+           "properties": {
+            "kind": {
+             "enum": [
+              "computed",
+              "inferred"
+             ]
+            }
+           },
+           "required": [
+            "kind"
+           ]
+          }
+         }
+        },
+        "required": [
+         "inputs"
+        ]
+       },
+       {
+        "properties": {
+         "effect": {
+          "properties": {
+           "tell": {
+            "properties": {
+             "evidence": {
+              "const": "crop"
+             }
+            },
+            "required": [
+             "evidence"
+            ]
+           }
+          },
+          "required": [
+           "tell"
+          ]
+         }
+        },
+        "required": [
+         "effect"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "then": {
+    "required": [
+     "approval"
+    ],
+    "properties": {
+     "approval": {
+      "pattern": "^approval:"
+     }
+    }
+   }
+  }
+ ],
+ "$defs": {
+  "notify_proposal": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^rule:"
+    },
+    "objective": {
+     "type": "string",
+     "pattern": "^obj:"
+    },
+    "author": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string",
+     "description": "For people. Never evaluated."
+    },
+    "inputs": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+       },
+       "ref": {
+        "type": "string",
+        "pattern": "^(urn:nm:thing:[0-9a-f]{16}/[a-z][a-z0-9_]{0,31}|[a-z][a-z0-9_-]{0,31}/[a-z][a-z0-9_]{0,31})$"
+       },
+       "kind": {
+        "enum": [
+         "measured",
+         "computed",
+         "inferred"
+        ]
+       },
+       "producer": {
+        "type": "string"
+       },
+       "max_age_ms": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "cal": {
+        "type": "string",
+        "pattern": "^cal:"
+       },
+       "attest": {
+        "enum": [
+         "none",
+         "vouched",
+         "signed",
+         "attested"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "ref",
+       "kind",
+       "producer",
+       "max_age_ms"
+      ],
+      "additionalProperties": false
+     },
+     "minItems": 1
+    },
+    "condition": {
+     "$ref": "#/$defs/condition"
+    },
+    "schedule": {
+     "type": "object",
+     "properties": {
+      "every": {
+       "type": "string",
+       "description": "ISO 8601 duration."
+      },
+      "at": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "every"
+     ],
+     "additionalProperties": false
+    },
+    "hold_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "rearm": {
+     "type": "object",
+     "properties": {
+      "after_clear_ms": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "after_clear_ms"
+     ],
+     "additionalProperties": false
+    },
+    "cooldown_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "blanking_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "effect": {
+     "type": "object",
+     "properties": {
+      "tell": {
+       "$ref": "#/$defs/tell"
+      }
+     },
+     "required": [
+      "tell"
+     ],
+     "additionalProperties": false
+    },
+    "expires": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "pinned": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "author",
+    "label",
+    "inputs",
+    "effect",
+    "expires"
+   ],
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "condition"
+     ]
+    },
+    {
+     "required": [
+      "schedule"
+     ]
+    }
+   ],
+   "allOf": [
+    {
+     "if": {
+      "required": [
+       "schedule"
+      ]
+     },
+     "then": {
+      "properties": {
+       "effect": {
+        "properties": {
+         "tell": {
+          "properties": {
+           "level": {
+            "const": "summary"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ],
+   "description": "What nm_objective accepts: a rule that tells. It has no member that can name an operation or a target."
+  },
+  "acting_proposal": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^rule:"
+    },
+    "objective": {
+     "type": "string",
+     "pattern": "^obj:"
+    },
+    "author": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string",
+     "description": "For people. Never evaluated."
+    },
+    "inputs": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+       },
+       "ref": {
+        "type": "string",
+        "pattern": "^(urn:nm:thing:[0-9a-f]{16}/[a-z][a-z0-9_]{0,31}|[a-z][a-z0-9_-]{0,31}/[a-z][a-z0-9_]{0,31})$"
+       },
+       "kind": {
+        "enum": [
+         "measured",
+         "computed",
+         "inferred"
+        ]
+       },
+       "producer": {
+        "type": "string"
+       },
+       "max_age_ms": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "cal": {
+        "type": "string",
+        "pattern": "^cal:"
+       },
+       "attest": {
+        "enum": [
+         "none",
+         "vouched",
+         "signed",
+         "attested"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "ref",
+       "kind",
+       "producer",
+       "max_age_ms"
+      ],
+      "additionalProperties": false
+     },
+     "minItems": 1
+    },
+    "condition": {
+     "$ref": "#/$defs/condition"
+    },
+    "hold_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "rearm": {
+     "type": "object",
+     "properties": {
+      "after_clear_ms": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "after_clear_ms"
+     ],
+     "additionalProperties": false
+    },
+    "cooldown_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "blanking_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "effect": {
+     "type": "object",
+     "properties": {
+      "then": {
+       "$ref": "#/$defs/then"
+      }
+     },
+     "required": [
+      "then"
+     ],
+     "additionalProperties": false
+    },
+    "tunable": {
+     "type": "object",
+     "minProperties": 1,
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "min": {
+        "type": "number"
+       },
+       "max": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "min",
+       "max"
+      ],
+      "additionalProperties": false
+     },
+     "propertyNames": {
+      "pattern": "^(hold_ms|cooldown_ms|value:[a-z][a-z0-9_]{0,31})$"
+     },
+     "description": "Acting rules only. Keys are hold_ms, cooldown_ms, or value:<id of a condition leaf>. Nothing else is tunable (SP-21). Part of the digest."
+    },
+    "expires": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "pinned": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "author",
+    "label",
+    "inputs",
+    "effect",
+    "expires",
+    "condition"
+   ],
+   "additionalProperties": false,
+   "description": "What nm_routine accepts: a rule that acts. Arming needs a console approval of its digest."
+  },
+  "condition": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      },
+      "input": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      },
+      "op": {
+       "enum": [
+        "lt",
+        "le",
+        "eq",
+        "ne",
+        "ge",
+        "gt"
+       ]
+      },
+      "value": {
+       "type": [
+        "number",
+        "string",
+        "boolean"
+       ]
+      },
+      "unit": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "input",
+      "op",
+      "value"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "all": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/condition"
+       },
+       "minItems": 1
+      }
+     },
+     "required": [
+      "all"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "any": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/condition"
+       },
+       "minItems": 1
+      }
+     },
+     "required": [
+      "any"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "tell": {
+   "type": "object",
+   "properties": {
+    "level": {
+     "enum": [
+      "read",
+      "summary",
+      "wake"
+     ]
+    },
+    "route": {
+     "type": "string",
+     "pattern": "^route:"
+    },
+    "evidence": {
+     "enum": [
+      "none",
+      "summary",
+      "crop"
+     ]
+    }
+   },
+   "required": [
+    "level",
+    "evidence"
+   ],
+   "additionalProperties": false
+  },
+  "then": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "pattern": "^urn:nm:thing:[0-9a-f]{16}/[a-z][a-z0-9_]{0,31}$"
+    },
+    "args": {
+     "$ref": "methods.schema.json#/$defs/args"
+    },
+    "routine": {
+     "type": "string",
+     "pattern": "^artifact:"
+    },
+    "max_starts_per_day": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "max_total": {
+     "type": "object",
+     "minProperties": 1,
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "description": "The total effect the approval covers, by limit name, e.g. on_ms_per_day."
+    }
+   },
+   "required": [
+    "target",
+    "max_starts_per_day",
+    "max_total"
+   ],
+   "additionalProperties": false,
+   "oneOf": [
+    {
+     "required": [
+      "args"
+     ]
+    },
+    {
+     "required": [
+      "routine"
+     ]
+    }
+   ]
+  }
+ }
+}

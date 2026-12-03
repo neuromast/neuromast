@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 722" width="720" height="722" role="img" aria-labelledby="wake-path-title wake-path-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="wake-path-title">A wake needs an eligible route with budget; a storm leaves one summary</title>
+<desc id="wake-path-desc">A decision flow for the simulated watch. A reading becomes a fact. A rule fires after its hold and cooldown. Is there an eligible, owner-registered wake route? If not, or if the event is not urgent, it stays in the ledger for a later read or scheduled summary. If so: is wake budget left? If the budget is spent, the window's firings collapse into one stored summary with counts. If budget is left, the gateway reserves it, then sends a wake note, nm.note, to the agent host. A wake note grants no authority, and whether the host then runs a turn needs its own evidence.</desc>
+<defs><marker id="ah-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#A3A198"/></marker><marker id="ah-te-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#5DCAA5"/></marker></defs>
+<rect width="720" height="722" fill="#262624"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">A wake needs an eligible route with budget; a storm leaves one</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">summary</text>
+<text x="24" y="84.2" font-size="12" fill="#C2C0B6">Simulated watch · one rule on one owner-registered route</text>
+<rect x="40" y="100" width="260" height="48" rx="8" fill="#0B4A3C" stroke="#5DCAA5" stroke-width="1.25"/>
+<text x="170" y="129.6" font-size="16" font-weight="600" text-anchor="middle" fill="#E1F5EE">Reading becomes a fact</text>
+<path d="M170 148 L170 186" fill="none" stroke="#5DCAA5" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<rect x="40" y="188" width="260" height="58" rx="8" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="170" y="212.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Rule fires</text>
+<text x="170" y="231.9" font-size="14" text-anchor="middle" fill="#D3D1C7">after its hold and cooldown</text>
+<path d="M170 246 L170 282" fill="none" stroke="#A3A198" stroke-width="1.5" marker-end="url(#ah-line)"/>
+<path d="M170 284 L290 334 L170 384 L50 334 Z" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="170" y="329.9" font-size="14" text-anchor="middle" fill="#D3D1C7">Eligible</text>
+<text x="170" y="347.9" font-size="14" text-anchor="middle" fill="#D3D1C7">wake route?</text>
+<path d="M290 334 L430 334" fill="none" stroke="#A3A198" stroke-width="1.5" marker-end="url(#ah-line)"/>
+<text x="360" y="324.9" font-size="14" font-weight="600" text-anchor="middle" fill="#C2C0B6">no, or</text>
+<text x="360" y="354.9" font-size="14" font-weight="600" text-anchor="middle" fill="#C2C0B6">not urgent</text>
+<rect x="432" y="302" width="264" height="64" rx="8" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="564" y="329.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Stays in the ledger</text>
+<text x="564" y="348.9" font-size="14" text-anchor="middle" fill="#D3D1C7">for a later read or summary</text>
+<path d="M170 384 L170 428" fill="none" stroke="#A3A198" stroke-width="1.5" marker-end="url(#ah-line)"/>
+<text x="180" y="410.9" font-size="14" font-weight="600" fill="#C2C0B6">yes</text>
+<path d="M170 430 L290 480 L170 530 L50 480 Z" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="170" y="475.9" font-size="14" text-anchor="middle" fill="#D3D1C7">Wake budget</text>
+<text x="170" y="493.9" font-size="14" text-anchor="middle" fill="#D3D1C7">left?</text>
+<path d="M290 480 L430 480" fill="none" stroke="#A3A198" stroke-width="1.5" marker-end="url(#ah-line)"/>
+<text x="360" y="470.9" font-size="14" font-weight="600" text-anchor="middle" fill="#C2C0B6">spent</text>
+<rect x="432" y="446" width="264" height="68" rx="8" fill="#3C3C39" stroke="#B4B2A9" stroke-width="2.5"/>
+<text x="564" y="475.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">One summary, with counts</text>
+<text x="564" y="494.9" font-size="14" text-anchor="middle" fill="#D3D1C7">stored for the next read</text>
+<path d="M170 530 L170 574" fill="none" stroke="#5DCAA5" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="180" y="556.9" font-size="14" font-weight="600" fill="#C2C0B6">yes</text>
+<rect x="40" y="576" width="260" height="62" rx="8" fill="#0B4A3C" stroke="#5DCAA5" stroke-width="2.5"/>
+<text x="170" y="602.6" font-size="16" font-weight="600" text-anchor="middle" fill="#E1F5EE">Reserve, then wake</text>
+<text x="170" y="621.9" font-size="14" text-anchor="middle" fill="#9FE1CB">nm.note to the agent host</text>
+<text x="24" y="676.9" font-size="14" fill="#C2C0B6">A wake note grants no authority. Whether the host then runs a turn needs</text>
+<text x="24" y="696.9" font-size="14" fill="#C2C0B6">its own evidence.</text>
+</svg>

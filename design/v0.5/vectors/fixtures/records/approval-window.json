@@ -1,0 +1,17 @@
+{
+ "id": "approval:lamp-window-1",
+ "kind": "direct_window",
+ "subject": "grant:claude-code-1",
+ "subject_digest": "sha256:b375b459bb92883e4e307be65c2ccd36eaf94178ac3c62a8312fc2fe0a77ea77",
+ "principal": "agent:claude-code-1",
+ "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+ "scope": "act",
+ "class": "benign",
+ "worst_case": "at most 20 pulses of 500 ms, 10 seconds in total, before 19:15 tonight",
+ "given": {
+  "at": "2026-11-22T19:00:00Z",
+  "method": "webauthn"
+ },
+ "expires": "2026-11-22T19:15:00Z",
+ "journal_rev": 188
+}

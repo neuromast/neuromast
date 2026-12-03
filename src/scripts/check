@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# The one gate: lint, format, types, generated drift, then tests, examples and docs with coverage.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+step() { printf '\n== %s\n' "$*"; "$@"; }
+step uv run ruff check .
+step uv run ruff format --check .
+step uv run pyright
+step uv run pyright examples scripts skills evals
+step uv run python scripts/reference.py --check
+step uv run pytest --cov
+printf '\n== check passed\n'

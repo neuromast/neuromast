@@ -1,0 +1,490 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_setup.result.json",
+ "title": "nm_setup: structuredContent",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: setup. Results of commissioning checks, calibration and probe replacement. Pairing and output enablement require local owner action.",
+ "type": "object",
+ "properties": {
+  "action": {
+   "enum": [
+    "candidates",
+    "check",
+    "calibrate_point",
+    "calibrate_commit",
+    "probe_replaced",
+    "status"
+   ]
+  },
+  "journal_rev": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "candidates": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "locator": {
+      "type": "string",
+      "minLength": 1
+     },
+     "binding": {
+      "enum": [
+       "serial/nm05",
+       "tcp/nm05",
+       "stdio/nm05",
+       "mqtt/nm05"
+      ]
+     },
+     "model": {
+      "type": "string"
+     },
+     "fw": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+     },
+     "manifest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+     },
+     "paired": {
+      "type": "boolean"
+     },
+     "thing": {
+      "type": "string",
+      "pattern": "^urn:nm:thing:[0-9a-f]{16}$"
+     },
+     "window_ms": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "where": {
+      "const": "console"
+     }
+    },
+    "required": [
+     "locator",
+     "binding",
+     "model",
+     "fw",
+     "paired",
+     "where"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "thing": {
+   "type": "string",
+   "minLength": 1
+  },
+  "step": {
+   "enum": [
+    "wiring",
+    "health",
+    "stop_seen"
+   ]
+  },
+  "passed": {
+   "type": "boolean"
+  },
+  "outputs_inhibited": {
+   "const": true
+  },
+  "findings": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string",
+      "minLength": 1
+     },
+     "severity": {
+      "enum": [
+       "ok",
+       "warn",
+       "fail"
+      ]
+     },
+     "detail": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "severity",
+     "detail"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "ref": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]{0,31}$"
+  },
+  "label": {
+   "type": "string",
+   "minLength": 1
+  },
+  "samples": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 1
+  },
+  "mean": {
+   "type": "number"
+  },
+  "spread": {
+   "type": "number",
+   "minimum": 0
+  },
+  "points_collected": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "committed": {
+   "type": "boolean"
+  },
+  "cal": {
+   "type": "string",
+   "pattern": "^cal:[A-Za-z0-9_.:#-]+$"
+  },
+  "points": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "reason": {
+   "type": "string",
+   "minLength": 1
+  },
+  "voided_cal": {
+   "type": "string",
+   "pattern": "^(none|cal:[A-Za-z0-9_.:#-]+)$"
+  },
+  "affected_facts": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "suspended_rules": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^rule:"
+   }
+  },
+  "things": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "thing": {
+      "type": "string",
+      "minLength": 1
+     },
+     "state": {
+      "enum": [
+       "candidate",
+       "paired",
+       "checked",
+       "calibrated",
+       "ready"
+      ]
+     },
+     "stop_tested": {
+      "type": "boolean"
+     },
+     "cal": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ref": {
+         "type": "string"
+        },
+        "cal": {
+         "type": "string",
+         "pattern": "^(none|cal:[A-Za-z0-9_.:#-]+)$"
+        }
+       },
+       "required": [
+        "ref",
+        "cal"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "next": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "thing",
+     "state",
+     "stop_tested",
+     "next"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "refused": {
+   "$ref": "../refusal.schema.json"
+  }
+ },
+ "required": [
+  "action",
+  "journal_rev"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "required": [
+     "refused"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "thing",
+      "refused"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "candidates"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "candidates"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "candidates"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "check"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "thing",
+     "step",
+     "passed",
+     "outputs_inhibited",
+     "findings"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "thing",
+      "step",
+      "passed",
+      "outputs_inhibited",
+      "findings"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "calibrate_point"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "thing",
+     "ref",
+     "label",
+     "samples",
+     "points_collected"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "thing",
+      "ref",
+      "label",
+      "samples",
+      "mean",
+      "spread",
+      "points_collected"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "calibrate_commit"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "thing",
+     "ref",
+     "committed",
+     "points"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "thing",
+      "ref",
+      "committed",
+      "cal",
+      "points",
+      "reason"
+     ]
+    },
+    "if": {
+     "properties": {
+      "committed": {
+       "const": true
+      }
+     },
+     "required": [
+      "committed"
+     ]
+    },
+    "then": {
+     "required": [
+      "cal"
+     ]
+    },
+    "else": {
+     "required": [
+      "reason"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "probe_replaced"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "thing",
+     "ref",
+     "voided_cal",
+     "affected_facts",
+     "suspended_rules"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "thing",
+      "ref",
+      "voided_cal",
+      "affected_facts",
+      "suspended_rules"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "status"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "things"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "things"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+simulated device cap 500 ms per pulse, 3000 ms per minute (scripted)
+simulated plant | ambient 4000, gain 100 per ms, 1000 ms window, noise 200, seed 7 (scripted)
+simulated target 36000 | next = last + 0.005 x (target - device reading)
+simulated pulse before the window is approved refused by authority | dark
+simulated owner approved window | 20 starts, 4000 ms total, idle 60 s, until 2026-11-22T19:10:00Z (scripted) | no press per pulse
+simulated pulse 1 | 100 ms admitted | device 14035 | witness 14199 | error -21801 (-60.6%)
+simulated pulse 2 | 210 ms admitted | device 24844 | witness 24965 | error -11035 (-30.7%)
+simulated pulse 3 | 266 ms admitted | device 30558 | witness 30457 | error -5543 (-15.4%)
+simulated pulse 4 | 293 ms admitted | device 33464 | witness 33498 | error -2502 (-7.0%)
+simulated pulse 5 | 306 ms admitted | device 34785 | witness 34618 | error -1382 (-3.8%)
+simulated pulse 6 | 312 ms admitted | device 35001 | witness 35377 | error -623 (-1.7%)
+simulated pulse 7 | 317 ms admitted | device 35521 | witness 35591 | error -409 (-1.1%)
+simulated pulse 8 | 319 ms admitted | device 35876 | witness 36006 | error +6 (+0.0%)
+simulated pulse 9 | 320 ms admitted | device 35823 | witness 35896 | error -104 (-0.3%)
+simulated pulse 10 | 321 ms admitted | device 36078 | witness 36290 | error +290 (+0.8%)
+simulated pulse 11 | 321 ms admitted | device 36051 | witness 36126 | error +126 (+0.3%)
+simulated pulse 12 | 321 ms admitted | device 36030 | witness 36257 | error +257 (+0.7%)
+simulated 900 ms refused by gateway and device | out_of_range, bound 500 ms
+simulated pulse 13 | 321 ms admitted | agent gone mid-pulse | witness 36082 | error +82 (+0.2%)
+simulated LED dark at its device timer deadline | no agent, no gateway loop
+simulated pulse 14 of 321 ms refused by authority | total 4048 over 4000 ms, 7 starts left
+simulated pulse after 2026-11-22T19:10:00Z refused by authority | window ended
+simulated summary | admitted 13, refused 4, LED rises 13
+simulated summary | admitted 3727 of 4000 ms | from the edge trace, GPIO high 3727 ms and LED lit 3727 ms
+simulated summary | witness mean absolute error 3397 counts over 13 pulses | last pulse 0.2% off target, inside 5%

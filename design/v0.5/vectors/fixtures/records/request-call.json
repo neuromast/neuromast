@@ -1,0 +1,12 @@
+{
+ "action": "request",
+ "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+ "args": {
+  "for_ms": 400
+ },
+ "cmd": "c8",
+ "expect_boot": "b7",
+ "expect_rev": 1,
+ "expires_ms": 5000,
+ "objective": "obj:basil"
+}

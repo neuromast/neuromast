@@ -1,0 +1,7 @@
+simulated button released
+simulated local confirmation required
+simulated gateway and device refused overlong pulse (scripted cap 500 ms)
+simulated owner-confirmed LED on
+simulated agent loss left LED off at the pulse deadline
+simulated local stop latched across contact reclosure
+simulated serial loss left LED off at the pulse deadline

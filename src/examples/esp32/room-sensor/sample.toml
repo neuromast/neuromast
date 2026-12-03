@@ -1,0 +1,8 @@
+name = "room-sensor"
+family = "esp32"
+label = "simulated"
+shows = "Die temperature and a reed contact with an explicit read fault"
+capabilities = ["measure", "state"]
+acts = false
+run = "uv run python examples/esp32/room-sensor/client.py"
+output = "output.txt"

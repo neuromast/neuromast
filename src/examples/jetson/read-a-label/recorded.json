@@ -1,0 +1,30 @@
+{
+  "label": "scripted",
+  "note": "Recorded from the real sample run in results.real.json.",
+  "model": {
+    "id": "PaddlePaddle/PP-OCRv6-small",
+    "digest": "sha256:fc866e4662ac35d8d8c483079f09d5e0312c07a6baeda02154267f365c52b5b3",
+    "licence": "Apache-2.0",
+    "runtime": {
+      "name": "RapidOCR / ONNX Runtime",
+      "version": "3.10.0 / 1.32.0",
+      "device": "cpu",
+      "precision": "fp32"
+    },
+    "provenance": "provenanced",
+    "source": "https://pypi.org/project/rapidocr/3.10.0/"
+  },
+  "inputs": {
+    "scenario": "sha256:c55eda9ba783711618bd04a498a639473a5e4f530f444f5d4e10abebea2a82c3"
+  },
+  "outputs": {
+    "top": {
+      "text": "NEUROMAST",
+      "confidence": 0.9999
+    },
+    "bottom": {
+      "text": "A17",
+      "confidence": 0.99999
+    }
+  }
+}

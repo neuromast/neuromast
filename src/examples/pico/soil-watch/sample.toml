@@ -1,0 +1,9 @@
+name = "soil-watch"
+family = "pico"
+label = "simulated"
+shows = "Replay and arm a measured-input soil watch."
+capabilities = ["measure", "state"]
+acts = false
+run = "uv run python examples/pico/soil-watch/client.py"
+output = "output.txt"
+results = ["conformance.json"]

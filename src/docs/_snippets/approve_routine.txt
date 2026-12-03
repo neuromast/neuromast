@@ -1,0 +1,4 @@
+simulated replay: passed, outputs inhibited
+simulated console: Approve act routine routine:three-blinks
+simulated approval: exact digest recorded
+simulated edit: new digest needs its own approval

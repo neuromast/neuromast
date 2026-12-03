@@ -1,0 +1,36 @@
+{
+  "label": "scripted",
+  "note": "Recorded from the real sample run in results.real.json.",
+  "model": {
+    "id": "openai/whisper-tiny.en",
+    "digest": "sha256:db59695928ded6043adaef491a53ef4e12da9611184d77c53baa691a60b958ad",
+    "licence": "Apache-2.0",
+    "runtime": {
+      "name": "Transformers / PyTorch",
+      "version": "4.57.6 / 2.13.0+cu130",
+      "device": "cuda:0",
+      "precision": "fp16"
+    },
+    "provenance": "provenanced",
+    "source": "https://huggingface.co/openai/whisper-tiny.en/tree/87c7102498dcde7456f24cfd30239ca606ed9063"
+  },
+  "inputs": {
+    "scenario": "sha256:a26b24b104d438299f65fc7da77288a0cab12d78928131201b38a653fe79b0fe"
+  },
+  "outputs": {
+    "speech": {
+      "segments": [
+        {
+          "start_s": 0.0,
+          "end_s": 8.0,
+          "text": "And so my fellow Americans ask not what your country can do for you"
+        },
+        {
+          "start_s": 8.0,
+          "end_s": 11.0,
+          "text": "ask what you can do for your country."
+        }
+      ]
+    }
+  }
+}

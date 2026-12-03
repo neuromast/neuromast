@@ -1,0 +1,14 @@
+{
+ "site": "bench",
+ "journal_rev": 262,
+ "routes": [
+  {
+   "id": "route:claude-code",
+   "host": "Claude Code",
+   "delivery": "poll",
+   "liveness": "host_asserted",
+   "quota_account": "claude-code-local",
+   "purchase_isolated": true
+  }
+ ]
+}

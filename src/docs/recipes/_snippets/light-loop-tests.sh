@@ -1,0 +1,1 @@
+uv run pytest -q tests/samples/test_light_loop.py::test_a_reading_is_ambient_plus_gain_times_on_time_in_the_window_plus_bounded_noise tests/samples/test_light_loop.py::test_contact_a_removes_the_light_while_the_gpio_stays_high

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 616" width="720" height="616" role="img" aria-labelledby="wiring-esp32-room-sensor-title wiring-esp32-room-sensor-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="wiring-esp32-room-sensor-title">The external reed contact is the only part you wire to the room sensor</title>
+<desc id="wiring-esp32-room-sensor-desc">The external reed contact is the only part you wire to the room sensor. Candidate wiring, unverified: check against a photograph of your board. A schematic for the esp32/room-sensor sample: the ESP32-C3 development board on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line carries load current; a thin line is a sense, signal or supply net. Pins: GPIO4, input, 3.3 V logic, no external voltage: Normally open dry reed contact to GND, using the internal pull-up; GPIO9, input, 3.3 V logic: Board BOOT button to GND, used for pairing only after boot; USB, bidirectional, 5 V USB supply: Host data cable via native Serial/JTAG or the board's UART0 bridge. Read-only: the profile exports no action, so there is nothing to stop. Pins and voltages are scripted, from examples/esp32/room-sensor/wiring.json; none has been checked on a board.</desc>
+<rect width="720" height="616" fill="#262624"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">The external reed contact is the only part you wire to the room</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">sensor</text>
+<rect x="24" y="82" width="672" height="34" rx="8" fill="#6A2139" stroke="#ED93B1" stroke-width="1.25"/>
+<text x="360" y="104.6" font-size="16" font-weight="600" text-anchor="middle" fill="#FBEAF0">Candidate wiring, unverified: check against a photograph of your board</text>
+<rect x="24" y="134" width="144" height="378" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1"/>
+<text x="96" y="159.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">ESP32-C3</text>
+<text x="96" y="179.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">development</text>
+<text x="96" y="199.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">board</text>
+<text x="96" y="218.2" font-size="12" text-anchor="middle" fill="#D3D1C7">pins used</text>
+<text x="34" y="462.2" font-size="12" fill="#D3D1C7">die temperature</text>
+<text x="34" y="480.2" font-size="12" fill="#D3D1C7">sensor: inside the</text>
+<text x="34" y="498.2" font-size="12" fill="#D3D1C7">chip, no wiring</text>
+<text x="160" y="260.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GPIO4</text>
+<text x="176" y="248.2" font-size="12" fill="#C2C0B6">input · 3.3 V logic, no external voltage</text>
+<text x="176" y="274.2" font-size="12" fill="#C2C0B6">internal pull-up</text>
+<path d="M168 256 L540 256" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="256" r="4.5" fill="#5DCAA5"/>
+<circle cx="456" cy="256" r="3" fill="#A3A198"/>
+<circle cx="484" cy="256" r="3" fill="#A3A198"/>
+<rect x="457" y="254" width="26" height="4" fill="#262624"/>
+<path d="M456 256 L483 245" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="470" y="232.9" font-size="14" text-anchor="middle" fill="#C2C0B6">dry reed contact, NO</text>
+<path d="M540 256 V264 M529 264 H551 M533 269 H547 M537 274 H543" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="160" y="348.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GPIO9</text>
+<text x="176" y="336.2" font-size="12" fill="#C2C0B6">input · 3.3 V logic</text>
+<path d="M168 344 L300 344" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="344" r="4.5" fill="#5DCAA5"/>
+<rect x="300" y="315" width="290" height="58" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="445" y="339.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">BOOT button, on the board</text>
+<text x="445" y="358.9" font-size="14" text-anchor="middle" fill="#D3D1C7">pairing, after boot</text>
+<text x="160" y="428.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">USB</text>
+<text x="176" y="416.2" font-size="12" fill="#C2C0B6">both ways · 5 V USB supply</text>
+<path d="M168 424 L340 424" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="424" r="4.5" fill="#A3A198"/>
+<rect x="340" y="395" width="290" height="58" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="485" y="419.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Host USB cable</text>
+<text x="485" y="438.9" font-size="14" text-anchor="middle" fill="#D3D1C7">data and supply</text>
+<text x="24" y="546.9" font-size="14" fill="#C2C0B6">Read-only: the profile exports no action, so there is nothing to stop.</text>
+<text x="24" y="570.9" font-size="14" fill="#C2C0B6">Pins and voltages are scripted, from examples/esp32/room-sensor/wiring.json; none has been</text>
+<text x="24" y="590.9" font-size="14" fill="#C2C0B6">checked on a board.</text>
+</svg>

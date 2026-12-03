@@ -1,0 +1,9 @@
+name = "voice-note"
+family = "jetson"
+label = "scripted"
+shows = "Transcribe the pinned public clip with local segment timing"
+capabilities = ["state"]
+acts = false
+run = "uv run python examples/jetson/voice-note/client.py"
+output = "output.txt"
+results = ["results.real.json", "recorded.json"]

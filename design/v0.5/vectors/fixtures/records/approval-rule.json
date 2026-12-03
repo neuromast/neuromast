@@ -1,0 +1,33 @@
+{
+ "id": "approval:basil-button-1",
+ "kind": "rule",
+ "subject": "rule:basil-button",
+ "subject_digest": "sha256:93ae862861f70f5d85e4fa94d3ad2770edae96f7099b08569875830404f6b1ef",
+ "principal": "agent:claude-code-1",
+ "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+ "scope": "act",
+ "class": "benign",
+ "worst_case": "at most 20 pulses a day, 5 seconds in total",
+ "producers": [
+  {
+   "ref": "urn:nm:thing:31b611ee33e02a2d/button",
+   "producer": "urn:nm:thing:31b611ee33e02a2d/button"
+  }
+ ],
+ "tunable": {
+  "cooldown_ms": {
+   "min": 1000,
+   "max": 10000
+  }
+ },
+ "max_starts_per_day": 20,
+ "max_total": {
+  "on_ms_per_day": 5000
+ },
+ "given": {
+  "at": "2026-11-22T19:02:00Z",
+  "method": "webauthn"
+ },
+ "expires": "2026-12-22T00:00:00Z",
+ "journal_rev": 190
+}

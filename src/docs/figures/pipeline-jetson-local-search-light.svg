@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 579" width="720" height="579" role="img" aria-labelledby="pipeline-jetson-local-search-title pipeline-jetson-local-search-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="pipeline-jetson-local-search-title">The Jetson searches the records it is sent; only the top three come back</title>
+<desc id="pipeline-jetson-local-search-desc">A request and return across the Jetson worker's boundary. The gateway sends a question, such as: when was the soil last dry?, with the facts and notes an observe-only grant can see, each with its record ID. Inside the worker, which has no outputs, the local text model, sentence-transformers/all-MiniLM-L6-v2, licence Apache-2.0, provenance grade provenanced, pinned by its sha256 digest, runs on the CPU, embeds the records and the question, and holds the index in memory only. A cosine ranking picks the top three records, and only those come back: record ID, kind, text and score, recorded as an inferred fact that the agent reads with nm_observe. The vectors and the index never leave the worker. Use the timestamps in the returned records to answer a time question. The gate replays recorded outputs (scripted); no timing or score is shown.</desc>
+<defs><marker id="ah-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7A7972"/></marker><marker id="ah-te-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#16805F"/></marker></defs>
+<rect width="720" height="579" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">The Jetson searches the records it is sent; only the top three</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#1F1E1D">come back</text>
+<text x="24" y="84.2" font-size="12" fill="#5F5E5A">Scripted replay · input: the gateway's own facts and notes</text>
+<rect x="24" y="96" width="296" height="400" rx="10" fill="none" stroke="#8F8D86" stroke-width="1.25" stroke-dasharray="6 4"/>
+<text x="36" y="116.9" font-size="14" font-weight="600" fill="#5F5E5A">Jetson worker · memory only</text>
+<rect x="44" y="136" width="256" height="122" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="172" y="162.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Embed and index</text>
+<text x="172" y="181.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">sentence-transformers/</text>
+<text x="172" y="201.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">all-MiniLM-L6-v2</text>
+<text x="172" y="221.9" font-size="14" text-anchor="middle" fill="#5F5E5A">Apache-2.0 · provenanced</text>
+<text x="172" y="241.9" font-size="14" text-anchor="middle" fill="#5F5E5A">index held in memory</text>
+<path d="M172 258 L172 292" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<rect x="44" y="294" width="256" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="2.5"/>
+<text x="172" y="317.6" font-size="16" font-weight="600" text-anchor="middle" fill="#085041">Cosine rank</text>
+<text x="172" y="336.9" font-size="14" text-anchor="middle" fill="#0F6E56">keep the top three</text>
+<rect x="470" y="147" width="226" height="225" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="2.5"/>
+<text x="583" y="225.1" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Gateway</text>
+<text x="583" y="244.4" font-size="14" text-anchor="middle" fill="#5F5E5A">observe-scoped records</text>
+<text x="583" y="264.05" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">kind: inferred</text>
+<text x="583" y="284.05" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">grade: provenanced</text>
+<text x="583" y="304.05" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">licence: Apache-2.0</text>
+<path d="M468 197 L302 197" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-line)"/>
+<text x="395" y="169.9" font-size="14" text-anchor="middle" fill="#5F5E5A">question +</text>
+<text x="395" y="187.9" font-size="14" text-anchor="middle" fill="#5F5E5A">scoped records</text>
+<path d="M300 322 L468 322" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="395" y="312.9" font-size="14" font-weight="600" text-anchor="middle" fill="#085041">id, kind, text</text>
+<text x="395" y="294.9" font-size="14" font-weight="600" text-anchor="middle" fill="#085041">top three:</text>
+<path d="M583 372 L583 416" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="591" y="398.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#5F5E5A">nm_observe</text>
+<rect x="470" y="418" width="226" height="52" rx="26" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.25"/>
+<text x="583" y="449.6" font-size="16" font-weight="600" text-anchor="middle" fill="#3C3489">Agent reads it</text>
+<text x="40" y="460.9" font-size="14" font-weight="600" fill="#712B13">Never leaves the worker:</text>
+<text x="40" y="480.9" font-size="14" fill="#5F5E5A">the vectors and the index</text>
+<text x="24" y="534.9" font-size="14" fill="#5F5E5A">Scripted: the gate replays recorded outputs. No timing is shown.</text>
+<text x="24" y="554.2" font-size="12" fill="#5F5E5A">Use the returned records' timestamps to answer a time question.</text>
+</svg>

@@ -1,0 +1,248 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_routine.json",
+ "title": "nm_routine: input",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: act. Proposes, tests with outputs inhibited, retunes inside approved ranges and inspects. It cannot approve or arm.",
+ "type": "object",
+ "properties": {
+  "action": {
+   "enum": [
+    "propose",
+    "test",
+    "retune",
+    "status",
+    "list"
+   ]
+  },
+  "rule": {
+   "$ref": "../rule.schema.json#/$defs/acting_proposal"
+  },
+  "routine": {
+   "$ref": "../routine.schema.json#/$defs/proposal"
+  },
+  "id": {
+   "type": "string"
+  },
+  "replay_since": {
+   "type": "string",
+   "pattern": "^(P.+|[0-9]{4}-.+)$",
+   "description": "An ISO 8601 duration back from now, or a time."
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "tuned": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   },
+   "minProperties": 1,
+   "propertyNames": {
+    "pattern": "^(hold_ms|cooldown_ms|value:[a-z][a-z0-9_]{0,31})$"
+   }
+  }
+ },
+ "required": [
+  "action"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "propose"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "oneOf": [
+     {
+      "required": [
+       "rule"
+      ]
+     },
+     {
+      "required": [
+       "routine"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "test"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "retune"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "required": [
+     "id",
+     "digest",
+     "tuned"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "status"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "list"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {}
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "propose"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "rule",
+      "routine"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "test"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "id",
+      "replay_since"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "retune"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "id",
+      "digest",
+      "tuned"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "status"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "id"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "list"
+     }
+    },
+    "required": [
+     "action"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action"
+     ]
+    }
+   }
+  }
+ ]
+}

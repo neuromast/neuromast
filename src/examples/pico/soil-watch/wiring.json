@@ -1,0 +1,35 @@
+{
+  "label": "scripted",
+  "verified": false,
+  "pins": [
+    {
+      "pin": "GP28",
+      "connects_to": "Soil signal and a pull-down on the board side of the probe connector",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP10",
+      "connects_to": "Local active-high button",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "3V3 OUT",
+      "connects_to": "Soil probe supply if rated for the Pico rail",
+      "direction": "power",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GND",
+      "connects_to": "Probe return and pull-down return",
+      "direction": "ground",
+      "voltage_v": 0,
+      "verified": false
+    }
+  ],
+  "note": "Pin numbers and voltages are candidates. The ADC reference is the upper limit."
+}

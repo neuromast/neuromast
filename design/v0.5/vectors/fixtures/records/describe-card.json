@@ -1,0 +1,43 @@
+{
+ "site": "bench",
+ "journal_rev": 262,
+ "simulated": true,
+ "things": [
+  {
+   "id": "urn:nm:thing:31b611ee33e02a2d",
+   "title": "Basil probe and attention lamp",
+   "health": "ok",
+   "attest": "vouched",
+   "boot": "b7",
+   "rev": 1,
+   "refs": [
+    "soil_raw",
+    "button",
+    "lamp"
+   ]
+  }
+ ],
+ "subjects": [
+  {
+   "id": "basil",
+   "state": "moisture_index 0.22, fresh, drying since yesterday"
+  }
+ ],
+ "scopes": [
+  "observe"
+ ],
+ "left": {
+  "wakes_today": 0,
+  "effects": []
+ },
+ "objectives": [
+  {
+   "id": "obj:basil",
+   "revision": 3,
+   "state": "active",
+   "words": "Look after the basil. Tell me in the morning unless it is urgent."
+  }
+ ],
+ "approvals_pending": [],
+ "next": "none"
+}

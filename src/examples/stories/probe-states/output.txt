@@ -1,0 +1,8 @@
+soil_raw    dry pot       unplugged probe
+value       28000         null
+state       "fresh"       "unknown"
+why         -             "open_circuit"
+last_valid  -             28000
+kind        "measured"    "measured"
+simulated   true          true
+unplugged last_valid: {"value": 28000, "observed": "2026-11-23T03:55:00.784Z"}

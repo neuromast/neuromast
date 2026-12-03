@@ -1,0 +1,1 @@
+uv run pytest -q tests/test_node.py::test_retries_and_dry_runs_of_a_recorded_cmd tests/mcp/test_mcp_tools.py::test_a_retry_with_the_same_cmd_returns_the_first_outcome_and_acts_once

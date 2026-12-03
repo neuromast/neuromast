@@ -1,0 +1,15 @@
+{
+ "cmd": "q2",
+ "state": "completed",
+ "basis": "native",
+ "result": {
+  "ref": "native:R-0933/spectrum",
+  "handle": "evd:9c41f0",
+  "bytes": 45,
+  "digest": "sha256:ca51a1ba92bf2abf79bff5fde9faf5b68ed7e5956c582cca77e83b03baf56b60",
+  "media": "text/csv",
+  "sample": "ref-tile-01"
+ },
+ "receipt": "rcpt:0311",
+ "journal_rev": 312
+}

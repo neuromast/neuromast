@@ -1,0 +1,61 @@
+{
+ "name": "nm-sim-p1s",
+ "version": "0.1.0",
+ "kind": "instrument-adapter",
+ "manifests": [
+  "sha256:b1a8ebc36c1c0ef1f189065a2e526ca7bab10e1730b2b1d371f1c1d25f4a8bb2"
+ ],
+ "bindings": [
+  "stdio/nm05"
+ ],
+ "targets": [
+  {
+   "os": "linux|macos",
+   "runtime": "python>=3.11"
+  }
+ ],
+ "artifacts": [
+  {
+   "file": "nm_sim_p1s-0.1.0-py3-none-any.whl",
+   "digest": "sha256:8dce59ee4f95ad0ce1b1556ef73cf466136ad48236cccedbe0e2a8b10cb4ddc3"
+  }
+ ],
+ "entry": [
+  "python",
+  "-m",
+  "nm_sim_p1s"
+ ],
+ "config": {
+  "address": {
+   "type": "string",
+   "about": "LAN address"
+  },
+  "access_code": {
+   "type": "secret",
+   "about": "LAN access code"
+  }
+ },
+ "permissions": [
+  "network:lan"
+ ],
+ "licence": "Apache-2.0",
+ "maintainer": "neuromast-fixtures",
+ "security_contact": "security@neuromast.example",
+ "support_end": "2028-12-31",
+ "reviewed_by": "none",
+ "fixtures": [
+  "status",
+  "pause-hot",
+  "resume-lost-reply",
+  "cancel",
+  "unqualified-start"
+ ],
+ "evidence": [
+  {
+   "suite": "nm-check 0.5",
+   "mode": "simulated",
+   "report": "sha256:217e88dea73f19ebf8b14c5cdd97cd9afe4767d405f831ba1f0aa87293528685"
+  }
+ ],
+ "status": "active"
+}

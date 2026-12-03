@@ -1,0 +1,7 @@
+simulated 16 button facts | button_03 and button_12 pressed
+simulated light request refused before local confirmation
+simulated device refuses a duration over 500 ms
+simulated ready lights pads 0 and 1 after local confirmation
+simulated agent disconnected | all lights dark at device deadline
+simulated USB disconnected | all lights dark at device deadline
+simulated stop pad pressed offline | all lights dark | release leaves latch set

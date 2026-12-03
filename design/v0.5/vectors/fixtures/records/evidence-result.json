@@ -1,0 +1,16 @@
+{
+ "handle": "evd:9c41f0",
+ "journal_rev": 313,
+ "media": "text/csv",
+ "bytes": 45,
+ "digest": "sha256:ca51a1ba92bf2abf79bff5fde9faf5b68ed7e5956c582cca77e83b03baf56b60",
+ "b64": "bm0sY291bnRzCjQwMCwxMDIxCjUwMCwxODc3CjYwMCwxNTQzCjcwMCw5MDIK",
+ "expires": "2026-11-23T08:00:00Z",
+ "origin": {
+  "thing": "urn:nm:thing:8842c1d0e5f6a937",
+  "ref": "acquire",
+  "cmd": "q2",
+  "sample": "ref-tile-01",
+  "world_text": true
+ }
+}

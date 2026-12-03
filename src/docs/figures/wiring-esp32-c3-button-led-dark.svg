@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 794" width="720" height="794" role="img" aria-labelledby="wiring-esp32-c3-button-led-title wiring-esp32-c3-button-led-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="wiring-esp32-c3-button-led-title">Pole A cuts the LED current without firmware; pole B tells the firmware to latch</title>
+<desc id="wiring-esp32-c3-button-led-desc">Pole A cuts the LED current without firmware; pole B tells the firmware to latch. Candidate wiring, unverified: check against a photograph of your board. A schematic for the esp32/c3-button-led sample: the ESP32-C3 development board on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line carries load current; a thin line is a sense, signal or supply net. Pins: GPIO3, input, 3.3 V logic: Momentary button to GND, internal pull-up; GPIO10, output, 3.3 V logic: 1 kΩ resistor, normally closed stop pole A, LED anode; 10 kΩ pulldown to GND; GPIO1, input, 3.3 V logic: Normally closed stop pole B to GND, internal pull-up; GND, return, 0 V: LED cathode, button return, stop sense return and GPIO10 pulldown; USB, bidirectional, 5 V USB supply: Host data cable via native Serial/JTAG or the board's UART0 bridge. Stop pole A is in series with the LED current, the only part that does not depend on firmware; stop pole B, on the same latching stop, only tells the firmware to latch. Poles A and B belong to one latching stop: A carries the LED current; B only tells the firmware, which latches until a local reset. Safe state, device limits and local approval: see the four safety items. Pins and voltages are scripted, from examples/esp32/c3-button-led/wiring.json; none has been checked on a board.</desc>
+<rect width="720" height="794" fill="#262624"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">Pole A cuts the LED current without firmware; pole B tells the</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">firmware to latch</text>
+<rect x="24" y="82" width="672" height="34" rx="8" fill="#6A2139" stroke="#ED93B1" stroke-width="1.25"/>
+<text x="360" y="104.6" font-size="16" font-weight="600" text-anchor="middle" fill="#FBEAF0">Candidate wiring, unverified: check against a photograph of your board</text>
+<rect x="24" y="134" width="144" height="512" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1"/>
+<text x="96" y="159.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">ESP32-C3</text>
+<text x="96" y="179.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">development</text>
+<text x="96" y="199.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">board</text>
+<text x="96" y="218.2" font-size="12" text-anchor="middle" fill="#D3D1C7">pins used</text>
+<text x="160" y="260.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GPIO3</text>
+<text x="176" y="248.2" font-size="12" fill="#C2C0B6">input · 3.3 V logic</text>
+<text x="176" y="274.2" font-size="12" fill="#C2C0B6">internal pull-up</text>
+<path d="M168 256 L530 256" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="256" r="4.5" fill="#5DCAA5"/>
+<circle cx="446" cy="256" r="3" fill="#A3A198"/>
+<circle cx="474" cy="256" r="3" fill="#A3A198"/>
+<rect x="447" y="254" width="26" height="4" fill="#262624"/>
+<path d="M444 247 H476 M460 247 V239" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="460" y="282.9" font-size="14" text-anchor="middle" fill="#C2C0B6">local button, NO</text>
+<path d="M530 256 V264 M519 264 H541 M523 269 H537 M527 274 H533" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="160" y="344.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GPIO10</text>
+<text x="176" y="332.2" font-size="12" fill="#C2C0B6">output · 3.3 V logic</text>
+<path d="M168 340 L530 340" fill="none" stroke="#F0997B" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="168" cy="340" r="4.5" fill="#F0997B"/>
+<circle cx="260" cy="340" r="4.5" fill="#F0997B"/>
+<path d="M260 340 L260 402" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M260 402 V410 M249 410 H271 M253 415 H267 M257 420 H263" stroke="#A3A198" stroke-width="2" fill="none"/>
+<rect x="254" y="358" width="12" height="30" fill="#262624" stroke="#A3A198" stroke-width="2"/>
+<text x="274" y="370.9" font-size="14" fill="#C2C0B6">10 kΩ</text>
+<text x="274" y="388.9" font-size="14" fill="#C2C0B6">pull-down</text>
+<rect x="314" y="334" width="32" height="12" fill="#262624" stroke="#F0997B" stroke-width="2"/>
+<text x="330" y="316.9" font-size="14" text-anchor="middle" fill="#C2C0B6">1 kΩ</text>
+<circle cx="386" cy="340" r="3" fill="#F0997B"/>
+<circle cx="414" cy="340" r="3" fill="#F0997B"/>
+<rect x="387" y="338" width="26" height="4" fill="#262624"/>
+<path d="M386 340 L417 345" stroke="#F0997B" stroke-width="2" fill="none"/>
+<text x="400" y="316.9" font-size="14" text-anchor="middle" fill="#C2C0B6">pole A, NC</text>
+<path d="M461 330 L479 340 L461 350 Z" fill="#F0997B"/>
+<path d="M480 329 V351" stroke="#F0997B" stroke-width="2" fill="none"/>
+<path d="M471 327 l6 -7 m-4 0 h4 v4" stroke="#F0997B" stroke-width="1.5" fill="none"/>
+<path d="M478 327 l6 -7 m-4 0 h4 v4" stroke="#F0997B" stroke-width="1.5" fill="none"/>
+<text x="470" y="316.9" font-size="14" text-anchor="middle" fill="#C2C0B6">LED</text>
+<path d="M530 340 V348 M519 348 H541 M523 353 H537 M527 358 H533" stroke="#F0997B" stroke-width="2" fill="none"/>
+<text x="160" y="454.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GPIO1</text>
+<text x="176" y="442.2" font-size="12" fill="#C2C0B6">input · 3.3 V logic</text>
+<text x="176" y="468.2" font-size="12" fill="#C2C0B6">internal pull-up</text>
+<path d="M168 450 L530 450" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="450" r="4.5" fill="#5DCAA5"/>
+<circle cx="386" cy="450" r="3" fill="#A3A198"/>
+<circle cx="414" cy="450" r="3" fill="#A3A198"/>
+<rect x="387" y="448" width="26" height="4" fill="#262624"/>
+<path d="M386 450 L417 455" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="400" y="476.9" font-size="14" text-anchor="middle" fill="#C2C0B6">pole B, NC:</text>
+<text x="400" y="494.9" font-size="14" text-anchor="middle" fill="#C2C0B6">sense only</text>
+<path d="M530 450 V458 M519 458 H541 M523 463 H537 M527 468 H533" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="160" y="542.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GND</text>
+<text x="176" y="530.2" font-size="12" fill="#C2C0B6">return · 0 V</text>
+<path d="M168 538 L530 538" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="538" r="4.5" fill="#A3A198"/>
+<path d="M530 538 V546 M519 546 H541 M523 551 H537 M527 556 H533" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="530" y="578.9" font-size="14" text-anchor="middle" fill="#C2C0B6">common return</text>
+<text x="160" y="616.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">USB</text>
+<text x="176" y="604.2" font-size="12" fill="#C2C0B6">both ways · 5 V USB supply</text>
+<path d="M168 612 L340 612" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="612" r="4.5" fill="#A3A198"/>
+<rect x="340" y="583" width="260" height="58" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="470" y="607.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Host USB cable</text>
+<text x="470" y="626.9" font-size="14" text-anchor="middle" fill="#D3D1C7">data and supply</text>
+<line x1="400" y1="348" x2="400" y2="442" stroke="#F0997B" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="410" y="399.9" font-size="14" font-weight="600" fill="#FAECE7">one latching stop</text>
+<text x="560" y="308.9" font-size="14" fill="#FAECE7">Pole A is</text>
+<text x="560" y="326.9" font-size="14" fill="#FAECE7">the only part that</text>
+<text x="560" y="344.9" font-size="14" fill="#FAECE7">does not depend</text>
+<text x="560" y="362.9" font-size="14" fill="#FAECE7">on firmware</text>
+<text x="24" y="680.9" font-size="14" fill="#C2C0B6">Poles A and B belong to one latching stop: A carries the LED current; B only tells the firmware,</text>
+<text x="24" y="700.9" font-size="14" fill="#C2C0B6">which latches until a local reset.</text>
+<text x="24" y="724.9" font-size="14" fill="#C2C0B6">Safe state, device limits and local approval: see the four safety items.</text>
+<text x="24" y="748.9" font-size="14" fill="#C2C0B6">Pins and voltages are scripted, from examples/esp32/c3-button-led/wiring.json; none has been</text>
+<text x="24" y="768.9" font-size="14" fill="#C2C0B6">checked on a board.</text>
+</svg>

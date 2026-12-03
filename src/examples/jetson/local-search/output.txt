@@ -1,0 +1,5 @@
+scripted | inferred | fresh
+sentence-transformers/all-MiniLM-L6-v2 | Apache-2.0 | provenanced
+fact 0.61247: basil soil state: dry at 2026-11-26T18:10:00Z
+note 0.46047: watering: watered the basil after checking dry soil at 2026-11-26T18:20:00Z
+fact 0.08722: basil lamp state: off at 2026-11-26T18:10:00Z

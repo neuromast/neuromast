@@ -1,0 +1,72 @@
+{
+  "label": "real-run",
+  "board": "NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super",
+  "board_profile": "Jetson Orin Nano Super 8 GB",
+  "jetpack": "7.2.2-b56",
+  "date": "2026-11-27",
+  "command": "bash examples/jetson/read-a-label/run-on-jetson.sh",
+  "working_directory": "src",
+  "power_mode": "NV Power Mode: 25W",
+  "model": {
+    "id": "PaddlePaddle/PP-OCRv6-small",
+    "digest": "sha256:fc866e4662ac35d8d8c483079f09d5e0312c07a6baeda02154267f365c52b5b3",
+    "licence": "Apache-2.0",
+    "runtime": {
+      "name": "RapidOCR / ONNX Runtime",
+      "version": "3.10.0 / 1.32.0",
+      "device": "cpu",
+      "precision": "fp32"
+    },
+    "provenance": "provenanced",
+    "source": "https://pypi.org/project/rapidocr/3.10.0/"
+  },
+  "pipeline_digest": "sha256:9f8ec6ef9c7e6a45c1a16038bb7e30020841351b2e4001b3f8382cb5136c8819",
+  "input_label": "scripted",
+  "inputs": {
+    "scenario": "sha256:c55eda9ba783711618bd04a498a639473a5e4f530f444f5d4e10abebea2a82c3"
+  },
+  "public_input": null,
+  "cold_load_ms": 3095.889554,
+  "first_read_ms": 442.780691,
+  "warmup_reads": 4,
+  "warm_latency": {
+    "n": 30,
+    "median_ms": 316.9958835,
+    "p90_ms": 320.883254,
+    "samples_ms": [
+      314.060031,
+      320.883254,
+      316.975259,
+      314.298054,
+      308.813497,
+      319.684464,
+      321.108381,
+      318.201313,
+      310.898395,
+      313.035838,
+      316.541549,
+      310.960541,
+      313.804471,
+      317.016508,
+      319.781906,
+      310.844602,
+      307.913469,
+      312.988221,
+      315.186658,
+      315.979162,
+      320.370757,
+      312.753941,
+      317.180641,
+      319.64747,
+      317.494859,
+      320.524074,
+      317.300932,
+      322.483432,
+      320.662446,
+      350.190672
+    ]
+  },
+  "process_peak_rss_mib": 181.4140625,
+  "gpu": false,
+  "output_digest": "sha256:0f14765bc6ede2561566054348d22ba256242ba663a41e81fd7d75d5bc3c0730"
+}

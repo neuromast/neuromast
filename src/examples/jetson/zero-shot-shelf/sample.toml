@@ -1,0 +1,9 @@
+name = "zero-shot-shelf"
+family = "jetson"
+label = "scripted"
+shows = "Compare pixel difference, zero-shot labels and reference distance"
+capabilities = ["state"]
+acts = false
+run = "uv run python examples/jetson/zero-shot-shelf/client.py"
+output = "output.txt"
+results = ["results.real.json", "recorded.json"]

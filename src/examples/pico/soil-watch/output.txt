@@ -1,0 +1,5 @@
+simulated objective proposed
+simulated replay passed with no excess wakes
+simulated rule armed | objective active
+simulated wake budget 1/hour and 1/day | 1 wake, 1 collapsed
+simulated soil_raw unknown / open_circuit | last 27000

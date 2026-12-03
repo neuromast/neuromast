@@ -1,0 +1,38 @@
+{
+  "task": "ocr",
+  "title": "Label card OCR",
+  "image": "label.png",
+  "static_image": true,
+  "purpose": "Read the scripted printed label",
+  "crop": [
+    16,
+    16,
+    640,
+    320
+  ],
+  "mask": [
+    [
+      0,
+      0,
+      640,
+      320
+    ]
+  ],
+  "retention_s": 0,
+  "max_age_ms": 8000,
+  "regions": {
+    "top": [
+      0,
+      0,
+      640,
+      160
+    ],
+    "bottom": [
+      0,
+      160,
+      640,
+      160
+    ]
+  },
+  "min_confidence": 0.85
+}

@@ -1,0 +1,81 @@
+# The one gate, src/scripts/check, on Ubuntu and macOS at both ends of requires-python.
+# Actions are pinned by commit SHA; the comment after each pin names its tag.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: gate (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python ${{ matrix.python }}
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: src/uv.lock
+      - name: Bootstrap
+        run: src/scripts/bootstrap
+      - name: Gate
+        run: src/scripts/check
+
+  micropython:
+    name: gate with MicroPython v1.29 (unix port)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python 3.13
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: src/uv.lock
+      - name: Restore the MicroPython build
+        id: micropython
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/bin/micropython
+          key: micropython-v1.29.0-unix-standard-${{ runner.os }}-${{ runner.arch }}
+      - name: Build MicroPython v1.29 unix port
+        if: steps.micropython.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libffi-dev pkg-config
+          git clone --depth 1 --branch v1.29.0 https://github.com/micropython/micropython.git "$RUNNER_TEMP/micropython"
+          make -C "$RUNNER_TEMP/micropython/mpy-cross" -j"$(nproc)"
+          make -C "$RUNNER_TEMP/micropython/ports/unix" submodules
+          make -C "$RUNNER_TEMP/micropython/ports/unix" -j"$(nproc)"
+          mkdir -p "$HOME/.local/bin"
+          cp "$RUNNER_TEMP/micropython/ports/unix/build-standard/micropython" "$HOME/.local/bin/micropython"
+      - name: Put MicroPython on PATH
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/micropython" -c "import sys; print(sys.implementation)"
+      - name: Bootstrap
+        run: src/scripts/bootstrap
+      - name: Gate
+        run: src/scripts/check

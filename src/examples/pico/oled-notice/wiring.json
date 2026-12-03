@@ -1,0 +1,62 @@
+{
+  "label": "scripted",
+  "verified": false,
+  "pins": [
+    {
+      "pin": "GP4",
+      "connects_to": "SDA through a bus switch that isolates the OLED side when disabled",
+      "direction": "bidirectional",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP5",
+      "connects_to": "SCL through the same bus switch",
+      "direction": "bidirectional",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP10",
+      "connects_to": "3V3 through normally open local button, with input pull-down",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP15",
+      "connects_to": "Through NC contact A to gate enables with hardware pull-down",
+      "direction": "output",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP16",
+      "connects_to": "3V3 through separate NC contact B, with input pull-down",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "3V3 OUT",
+      "connects_to": "Through normally-off load switch with output discharge to OLED VCC",
+      "direction": "power",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GND",
+      "connects_to": "Common return for display, switch and Pico",
+      "direction": "ground",
+      "voltage_v": 0,
+      "verified": false
+    }
+  ],
+  "driver_verified": false,
+  "module": "detached PicoBricks 0.96-inch I2C SSD1306",
+  "candidate_address": "0x3c",
+  "stop_contacts": {
+    "load_enable": "NC contact A breaks the power and bus enable paths",
+    "sense": "Separate NC contact B to GP16"
+  }
+}

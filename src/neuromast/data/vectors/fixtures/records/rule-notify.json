@@ -1,0 +1,40 @@
+{
+ "id": "rule:basil-dry",
+ "revision": 2,
+ "digest": "sha256:768d062dca157ba35eb88585d84ee6d87726a159e16c564d6fcf1e4ee705e47d",
+ "objective": "obj:basil",
+ "author": "agent:claude-code-1",
+ "label": "Basil is drying out",
+ "inputs": [
+  {
+   "id": "s",
+   "ref": "urn:nm:thing:31b611ee33e02a2d/soil_raw",
+   "kind": "measured",
+   "producer": "urn:nm:thing:31b611ee33e02a2d/soil_raw",
+   "max_age_ms": 180000,
+   "cal": "cal:3#a1c9",
+   "attest": "vouched"
+  }
+ ],
+ "condition": {
+  "id": "dry",
+  "input": "s",
+  "op": "gt",
+  "value": 26100
+ },
+ "hold_ms": 1800000,
+ "rearm": {
+  "after_clear_ms": 3600000
+ },
+ "cooldown_ms": 21600000,
+ "effect": {
+  "tell": {
+   "level": "wake",
+   "route": "route:claude-code",
+   "evidence": "summary"
+  }
+ },
+ "expires": "2027-05-21T00:00:00Z",
+ "approval": "grant",
+ "state": "armed"
+}

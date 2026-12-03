@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 660" width="720" height="660" role="img" aria-labelledby="pipeline-jetson-detect-objects-title pipeline-jetson-detect-objects-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="pipeline-jetson-detect-objects-title">Only typed counts for allowed labels leave the Jetson; the frame never does</title>
+<desc id="pipeline-jetson-detect-objects-desc">A boundary pipeline inside the Jetson worker, which has no outputs. Its input is a still public test photo (CC0-1.0); no camera is attached. The worker crops the frame to the owner's rectangle and masks it. A dark, flat or covered crop gives unknown, not a count. Otherwise only the masked crop reaches the local model, Roboflow/rf-detr-nano, licence Apache-2.0, provenance grade provenanced, pinned by its sha256 digest. The worker keeps detections for the allowed labels only (cat, bottle and cup) and reports a count and the highest confidence for each. Only those typed counts cross to the gateway, which records an inferred fact with the model's grade and licence; the agent reads it with nm_observe. The frame, the crop and the pixels never leave the worker: they stay in memory and retention is zero. The gate replays recorded outputs (scripted); no timing is shown.</desc>
+<defs><marker id="ah-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7A7972"/></marker><marker id="ah-te-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#16805F"/></marker></defs>
+<rect width="720" height="660" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">Only typed counts for allowed labels leave the Jetson; the frame</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#1F1E1D">never does</text>
+<text x="24" y="84.2" font-size="12" fill="#5F5E5A">Scripted replay · input: a public test still, CC0-1.0</text>
+<rect x="24" y="96" width="296" height="470" rx="10" fill="none" stroke="#8F8D86" stroke-width="1.25" stroke-dasharray="6 4"/>
+<text x="36" y="116.9" font-size="14" font-weight="600" fill="#5F5E5A">Jetson worker · memory only</text>
+<path d="M44 128 L286 128 L300 142 L300 180 L44 180 Z" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="172" y="149.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Public test still</text>
+<text x="172" y="168.9" font-size="14" text-anchor="middle" fill="#5F5E5A">no camera attached</text>
+<path d="M172 180 L172 214" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<rect x="44" y="216" width="256" height="52" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="172" y="237.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Crop and mask</text>
+<text x="172" y="256.9" font-size="14" text-anchor="middle" fill="#5F5E5A">the owner's rectangle</text>
+<path d="M300 242 L346 242" fill="none" stroke="#7A7972" stroke-width="1.5" marker-end="url(#ah-line)"/>
+<text x="352" y="246.9" font-size="14" font-weight="600" fill="#5F5E5A">unknown</text>
+<text x="352" y="266.2" font-size="12" fill="#5F5E5A">if the crop is unusable</text>
+<path d="M172 268 L172 302" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<rect x="44" y="304" width="256" height="82" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="172" y="330.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Local model (GPU)</text>
+<text x="172" y="349.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">Roboflow/rf-detr-nano</text>
+<text x="172" y="369.9" font-size="14" text-anchor="middle" fill="#5F5E5A">Apache-2.0 · provenanced</text>
+<path d="M172 386 L172 420" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<rect x="44" y="422" width="256" height="72" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="2.5"/>
+<text x="172" y="443.6" font-size="16" font-weight="600" text-anchor="middle" fill="#085041">Allowed labels only</text>
+<text x="172" y="462.9" font-size="14" text-anchor="middle" fill="#0F6E56">cat, bottle and cup</text>
+<text x="172" y="482.9" font-size="14" text-anchor="middle" fill="#0F6E56">count + top confidence</text>
+<path d="M300 458 L468 458" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="395" y="448.9" font-size="14" font-weight="600" text-anchor="middle" fill="#085041">confidence</text>
+<text x="395" y="430.9" font-size="14" font-weight="600" text-anchor="middle" fill="#085041">counts and</text>
+<rect x="470" y="418" width="226" height="122" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="2.5"/>
+<text x="583" y="454.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Gateway</text>
+<text x="583" y="473.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">kind: inferred</text>
+<text x="583" y="493.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">grade: provenanced</text>
+<text x="583" y="513.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">licence: Apache-2.0</text>
+<path d="M583 540 L583 584" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="591" y="566.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#5F5E5A">nm_observe</text>
+<rect x="470" y="586" width="226" height="52" rx="26" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.25"/>
+<text x="583" y="617.6" font-size="16" font-weight="600" text-anchor="middle" fill="#3C3489">Agent reads it</text>
+<text x="40" y="530.9" font-size="14" font-weight="600" fill="#712B13">Never leaves the worker:</text>
+<text x="40" y="550.9" font-size="14" fill="#5F5E5A">the frame, the crop, the pixels</text>
+<text x="24" y="604.9" font-size="14" fill="#5F5E5A">Scripted: the gate replays recorded outputs. No timing is shown.</text>
+<text x="24" y="624.2" font-size="12" fill="#5F5E5A">The model is pinned by its sha256 digest in model.json.</text>
+</svg>

@@ -1,0 +1,6 @@
+scripted | inferred | fresh
+Roboflow/rf-detr-nano | Apache-2.0 | provenanced
+50 synthetic frames processed
+bottle: 0
+cup: 50
+book: 0

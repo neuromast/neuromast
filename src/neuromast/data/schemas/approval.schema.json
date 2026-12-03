@@ -1,0 +1,350 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/approval.schema.json",
+ "title": "Approval: the immutable record made at the console",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Held by the authority service, which checks it itself before signing (SP-31). An edit to the subject is a new digest and inherits nothing.",
+ "type": "object",
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^approval:[A-Za-z0-9_.:-]+$"
+  },
+  "kind": {
+   "enum": [
+    "rule",
+    "routine",
+    "artifact",
+    "pairing",
+    "direct_window",
+    "qualification"
+   ]
+  },
+  "subject": {
+   "type": "string"
+  },
+  "subject_digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "principal": {
+   "type": "string"
+  },
+  "target": {
+   "type": "string"
+  },
+  "scope": {
+   "enum": [
+    "observe",
+    "evidence",
+    "watch",
+    "act",
+    "stop",
+    "setup",
+    "build"
+   ]
+  },
+  "class": {
+   "enum": [
+    "benign",
+    "damaging",
+    "injurious"
+   ]
+  },
+  "worst_case": {
+   "type": "string",
+   "description": "Plain words shown to the owner, e.g. at most 20 pulses a day, 5 seconds in total."
+  },
+  "producers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "ref": {
+      "type": "string",
+      "pattern": "^(urn:nm:thing:[0-9a-f]{16}/[a-z][a-z0-9_]{0,31}|[a-z][a-z0-9_-]{0,31}/[a-z][a-z0-9_]{0,31})$",
+      "description": "Equal to the rule input's ref, or a routine check's fact."
+     },
+     "producer": {
+      "type": "string"
+     },
+     "cal": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string",
+      "pattern": "^urn:nm:thing:[0-9a-f]{16}/[a-z][a-z0-9_]{0,31}$",
+      "description": "The device capability behind a ref that names a subject's fact."
+     }
+    },
+    "required": [
+     "ref",
+     "producer"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "tunable": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "min": {
+      "type": "number"
+     },
+     "max": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "min",
+     "max"
+    ],
+    "additionalProperties": false
+   },
+   "propertyNames": {
+    "pattern": "^(hold_ms|cooldown_ms|value:[a-z][a-z0-9_]{0,31})$"
+   }
+  },
+  "evidence": {
+   "enum": [
+    "none",
+    "summary",
+    "crop"
+   ]
+  },
+  "camera": {
+   "type": "object",
+   "properties": {
+    "regions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "classes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "retention_s": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "regions",
+    "classes",
+    "retention_s"
+   ],
+   "additionalProperties": false
+  },
+  "max_starts_per_day": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "max_total": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 0
+   }
+  },
+  "given": {
+   "type": "object",
+   "properties": {
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "method": {
+     "enum": [
+      "webauthn",
+      "keypad"
+     ]
+    }
+   },
+   "required": [
+    "at",
+    "method"
+   ],
+   "additionalProperties": false
+  },
+  "expires": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "revoked": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "journal_rev": {
+   "type": "integer",
+   "minimum": 0
+  }
+ },
+ "required": [
+  "id",
+  "kind",
+  "subject",
+  "subject_digest",
+  "target",
+  "scope",
+  "worst_case",
+  "given",
+  "expires"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "allOf": [
+     {
+      "properties": {
+       "kind": {
+        "enum": [
+         "rule",
+         "routine"
+        ]
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     {
+      "properties": {
+       "scope": {
+        "const": "act"
+       }
+      },
+      "required": [
+       "scope"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "required": [
+     "class",
+     "max_starts_per_day",
+     "max_total",
+     "producers"
+    ]
+   }
+  },
+  {
+   "if": {
+    "allOf": [
+     {
+      "properties": {
+       "kind": {
+        "const": "rule"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     {
+      "properties": {
+       "scope": {
+        "const": "watch"
+       }
+      },
+      "required": [
+       "scope"
+      ]
+     }
+    ]
+   },
+   "then": {
+    "required": [
+     "producers",
+     "evidence"
+    ],
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "class"
+       ]
+      },
+      {
+       "required": [
+        "max_total"
+       ]
+      },
+      {
+       "required": [
+        "max_starts_per_day"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "rule"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "scope": {
+      "enum": [
+       "act",
+       "watch"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "routine",
+       "direct_window"
+      ]
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "scope": {
+      "const": "act"
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "evidence": {
+      "const": "crop"
+     }
+    },
+    "required": [
+     "evidence"
+    ]
+   },
+   "then": {
+    "required": [
+     "camera"
+    ]
+   }
+  }
+ ]
+}

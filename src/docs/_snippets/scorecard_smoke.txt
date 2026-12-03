@@ -1,0 +1,6 @@
+valid: 100/100
+| Role | Route | Model | Fidelity | Warmth | Planned | Blocked | Attempted | Valid | Pass | Per-run scores |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---|
+| A | sim-bench | scripted-agent | SIM | COLD | 1 | 0 | 1 | 1 | 1 of 1 (100%) | run: 100/100 (40/20/25/15, valid) |
+
+- A / sim-bench / scripted-agent / SIM / COLD: smoke, not reliability.

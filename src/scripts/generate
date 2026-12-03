@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Rewrite neuromast/data/ from design/v0.5 and docs/reference/ from neuromast/data/.
+# Pass --check to write nothing and fail on drift.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+uv run python scripts/reference.py "$@"

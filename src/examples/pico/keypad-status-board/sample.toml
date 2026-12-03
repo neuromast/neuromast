@@ -1,0 +1,9 @@
+name = "keypad-status-board"
+family = "pico"
+label = "simulated"
+shows = "Sixteen keypad button facts and a locally stopped, device-bounded status light"
+capabilities = ["state", "show"]
+acts = true
+run = "uv run python examples/pico/keypad-status-board/client.py"
+output = "output.txt"
+results = ["conformance.json"]

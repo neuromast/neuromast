@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Run official validators against the setup skill and the read-only simulator.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+scratch=$(mktemp -d "$PWD/.venv/external-check.XXXXXX")
+server_pid=
+cleanup() {
+    if [[ -n "$server_pid" ]]; then
+        kill "$server_pid" 2>/dev/null || true
+        wait "$server_pid" 2>/dev/null || true
+    fi
+    rm -rf "$scratch"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+export npm_config_cache="$PWD/.venv/external-npm"
+export MCP_STORAGE_DIR="$scratch/inspector"
+mkdir -p "$MCP_STORAGE_DIR"
+uvx --from 'git+https://github.com/agentskills/agentskills@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref' \
+    skills-ref validate skills/setting-up-a-neuromast-device
+
+server=(uv run --offline --locked neuromast serve --sim)
+"${server[@]}" --home "$scratch/http" --http 127.0.0.1:0 >"$scratch/server.log" 2>&1 &
+server_pid=$!
+url=
+status=
+for ((attempt = 0; attempt < 100; attempt++)); do
+    url=$(sed -n 's/^neuromast serve: Streamable HTTP on //p' "$scratch/server.log")
+    if [[ -n "$url" ]]; then
+        status=$(curl -q --noproxy '*' --max-time 1 -s -o /dev/null -w '%{http_code}' "$url") && break
+    fi
+    kill -0 "$server_pid" 2>/dev/null || break
+    sleep 0.1
+done
+if [[ "$status" != 401 ]]; then
+    cat "$scratch/server.log" >&2
+    printf 'Expected a bearer challenge from the simulated HTTP server, got %s\n' "${status:-no response}" >&2
+    exit 1
+fi
+
+inspect() {
+    npx --yes @modelcontextprotocol/inspector@2.16.0 --cli --format json "$@"
+}
+
+check_transport() {
+    local era=$1 version=$2
+    shift 2
+    inspect --protocol-era "$era" --method initialize "$@" |
+        jq -e --arg version "$version" \
+            '.result | .serverInfo.name == "neuromast" and .protocolVersion == $version and
+                (.instructions | contains("Call nm_describe first"))' >/dev/null
+    inspect --protocol-era "$era" --method tools/list --strict "$@" |
+        jq -e '[.result.tools[].name] == ["nm_describe", "nm_observe"]' >/dev/null
+    inspect --protocol-era "$era" --method tools/call --tool-name nm_observe \
+        --tool-args-json '{"mode":"snapshot"}' "$@" |
+        jq -e '.result | .isError == false and (.structuredContent.facts |
+            length > 0 and all(.simulated == true and (.observed | type == "string")))' >/dev/null
+    inspect --protocol-era "$era" --method resources/read --uri 'neuromast://world' "$@" |
+        jq -e '.result.contents | any(.uri == "neuromast://world" and .mimeType == "application/json")' >/dev/null
+    inspect --protocol-era "$era" --method prompts/get --prompt-name first_run "$@" |
+        jq -e '.result.messages | any(.role == "user" and .content.type == "text")' >/dev/null
+}
+
+http=(--stored-auth-only --transport http --server-url "$url" --header
+    "Authorization: Bearer $(cat "$scratch/http/read.token")")
+for era in legacy modern; do
+    version=2025-11-25
+    if [[ "$era" == modern ]]; then
+        version=2026-07-28
+    fi
+    printf '\n== Inspector over stdio (%s, simulated)\n' "$version"
+    check_transport "$era" "$version" -- "${server[@]}" --home "$scratch/stdio"
+    printf '\n== Inspector over loopback HTTP (%s, simulated)\n' "$version"
+    check_transport "$era" "$version" "${http[@]}"
+done
+printf '\n== external checks passed (simulated)\n'

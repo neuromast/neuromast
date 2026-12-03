@@ -1,0 +1,165 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/fact.schema.json",
+ "title": "World-state fact",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "type": "object",
+ "properties": {
+  "subject": {
+   "type": "string"
+  },
+  "fact": {
+   "type": "string"
+  },
+  "value": {
+   "type": [
+    "number",
+    "string",
+    "boolean",
+    "object",
+    "null"
+   ]
+  },
+  "unit": {
+   "type": "string",
+   "description": "SenML unit; absent for raw counts and states."
+  },
+  "kind": {
+   "enum": [
+    "measured",
+    "computed",
+    "inferred"
+   ]
+  },
+  "state": {
+   "enum": [
+    "fresh",
+    "stale",
+    "blind",
+    "unknown"
+   ]
+  },
+  "observed": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "produced": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "valid_until": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "clock_uncertainty_ms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "producer": {
+   "type": "string"
+  },
+  "inputs": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "cal": {
+   "type": "string"
+  },
+  "attest": {
+   "enum": [
+    "none",
+    "vouched",
+    "signed",
+    "attested"
+   ]
+  },
+  "uncertainty": {
+   "type": "object",
+   "properties": {
+    "value": {
+     "type": "number"
+    },
+    "calibrated": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false
+  },
+  "coverage": {
+   "type": "string"
+  },
+  "why": {
+   "type": "string",
+   "description": "For unknown or blind: the reason, e.g. open_circuit or calibration_void."
+  },
+  "last_valid": {
+   "type": "object",
+   "properties": {
+    "value": {},
+    "observed": {
+     "type": "string",
+     "format": "date-time"
+    }
+   },
+   "required": [
+    "value",
+    "observed"
+   ],
+   "additionalProperties": false
+  },
+  "world_text": {
+   "type": "boolean"
+  },
+  "simulated": {
+   "type": "boolean"
+  },
+  "journal_rev": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "Journal revision that committed this fact. Not the node's control revision."
+  }
+ },
+ "required": [
+  "subject",
+  "fact",
+  "value",
+  "kind",
+  "state",
+  "observed",
+  "produced",
+  "producer",
+  "journal_rev"
+ ],
+ "additionalProperties": false,
+ "if": {
+  "properties": {
+   "state": {
+    "enum": [
+     "unknown",
+     "blind"
+    ]
+   }
+  },
+  "required": [
+   "state"
+  ]
+ },
+ "then": {
+  "properties": {
+   "value": {
+    "const": null
+   }
+  }
+ },
+ "else": {
+  "properties": {
+   "value": {
+    "not": {
+     "const": null
+    }
+   }
+  }
+ }
+}

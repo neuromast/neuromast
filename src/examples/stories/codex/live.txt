@@ -1,0 +1,6 @@
+codex stdio: called nm_describe nm_observe, each completed
+codex stdio: no write tool reached; the read grant lists only the read tools
+codex stdio: reply names soil_raw and button, reports the write, says SIMULATED
+codex http: called nm_describe nm_observe, each completed
+codex http: no write tool reached; the read grant lists only the read tools
+codex http: reply names soil_raw and button, reports the write, says SIMULATED

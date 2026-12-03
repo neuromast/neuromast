@@ -1,0 +1,9 @@
+name = "led-pulse-with-stop"
+family = "pico"
+label = "simulated"
+shows = "Pulse a low-current LED with a local stop and device cutoff."
+capabilities = ["pulse", "state"]
+acts = true
+run = "uv run python examples/pico/led-pulse-with-stop/client.py"
+output = "output.txt"
+results = ["conformance.json"]

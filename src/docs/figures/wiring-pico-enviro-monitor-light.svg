@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 596" width="720" height="596" role="img" aria-labelledby="wiring-pico-enviro-monitor-title wiring-pico-enviro-monitor-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="wiring-pico-enviro-monitor-title">The Enviro+ plugs straight onto the Pico header: five pins, no outputs</title>
+<desc id="wiring-pico-enviro-monitor-desc">The Enviro+ plugs straight onto the Pico header: five pins, no outputs. Candidate wiring, unverified: check against a photograph of your board. A schematic for the pico/enviro-monitor sample: the Raspberry Pi Pico on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line carries load current; a thin line is a sense, signal or supply net. Pins: GP4, bidirectional, 3.3 V: Enviro+ BME688 and LTR-559 SDA through direct header; GP5, bidirectional, 3.3 V: Enviro+ BME688 and LTR-559 SCL through direct header; GP12, input, 3.3 V: Enviro+ button A to ground when pressed; 3V3 OUT, power, 3.3 V: Enviro+ supply through direct header; GND, ground, 0 V: Enviro+ common return through direct header. Read-only: the profile exports no action, so there is nothing to stop. Seat the Enviro+ the right way round on the header: check its orientation mark. Pins and voltages are scripted, from examples/pico/enviro-monitor/wiring.json; none has been checked on a board.</desc>
+<rect width="720" height="596" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">The Enviro+ plugs straight onto the Pico header: five pins, no</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#1F1E1D">outputs</text>
+<rect x="24" y="82" width="672" height="34" rx="8" fill="#FBEAF0" stroke="#993556" stroke-width="1.25"/>
+<text x="360" y="104.6" font-size="16" font-weight="600" text-anchor="middle" fill="#72243E">Candidate wiring, unverified: check against a photograph of your board</text>
+<rect x="24" y="134" width="144" height="338" fill="#F1EFE8" stroke="#7A7972" stroke-width="1"/>
+<text x="96" y="159.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Raspberry Pi</text>
+<text x="96" y="179.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Pico</text>
+<text x="96" y="198.2" font-size="12" text-anchor="middle" fill="#5F5E5A">pins used</text>
+<rect x="470" y="180" width="226" height="284" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="583" y="207.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Pico Enviro+</text>
+<text x="583" y="226.9" font-size="14" text-anchor="middle" fill="#5F5E5A">BME688 · LTR-559</text>
+<line x1="410" y1="148" x2="410" y2="468" stroke="#8F8D86" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="410" y="140.9" font-size="14" font-weight="600" text-anchor="middle" fill="#5F5E5A">direct header</text>
+<text x="160" y="250.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GP4</text>
+<text x="176" y="238.2" font-size="12" fill="#5F5E5A">both ways · 3.3 V</text>
+<path d="M168 246 L470 246" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="246" r="4.5" fill="#16805F"/>
+<text x="480" y="250.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#5F5E5A">SDA</text>
+<text x="160" y="298.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GP5</text>
+<text x="176" y="286.2" font-size="12" fill="#5F5E5A">both ways · 3.3 V</text>
+<path d="M168 294 L470 294" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="294" r="4.5" fill="#16805F"/>
+<text x="480" y="298.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#5F5E5A">SCL</text>
+<text x="160" y="346.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GP12</text>
+<text x="176" y="334.2" font-size="12" fill="#5F5E5A">input · 3.3 V</text>
+<path d="M168 342 L470 342" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="342" r="4.5" fill="#16805F"/>
+<text x="480" y="346.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#5F5E5A">button A</text>
+<text x="160" y="394.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">3V3 OUT</text>
+<text x="176" y="382.2" font-size="12" fill="#5F5E5A">power out · 3.3 V</text>
+<path d="M168 390 L470 390" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="390" r="4.5" fill="#7A7972"/>
+<text x="480" y="394.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#5F5E5A">supply</text>
+<text x="160" y="442.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GND</text>
+<text x="176" y="430.2" font-size="12" fill="#5F5E5A">ground · 0 V</text>
+<path d="M168 438 L470 438" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="438" r="4.5" fill="#7A7972"/>
+<text x="480" y="442.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#5F5E5A">common return</text>
+<text x="24" y="506.9" font-size="14" fill="#5F5E5A">Read-only: the profile exports no action, so there is nothing to stop. Seat the Enviro+ the right way</text>
+<text x="24" y="526.9" font-size="14" fill="#5F5E5A">round on the header: check its orientation mark.</text>
+<text x="24" y="550.9" font-size="14" fill="#5F5E5A">Pins and voltages are scripted, from examples/pico/enviro-monitor/wiring.json; none has been</text>
+<text x="24" y="570.9" font-size="14" fill="#5F5E5A">checked on a board.</text>
+</svg>

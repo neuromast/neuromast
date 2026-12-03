@@ -1,0 +1,139 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/note.schema.json",
+ "title": "nm.note: the one event type",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "A note names no operation, target or grant and gives no permission. additionalProperties is false so none can be added.",
+ "type": "object",
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^occ:",
+   "description": "One stable id per physical occurrence."
+  },
+  "kind": {
+   "enum": [
+    "wake",
+    "summary",
+    "blind",
+    "approval_needed",
+    "synthetic"
+   ]
+  },
+  "origin": {
+   "enum": [
+    "sensor",
+    "schedule",
+    "owner",
+    "system"
+   ]
+  },
+  "objective": {
+   "type": "string",
+   "pattern": "^obj:"
+  },
+  "rule": {
+   "type": "string",
+   "pattern": "^rule:"
+  },
+  "at": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "journal_rev": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "cursor": {
+   "type": "string"
+  },
+  "subject": {
+   "type": "string"
+  },
+  "facts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "subject": {
+      "type": "string"
+     },
+     "fact": {
+      "type": "string"
+     },
+     "value": {},
+     "unit": {
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "fresh",
+       "stale",
+       "blind",
+       "unknown"
+      ]
+     },
+     "world_text": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "subject",
+     "fact",
+     "value",
+     "state"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "counts": {
+   "type": "object",
+   "properties": {
+    "fired": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "suppressed": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "collapsed": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "evidence": {
+   "type": "object",
+   "properties": {
+    "handle": {
+     "type": "string",
+     "pattern": "^evd:[A-Za-z0-9_.-]{4,48}$"
+    },
+    "expires": {
+     "type": "string",
+     "format": "date-time"
+    }
+   },
+   "required": [
+    "handle",
+    "expires"
+   ],
+   "additionalProperties": false
+  },
+  "console": {
+   "type": "string",
+   "description": "For approval_needed: what waits at the console. It approves nothing."
+  }
+ },
+ "required": [
+  "id",
+  "kind",
+  "origin",
+  "at",
+  "journal_rev",
+  "cursor"
+ ],
+ "additionalProperties": false
+}

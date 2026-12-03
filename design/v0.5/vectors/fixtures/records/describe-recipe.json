@@ -1,0 +1,44 @@
+{
+ "site": "bench",
+ "journal_rev": 262,
+ "recipe": {
+  "id": "recipe:plant-picobricks",
+  "title": "A plant on a PicoBricks board",
+  "parts": [
+   "PicoBricks base with Pico W",
+   "capacitive soil probe",
+   "5 mm LED with 330 ohm series resistor",
+   "latching switch in series with the LED"
+  ],
+  "pins": [
+   {
+    "signal": "soil_raw",
+    "pin": "GP27 (ADC1)",
+    "voltage": "3V3"
+   },
+   {
+    "signal": "button",
+    "pin": "GP10"
+   },
+   {
+    "signal": "lamp",
+    "pin": "GP15",
+    "voltage": "3V3",
+    "note": "through the resistor and the switch"
+   }
+  ],
+  "calibration": "A dry and a moist reference in the pot's own medium, each repeated; overlapping references give raw readings only.",
+  "objective_template": {
+   "words": "Look after the <plant>.",
+   "maintain": [
+    {
+     "fact": "moisture_index",
+     "builder": "calibrate@1"
+    }
+   ]
+  },
+  "permitted_effects": [
+   "lamp: pulse, benign, at most 500 ms"
+  ]
+ }
+}

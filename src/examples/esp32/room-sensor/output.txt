@@ -1,0 +1,4 @@
+simulated chip temperature: 34.5 Cel, age <masked>, from <thing>/temperature
+simulated door contact: open, age <masked>, from <thing>/contact
+simulated door contact: closed
+simulated door contact: unknown (no_response), last closed state retained

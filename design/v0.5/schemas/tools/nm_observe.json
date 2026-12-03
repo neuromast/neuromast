@@ -1,0 +1,276 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_observe.json",
+ "title": "nm_observe: input",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: observe. A pure read. changes and log take a cursor or a time: exactly one.",
+ "type": "object",
+ "properties": {
+  "mode": {
+   "enum": [
+    "snapshot",
+    "changes",
+    "history",
+    "log",
+    "command"
+   ]
+  },
+  "subject": {
+   "type": "string"
+  },
+  "cursor": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Opaque. Held by the client."
+  },
+  "since": {
+   "type": "string",
+   "pattern": "^(P.+|[0-9]{4}-.+)$",
+   "description": "An ISO 8601 duration back from now, or a time."
+  },
+  "fact": {
+   "type": "string"
+  },
+  "until": {
+   "type": "string",
+   "pattern": "^(P.+|[0-9]{4}-.+)$",
+   "description": "An ISO 8601 duration back from now, or a time."
+  },
+  "limit": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 1000
+  },
+  "kinds": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "receipt",
+     "note",
+     "delivery",
+     "retrieval",
+     "run"
+    ]
+   }
+  },
+  "cmd": {
+   "type": "string",
+   "minLength": 1
+  }
+ },
+ "required": [
+  "mode"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "snapshot"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {}
+  },
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "changes"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {
+    "oneOf": [
+     {
+      "required": [
+       "cursor"
+      ]
+     },
+     {
+      "required": [
+       "since"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "history"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {
+    "required": [
+     "subject",
+     "fact",
+     "since"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "log"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {
+    "oneOf": [
+     {
+      "required": [
+       "cursor"
+      ]
+     },
+     {
+      "required": [
+       "since"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "command"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {
+    "required": [
+     "cmd"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "snapshot"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "mode",
+      "subject"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "changes"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "mode",
+      "cursor",
+      "since",
+      "subject"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "history"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "mode",
+      "subject",
+      "fact",
+      "since",
+      "until",
+      "limit"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "log"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "mode",
+      "cursor",
+      "since",
+      "kinds"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "mode": {
+      "const": "command"
+     }
+    },
+    "required": [
+     "mode"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "mode",
+      "cmd"
+     ]
+    }
+   }
+  }
+ ]
+}

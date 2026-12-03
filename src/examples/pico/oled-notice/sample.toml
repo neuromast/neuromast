@@ -1,0 +1,9 @@
+name = "oled-notice"
+family = "pico"
+label = "simulated"
+shows = "Show a fixed room notice inside display and attention limits."
+capabilities = ["show", "state"]
+acts = true
+run = "uv run python examples/pico/oled-notice/client.py"
+output = "output.txt"
+results = ["conformance.json"]

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 886" width="720" height="886" role="img" aria-labelledby="wiring-pico-oled-notice-title wiring-pico-oled-notice-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="wiring-pico-oled-notice-title">One stop contact switches off the OLED's power and isolates its bus</title>
+<desc id="wiring-pico-oled-notice-desc">One stop contact switches off the OLED's power and isolates its bus. Candidate wiring, unverified: check against a photograph of your board. A schematic for the pico/oled-notice sample: the Raspberry Pi Pico on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line carries load current; a thin line is a sense, signal or supply net. Pins: GP4, bidirectional, 3.3 V: SDA through a bus switch that isolates the OLED side when disabled; GP5, bidirectional, 3.3 V: SCL through the same bus switch; GP10, input, 3.3 V: 3V3 through normally open local button, with input pull-down; GP15, output, 3.3 V: Through NC contact A to gate enables with hardware pull-down; GP16, input, 3.3 V: 3V3 through separate NC contact B, with input pull-down; 3V3 OUT, power, 3.3 V: Through normally-off load switch with output discharge to OLED VCC; GND, ground, 0 V: Common return for display, switch and Pico. Stop contact A is in the enable path of the OLED's load switch and bus switch, the only part that does not depend on firmware; stop contact B, a separate pole of the same latching stop, only tells the firmware to latch. Contact A feeds the enable inputs of both switches, held low by the pull-down when A opens: the load switch cuts and discharges the OLED's supply, and the bus switch isolates SDA and SCL so the display cannot be back-fed. B only tells the firmware, which latches. Safe state, device limits and local approval: see the four safety items. Pins and voltages are scripted, from examples/pico/oled-notice/wiring.json; none has been checked on a board.</desc>
+<rect width="720" height="886" fill="#262624"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">One stop contact switches off the OLED's power and isolates its</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">bus</text>
+<rect x="24" y="82" width="672" height="34" rx="8" fill="#6A2139" stroke="#ED93B1" stroke-width="1.25"/>
+<text x="360" y="104.6" font-size="16" font-weight="600" text-anchor="middle" fill="#FBEAF0">Candidate wiring, unverified: check against a photograph of your board</text>
+<rect x="24" y="134" width="144" height="584" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1"/>
+<text x="96" y="159.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Raspberry Pi</text>
+<text x="96" y="179.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Pico</text>
+<text x="96" y="198.2" font-size="12" text-anchor="middle" fill="#D3D1C7">pins used</text>
+<rect x="636" y="190" width="60" height="520" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="666" y="217.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">OLED</text>
+<text x="160" y="240.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP4</text>
+<text x="176" y="228.2" font-size="12" fill="#C2C0B6">both ways · 3.3 V</text>
+<path d="M168 236 L445 236" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M555 236 L636 236" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="236" r="4.5" fill="#5DCAA5"/>
+<rect x="445" y="214" width="110" height="84" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="500" y="251.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">bus switch</text>
+<text x="500" y="270.9" font-size="14" text-anchor="middle" fill="#D3D1C7">2 channels</text>
+<text x="646" y="240.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">SDA</text>
+<text x="160" y="280.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP5</text>
+<text x="176" y="268.2" font-size="12" fill="#C2C0B6">both ways · 3.3 V</text>
+<path d="M168 276 L445 276" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M555 276 L636 276" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="276" r="4.5" fill="#5DCAA5"/>
+<text x="646" y="280.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">SCL</text>
+<text x="160" y="364.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP10</text>
+<text x="176" y="352.2" font-size="12" fill="#C2C0B6">input · 3.3 V</text>
+<text x="176" y="378.2" font-size="12" fill="#C2C0B6">internal pull-down</text>
+<path d="M168 360 L380 360" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="360" r="4.5" fill="#5DCAA5"/>
+<circle cx="326" cy="360" r="3" fill="#A3A198"/>
+<circle cx="354" cy="360" r="3" fill="#A3A198"/>
+<rect x="327" y="358" width="26" height="4" fill="#262624"/>
+<path d="M324 351 H356 M340 351 V343" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="340" y="386.9" font-size="14" text-anchor="middle" fill="#C2C0B6">local button, NO</text>
+<text x="386" y="364.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#F0EEE6">3V3</text>
+<text x="160" y="448.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP15</text>
+<text x="176" y="436.2" font-size="12" fill="#C2C0B6">output · 3.3 V</text>
+<path d="M168 444 L500 444" fill="none" stroke="#F0997B" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="168" cy="444" r="4.5" fill="#F0997B"/>
+<circle cx="326" cy="444" r="3" fill="#F0997B"/>
+<circle cx="354" cy="444" r="3" fill="#F0997B"/>
+<rect x="327" y="442" width="26" height="4" fill="#262624"/>
+<path d="M326 444 L357 449" stroke="#F0997B" stroke-width="2" fill="none"/>
+<text x="340" y="420.9" font-size="14" text-anchor="middle" fill="#C2C0B6">contact A, NC</text>
+<circle cx="430" cy="444" r="4.5" fill="#F0997B"/>
+<path d="M430 444 L430 506" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M430 506 V514 M419 514 H441 M423 519 H437 M427 524 H433" stroke="#A3A198" stroke-width="2" fill="none"/>
+<rect x="424" y="462" width="12" height="30" fill="#262624" stroke="#A3A198" stroke-width="2"/>
+<text x="416" y="474.9" font-size="14" text-anchor="end" fill="#C2C0B6">pull-down</text>
+<circle cx="500" cy="444" r="4.5" fill="#F0997B"/>
+<text x="160" y="544.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP16</text>
+<text x="176" y="532.2" font-size="12" fill="#C2C0B6">input · 3.3 V</text>
+<text x="176" y="558.2" font-size="12" fill="#C2C0B6">internal pull-down</text>
+<path d="M168 540 L380 540" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="540" r="4.5" fill="#5DCAA5"/>
+<circle cx="326" cy="540" r="3" fill="#A3A198"/>
+<circle cx="354" cy="540" r="3" fill="#A3A198"/>
+<rect x="327" y="538" width="26" height="4" fill="#262624"/>
+<path d="M326 540 L357 545" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="340" y="566.9" font-size="14" text-anchor="middle" fill="#C2C0B6">contact B, NC:</text>
+<text x="340" y="584.9" font-size="14" text-anchor="middle" fill="#C2C0B6">sense only</text>
+<text x="386" y="544.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#F0EEE6">3V3</text>
+<text x="160" y="632.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">3V3 OUT</text>
+<text x="176" y="620.2" font-size="12" fill="#C2C0B6">power out · 3.3 V</text>
+<path d="M168 628 L445 628" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M555 628 L636 628" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="628" r="4.5" fill="#A3A198"/>
+<rect x="445" y="599" width="110" height="58" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="500" y="623.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">load switch</text>
+<text x="500" y="642.9" font-size="14" text-anchor="middle" fill="#D3D1C7">discharges</text>
+<text x="646" y="632.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">VCC</text>
+<text x="160" y="688.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GND</text>
+<text x="176" y="676.2" font-size="12" fill="#C2C0B6">ground · 0 V</text>
+<path d="M168 684 L636 684" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="684" r="4.5" fill="#A3A198"/>
+<text x="646" y="688.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">GND</text>
+<line x1="340" y1="452" x2="340" y2="532" stroke="#F0997B" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="330" y="496.9" font-size="14" font-weight="600" text-anchor="end" fill="#FAECE7">one latching stop</text>
+<path d="M500 298 L500 599" fill="none" stroke="#F0997B" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="500" cy="444" r="4.5" fill="#F0997B"/>
+<text x="492" y="316.2" font-size="12" text-anchor="end" fill="#C2C0B6">enable</text>
+<text x="512" y="334.9" font-size="14" fill="#FAECE7">A open: both</text>
+<text x="512" y="352.9" font-size="14" fill="#FAECE7">enables go low.</text>
+<text x="512" y="370.9" font-size="14" fill="#FAECE7">Contact A is</text>
+<text x="512" y="388.9" font-size="14" fill="#FAECE7">the only part that</text>
+<text x="512" y="406.9" font-size="14" fill="#FAECE7">does not depend</text>
+<text x="512" y="424.9" font-size="14" fill="#FAECE7">on firmware</text>
+<text x="24" y="752.9" font-size="14" fill="#C2C0B6">Contact A feeds the enable inputs of both switches, held low by the pull-down when A opens: the</text>
+<text x="24" y="772.9" font-size="14" fill="#C2C0B6">load switch cuts and discharges the OLED's supply, and the bus switch isolates SDA and SCL so</text>
+<text x="24" y="792.9" font-size="14" fill="#C2C0B6">the display cannot be back-fed. B only tells the firmware, which latches.</text>
+<text x="24" y="816.9" font-size="14" fill="#C2C0B6">Safe state, device limits and local approval: see the four safety items.</text>
+<text x="24" y="840.9" font-size="14" fill="#C2C0B6">Pins and voltages are scripted, from examples/pico/oled-notice/wiring.json; none has been</text>
+<text x="24" y="860.9" font-size="14" fill="#C2C0B6">checked on a board.</text>
+</svg>

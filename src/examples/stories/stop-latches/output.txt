@@ -1,0 +1,3 @@
+stop: safe latched True rcpt:0004
+latched domains: lamp
+Refused by gateway: a stop is latched on this domain. Next: a person must reset it at the device first.

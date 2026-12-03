@@ -1,0 +1,651 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/manifest.schema.json",
+ "title": "Node manifest: the maker's facts",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "A manifest's digest is the SHA-256 of its exact bytes as shipped. measure, state, detect and capture are properties; switch, level, pulse, run and show are actions, and each action MUST carry its limits sheet, safe state, completion rule and stop domain.",
+ "type": "object",
+ "properties": {
+  "title": {
+   "type": "string"
+  },
+  "version": {
+   "type": "object",
+   "properties": {
+    "model": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9-]{0,47}@[0-9]+\\.[0-9]+\\.[0-9]+$"
+    }
+   },
+   "required": [
+    "model"
+   ],
+   "additionalProperties": false
+  },
+  "properties": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/maker_property"
+   }
+  },
+  "actions": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/maker_action"
+   }
+  },
+  "nm:compute": {
+   "$ref": "#/$defs/compute"
+  }
+ },
+ "required": [
+  "title",
+  "version"
+ ],
+ "additionalProperties": true,
+ "not": {
+  "anyOf": [
+   {
+    "required": [
+     "@context"
+    ]
+   },
+   {
+    "required": [
+     "id"
+    ]
+   },
+   {
+    "required": [
+     "base"
+    ]
+   },
+   {
+    "required": [
+     "security"
+    ]
+   },
+   {
+    "required": [
+     "securityDefinitions"
+    ]
+   },
+   {
+    "required": [
+     "nm:site"
+    ]
+   }
+  ]
+ },
+ "$defs": {
+  "capability": {
+   "type": "object",
+   "required": [
+    "nm:type"
+   ],
+   "description": "Any WoT term may also appear. Only the listed nm: terms are allowed.",
+   "properties": {
+    "nm:type": {
+     "enum": [
+      "measure",
+      "state",
+      "detect",
+      "capture",
+      "switch",
+      "level",
+      "pulse",
+      "run",
+      "show"
+     ]
+    },
+    "nm:kind": {
+     "enum": [
+      "measured",
+      "computed",
+      "inferred"
+     ]
+    },
+    "nm:fresh": {
+     "type": "object",
+     "properties": {
+      "period_s": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "max_age_s": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      }
+     },
+     "required": [
+      "period_s",
+      "max_age_s"
+     ],
+     "additionalProperties": false
+    },
+    "nm:limits": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "propertyNames": {
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+     }
+    },
+    "nm:safe": {
+     "oneOf": [
+      {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+      },
+      {
+       "type": "object",
+       "minProperties": 1
+      }
+     ]
+    },
+    "nm:done": {
+     "type": "string",
+     "pattern": "^(self_ending|native|none|read_back:[a-z][a-z0-9_]{0,31})$"
+    },
+    "nm:stop": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "nm:couples": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+     }
+    },
+    "nm:correlate": {
+     "enum": [
+      "client_ref",
+      "job_name",
+      "none"
+     ]
+    },
+    "nm:admit": {
+     "enum": [
+      "native",
+      "gate",
+      "sync",
+      "submit"
+     ]
+    },
+    "nm:detect": {
+     "type": "object",
+     "properties": {
+      "regions": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+       },
+       "minItems": 1,
+       "uniqueItems": true
+      },
+      "classes": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+       },
+       "minItems": 1,
+       "uniqueItems": true
+      },
+      "min_cov": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "model": {
+       "type": "string",
+       "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+     },
+     "required": [
+      "regions",
+      "classes",
+      "min_cov",
+      "model"
+     ],
+     "additionalProperties": false
+    },
+    "nm:capture": {
+     "type": "object",
+     "properties": {
+      "media": {
+       "type": "string"
+      },
+      "max_bytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "ttl_s": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "masked": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "media",
+      "max_bytes",
+      "ttl_s"
+     ],
+     "additionalProperties": false
+    },
+    "nm:show": {
+     "type": "object",
+     "properties": {
+      "messages": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+       },
+       "minItems": 1,
+       "uniqueItems": true
+      }
+     },
+     "required": [
+      "messages"
+     ],
+     "additionalProperties": false,
+     "description": "The fixed messages an agent may choose from. No free text reaches the display."
+    },
+    "nm:interlocks": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+     },
+     "minItems": 1,
+     "uniqueItems": true,
+     "description": "Interlocks the enforcer reads itself, by their names in health.interlocks. Each has to read closed for a write above safe, a renewal and the whole of a hold (DC-9)."
+    }
+   },
+   "propertyNames": {
+    "anyOf": [
+     {
+      "not": {
+       "pattern": "^nm:"
+      }
+     },
+     {
+      "enum": [
+       "nm:type",
+       "nm:kind",
+       "nm:fresh",
+       "nm:limits",
+       "nm:safe",
+       "nm:done",
+       "nm:stop",
+       "nm:couples",
+       "nm:correlate",
+       "nm:admit",
+       "nm:detect",
+       "nm:capture",
+       "nm:show",
+       "nm:interlocks",
+       "nm:site"
+      ]
+     }
+    ]
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "enum": [
+         "switch",
+         "level",
+         "pulse",
+         "run",
+         "show"
+        ]
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "required": [
+       "nm:limits",
+       "nm:safe",
+       "nm:done",
+       "nm:stop"
+      ],
+      "properties": {
+       "nm:limits": {
+        "required": [
+         "max_window_ms",
+         "settle_ms"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "run"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "required": [
+       "nm:correlate",
+       "nm:admit"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "enum": [
+         "measure",
+         "state",
+         "detect"
+        ]
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "required": [
+       "nm:kind",
+       "nm:fresh"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "detect"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "required": [
+       "nm:detect"
+      ],
+      "properties": {
+       "nm:kind": {
+        "const": "inferred"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "capture"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "required": [
+       "nm:capture"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "show"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "required": [
+       "nm:show"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "enum": [
+         "switch",
+         "level"
+        ]
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "properties": {
+       "nm:limits": {
+        "anyOf": [
+         {
+          "required": [
+           "max_hold_ms"
+          ]
+         },
+         {
+          "not": {
+           "propertyNames": {
+            "not": {
+             "pattern": "_per_(min|hour|day)$"
+            }
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "$comment": "A held output has a continuous on-time limit or a cumulative budget."
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "level"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "required": [
+       "input"
+      ],
+      "properties": {
+       "input": {
+        "type": "object",
+        "required": [
+         "required",
+         "properties"
+        ],
+        "properties": {
+         "required": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+           "type": "string",
+           "pattern": "^level_[a-z][a-z0-9]{0,15}$"
+          }
+         },
+         "properties": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "propertyNames": {
+           "pattern": "^level_[a-z][a-z0-9]{0,15}$"
+          },
+          "additionalProperties": {
+           "type": "object",
+           "required": [
+            "type",
+            "minimum",
+            "maximum"
+           ],
+           "properties": {
+            "type": {
+             "const": "integer"
+            }
+           }
+          }
+         }
+        }
+       },
+       "nm:safe": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 1,
+        "propertyNames": {
+         "pattern": "^level_[a-z][a-z0-9]{0,15}$"
+        },
+        "additionalProperties": {
+         "type": "integer"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "maker_capability": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/capability"
+    },
+    {
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "nm:site"
+        ]
+       },
+       {
+        "required": [
+         "forms"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "maker_property": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/maker_capability"
+    },
+    {
+     "properties": {
+      "nm:type": {
+       "enum": [
+        "measure",
+        "state",
+        "detect",
+        "capture"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "maker_action": {
+   "allOf": [
+    {
+     "$ref": "#/$defs/maker_capability"
+    },
+    {
+     "properties": {
+      "nm:type": {
+       "enum": [
+        "switch",
+        "level",
+        "pulse",
+        "run",
+        "show"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "compute": {
+   "type": "object",
+   "properties": {
+    "board": {
+     "type": "string"
+    },
+    "os": {
+     "type": "string"
+    },
+    "runtimes": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Runtime name to exact version, e.g. tensorrt, cuda, hailort, onnxruntime, coreml."
+    },
+    "ram_free_mb": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "storage_free_mb": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "thermal_c": {
+     "type": "number"
+    },
+    "camera_modes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "board",
+    "os",
+    "runtimes",
+    "ram_free_mb"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

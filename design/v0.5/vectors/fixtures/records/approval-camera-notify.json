@@ -1,0 +1,37 @@
+{
+ "id": "approval:tray-empty-1",
+ "kind": "rule",
+ "subject": "rule:tray-empty",
+ "subject_digest": "sha256:429ac92643d1c490712e8561e3e1f806e9ea910c65f5daf566d21859b6117f1f",
+ "principal": "agent:claude-code-1",
+ "target": "route:claude-code",
+ "scope": "watch",
+ "worst_case": "a wake with one masked crop of the tray, at most once an hour",
+ "producers": [
+  {
+   "ref": "tray/empty_count",
+   "producer": "sha256:7fb593880e26a8bdac6e6adc686b0dc07c85aeee65a75c824d6cc2a2b0982ab0",
+   "source": "urn:nm:thing:2f6d0b93a1c4e857/tray"
+  }
+ ],
+ "evidence": "crop",
+ "camera": {
+  "regions": [
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "classes": [
+   "empty",
+   "occupied"
+  ],
+  "retention_s": 600
+ },
+ "given": {
+  "at": "2026-11-22T19:20:00Z",
+  "method": "keypad"
+ },
+ "expires": "2027-02-22T00:00:00Z",
+ "journal_rev": 195
+}

@@ -1,0 +1,9 @@
+batch,pair,position,insert,treatment
+1,near,canopy_a,a1,sparse
+1,near,canopy_b,b1,dense
+1,far,canopy_c,c1,dense
+1,far,canopy_d,d1,sparse
+2,near,canopy_a,a2,dense
+2,near,canopy_b,b2,sparse
+2,far,canopy_c,c2,sparse
+2,far,canopy_d,d2,dense

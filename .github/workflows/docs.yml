@@ -1,0 +1,102 @@
+# Build the docs site from src/docs with src/site, check it, and keep it as an Actions
+# artifact. Actions are pinned by commit SHA; the comment after each pin names its tag.
+#
+# Publishing is off by default. GitHub Pages from this private repository would publish a
+# public site, and publication is the owner's decision. The deploy job runs only when the
+# owner sets the repository variable DOCS_PAGES_ENABLED to true (and DOCS_SITE_URL to the
+# site's exact base URL), and only for a push to the default branch. DOCS_REPO_URL, if set,
+# replaces the staging repository in edit and source links.
+name: docs
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build the docs site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      publish: ${{ steps.target.outputs.publish }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python 3.13
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: src/site/uv.lock
+      - name: Decide whether this run publishes
+        id: target
+        shell: bash
+        env:
+          PUBLISH: ${{ vars.DOCS_PAGES_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch }}
+          SITE_URL: ${{ vars.DOCS_SITE_URL }}
+        run: |
+          if [[ "$PUBLISH" == true ]]; then
+            test -n "$SITE_URL" || { echo "DOCS_SITE_URL must be set to publish"; exit 1; }
+            printf 'DOCS_SITE_URL=%s\n' "$SITE_URL" >> "$GITHUB_ENV"
+          else
+            printf 'DOCS_SITE_URL=http://127.0.0.1:8000/\n' >> "$GITHUB_ENV"
+          fi
+          printf 'DOCS_REPO_REF=%s\n' "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          printf 'publish=%s\n' "$PUBLISH" >> "$GITHUB_OUTPUT"
+      - name: Build and verify
+        working-directory: src/site
+        env:
+          DOCS_REPO_URL: ${{ vars.DOCS_REPO_URL }}
+          PUBLISH: ${{ steps.target.outputs.publish }}
+        run: |
+          uv sync --locked
+          uv run --locked python prepare.py
+          uv run --locked zensical build -f .build/zensical.toml --clean
+          # A published build must not link into the staging repository or its private notes.
+          if [[ "$PUBLISH" == true ]]; then
+            uv run --locked python verify_site.py .build/site --public
+          else
+            uv run --locked python verify_site.py .build/site
+          fi
+      - name: Keep the site as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site
+          path: src/site/.build/site
+          if-no-files-found: error
+          retention-days: 14
+      - name: Package for Pages
+        if: steps.target.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: src/site/.build/site
+
+  deploy:
+    name: deploy to GitHub Pages (owner opt-in)
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

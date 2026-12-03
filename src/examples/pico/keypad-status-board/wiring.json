@@ -1,0 +1,55 @@
+{
+  "label": "scripted",
+  "verified": false,
+  "pins": [
+    {
+      "pin": "GP4 / GP5",
+      "connects_to": "TCA9555 SDA / SCL with the base's pull-ups",
+      "direction": "bidirectional",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "GP10",
+      "connects_to": "Separate momentary owner control to 3V3, via the internal pull-down input",
+      "direction": "input",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "GP15",
+      "connects_to": "Normally-off LED power and bus gate, with external pull-down",
+      "direction": "output",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "GP16",
+      "connects_to": "Separate normally closed stop-sense pole to 3V3, via the internal pull-down input",
+      "direction": "input",
+      "voltage": "3.3 V logic",
+      "verified": false
+    },
+    {
+      "pin": "GP17 / GP18 / GP19",
+      "connects_to": "APA102 bus select / clock / data, isolated when the LED rail is off",
+      "direction": "output",
+      "voltage": "3.3 V logic on Pico side",
+      "verified": false
+    },
+    {
+      "pin": "3V3 / GND",
+      "connects_to": "Keep expander power on and use a common return",
+      "direction": "power",
+      "voltage": "3.3 V / 0 V",
+      "verified": false
+    },
+    {
+      "pin": "VBUS",
+      "connects_to": "Pico VBUS through the normally closed series stop and normally-off load switch to base VBUS",
+      "direction": "power",
+      "voltage": "5 V USB only",
+      "verified": false
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "label": "real-run",
+  "board": "NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super",
+  "board_profile": "Jetson Orin Nano Super 8 GB",
+  "jetpack": "7.2.2-b56",
+  "date": "2026-11-27",
+  "command": "bash examples/jetson/summarise-facts/run-on-jetson.sh",
+  "working_directory": "src",
+  "power_mode": "NV Power Mode: 25W",
+  "model": {
+    "id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "digest": "sha256:fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "licence": "Apache-2.0",
+    "runtime": {
+      "name": "Transformers / PyTorch",
+      "version": "4.57.6 / 2.13.0+cu130",
+      "device": "cuda:0",
+      "precision": "fp16"
+    },
+    "provenance": "provenanced",
+    "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775"
+  },
+  "pipeline_digest": "sha256:a26997c25ef473f1f14dff982058c547990c171e153166bd48fe90e69b7e6b99",
+  "input_label": "scripted",
+  "inputs": {
+    "scenario": "sha256:90c86e8c509e8487a5182b961642bd6232588ceb1674f9afa5f51e1c43eb33d4"
+  },
+  "public_input": null,
+  "cold_load_ms": 26614.034337,
+  "first_read_ms": 2783.117517,
+  "warmup_reads": 4,
+  "warm_latency": {
+    "n": 30,
+    "median_ms": 983.78602,
+    "p90_ms": 986.399078,
+    "samples_ms": [
+      985.843829,
+      979.889818,
+      983.519499,
+      985.614862,
+      986.088221,
+      985.154847,
+      984.063164,
+      983.327878,
+      980.910298,
+      979.85132,
+      985.227681,
+      983.802005,
+      985.820564,
+      984.168192,
+      986.41319,
+      980.201827,
+      981.182273,
+      981.786709,
+      986.275426,
+      983.770035,
+      982.410664,
+      980.921018,
+      986.547019,
+      986.399078,
+      984.674319,
+      980.097792,
+      979.725908,
+      979.129986,
+      980.999164,
+      987.116124
+    ]
+  },
+  "process_peak_rss_mib": 2587.98828125,
+  "gpu": true,
+  "output_digest": "sha256:0178d78797b82585995a71e217efbca73a1501837c34842dee71f896daa1b22d"
+}

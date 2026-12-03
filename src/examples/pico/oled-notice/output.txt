@@ -1,0 +1,6 @@
+simulated notice refused before local confirmation
+simulated device refused free text and durations over 2000 ms
+simulated OLED displays 'Check probe' for up to 1000 ms
+simulated agent and USB lost | OLED blank at device deadline
+simulated device refused another notice inside 5000 ms gap
+simulated local stop opened offline | OLED blank | stop latched

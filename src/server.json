@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.neuromast/neuromast",
+  "title": "Neuromast",
+  "description": "Read device history, set watches and request bounded actions through your local Neuromast gateway.",
+  "version": "0.5.0.dev0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "neuromast",
+      "version": "0.5.0.dev0",
+      "runtimeHint": "uvx",
+      "transport": {"type": "stdio"},
+      "packageArguments": [
+        {"type": "positional", "value": "serve"},
+        {"type": "positional", "value": "--sim"}
+      ]
+    }
+  ]
+}

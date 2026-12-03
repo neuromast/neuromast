@@ -1,0 +1,9 @@
+name = "detect-objects"
+family = "jetson"
+label = "scripted"
+shows = "Count allowlisted objects in a cropped and masked image"
+capabilities = ["state"]
+acts = false
+run = "uv run python examples/jetson/detect-objects/client.py"
+output = "output.txt"
+results = ["results.real.json", "recorded.json"]

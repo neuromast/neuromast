@@ -1,0 +1,4 @@
+mpremote connect /dev/verified-esp32 fs cp -r /tmp/example-esp32/bundle/firmware /tmp/example-esp32/bundle/neuromast :/
+mpremote connect /dev/verified-esp32 fs cp /tmp/example-esp32/bundle/manifest.json /tmp/example-esp32/bundle/esp32-build.json :/
+mpremote connect /dev/verified-esp32 fs cp /tmp/example-esp32/bundle/main.py :/main.py
+mpremote connect /dev/verified-esp32 reset

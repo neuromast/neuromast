@@ -1,0 +1,210 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_artifact.result.json",
+ "title": "nm_artifact: structuredContent",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: build. Results for staging, offline evaluation, outputs-inhibited installation and status.",
+ "type": "object",
+ "properties": {
+  "action": {
+   "enum": [
+    "stage",
+    "evaluate",
+    "install",
+    "status"
+   ]
+  },
+  "journal_rev": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "artifact": {
+   "$ref": "../artifact.schema.json"
+  },
+  "evaluation": {
+   "type": "object",
+   "properties": {
+    "dataset": {
+     "type": "string"
+    },
+    "network_off": {
+     "const": true
+    },
+    "misses": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "false_alarms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "baseline_won": {
+     "type": "boolean"
+    },
+    "passed": {
+     "type": "boolean"
+    },
+    "report": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+   },
+   "required": [
+    "network_off",
+    "passed",
+    "report"
+   ],
+   "additionalProperties": false
+  },
+  "where": {
+   "const": "console"
+  },
+  "target": {
+   "type": "string",
+   "minLength": 1
+  },
+  "approval": {
+   "type": "string",
+   "pattern": "^approval:[A-Za-z0-9_.:-]+$"
+  },
+  "outputs_inhibited": {
+   "const": true
+  },
+  "shadow": {
+   "type": "boolean"
+  },
+  "task": {
+   "type": "string",
+   "minLength": 1
+  },
+  "refused": {
+   "$ref": "../refusal.schema.json"
+  }
+ },
+ "required": [
+  "action",
+  "journal_rev"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "required": [
+     "refused"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "refused"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "enum": [
+       "stage",
+       "status"
+      ]
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "artifact"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "artifact",
+      "task"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "evaluate"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "artifact",
+     "evaluation"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "artifact",
+      "evaluation",
+      "where",
+      "task"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "install"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "artifact",
+     "target",
+     "approval",
+     "outputs_inhibited"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "artifact",
+      "target",
+      "approval",
+      "outputs_inhibited",
+      "shadow",
+      "task"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "action": "test",
+ "journal_rev": 206,
+ "id": "rule:basil-dry",
+ "digest": "sha256:768d062dca157ba35eb88585d84ee6d87726a159e16c564d6fcf1e4ee705e47d",
+ "state": "tested",
+ "replay": {
+  "from": "2026-11-15T19:00:00Z",
+  "until": "2026-11-22T19:00:00Z",
+  "samples": 10080,
+  "fired": 2,
+  "suppressed": 1,
+  "collapsed": 0,
+  "would_exceed_budget": false,
+  "passed": true,
+  "arm_mode": "grant"
+ }
+}

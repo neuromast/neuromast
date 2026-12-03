@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 920" width="720" height="920" role="img" aria-labelledby="wiring-pico-keypad-status-board-title wiring-pico-keypad-status-board-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="wiring-pico-keypad-status-board-title">Series contact A cuts the keypad's light rail without firmware</title>
+<desc id="wiring-pico-keypad-status-board-desc">Series contact A cuts the keypad's light rail without firmware. Candidate wiring, unverified: check against a photograph of your board. A schematic for the pico/keypad-status-board sample: the Raspberry Pi Pico on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line carries load current; a thin line is a sense, signal or supply net. Pins: GP4 / GP5, bidirectional, 3.3 V logic: TCA9555 SDA / SCL with the base's pull-ups; GP10, input, 3.3 V logic: Separate momentary owner control to 3V3, via the internal pull-down input; GP15, output, 3.3 V logic: Normally-off LED power and bus gate, with external pull-down; GP16, input, 3.3 V logic: Separate normally closed stop-sense pole to 3V3, via the internal pull-down input; GP17 / GP18 / GP19, output, 3.3 V logic on Pico side: APA102 bus select / clock / data, isolated when the LED rail is off; 3V3 / GND, power, 3.3 V / 0 V: Keep expander power on and use a common return; VBUS, power, 5 V USB only: Pico VBUS through the normally closed series stop and normally-off load switch to base VBUS. Stop contact A is in series with the keypad base's light-rail supply, the only part that does not depend on firmware; stop contact B, a separate pole of the same latching stop, only tells the firmware to latch. A and B are two poles of one latching stop: A carries the light rail's current from the sole USB supply; B only tells the firmware, which latches. GP15 enables the load switch and the APA102 isolation; the pull-down holds it off. Safe state, device limits and local approval: see the four safety items. Pins and voltages are scripted, from examples/pico/keypad-status-board/wiring.json; none has been checked on a board.</desc>
+<rect width="720" height="920" fill="#262624"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">Series contact A cuts the keypad's light rail without firmware</text>
+<rect x="24" y="56" width="672" height="34" rx="8" fill="#6A2139" stroke="#ED93B1" stroke-width="1.25"/>
+<text x="360" y="78.6" font-size="16" font-weight="600" text-anchor="middle" fill="#FBEAF0">Candidate wiring, unverified: check against a photograph of your board</text>
+<rect x="24" y="108" width="184" height="644" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1"/>
+<text x="116" y="133.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Raspberry Pi Pico</text>
+<text x="116" y="152.2" font-size="12" text-anchor="middle" fill="#D3D1C7">pins used</text>
+<rect x="540" y="124" width="156" height="620" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="618" y="151.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">RGB Keypad Base</text>
+<text x="618" y="170.9" font-size="14" text-anchor="middle" fill="#D3D1C7">TCA9555 · APA102</text>
+<text x="200" y="194.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP4 / GP5</text>
+<text x="216" y="182.2" font-size="12" fill="#C2C0B6">both ways · 3.3 V logic</text>
+<path d="M208 190 L540 190" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="208" cy="190" r="4.5" fill="#5DCAA5"/>
+<text x="550" y="194.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">TCA9555 SDA / SCL</text>
+<text x="200" y="258.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP10</text>
+<text x="216" y="246.2" font-size="12" fill="#C2C0B6">input · 3.3 V logic</text>
+<text x="216" y="272.2" font-size="12" fill="#C2C0B6">internal pull-down</text>
+<path d="M208 254 L420 254" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="208" cy="254" r="4.5" fill="#5DCAA5"/>
+<circle cx="366" cy="254" r="3" fill="#A3A198"/>
+<circle cx="394" cy="254" r="3" fill="#A3A198"/>
+<rect x="367" y="252" width="26" height="4" fill="#262624"/>
+<path d="M364 245 H396 M380 245 V237" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="380" y="280.9" font-size="14" text-anchor="middle" fill="#C2C0B6">owner button, NO</text>
+<text x="426" y="258.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#F0EEE6">3V3</text>
+<text x="200" y="342.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP15</text>
+<text x="216" y="330.2" font-size="12" fill="#C2C0B6">output · 3.3 V logic</text>
+<path d="M208 338 L540 338" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="208" cy="338" r="4.5" fill="#5DCAA5"/>
+<circle cx="380" cy="338" r="4.5" fill="#5DCAA5"/>
+<path d="M380 338 L380 400" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M380 400 V408 M369 408 H391 M373 413 H387 M377 418 H383" stroke="#A3A198" stroke-width="2" fill="none"/>
+<rect x="374" y="356" width="12" height="30" fill="#262624" stroke="#A3A198" stroke-width="2"/>
+<text x="366" y="368.9" font-size="14" text-anchor="end" fill="#C2C0B6">pull-down</text>
+<text x="550" y="342.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">gate enable</text>
+<text x="200" y="438.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP16</text>
+<text x="216" y="426.2" font-size="12" fill="#C2C0B6">input · 3.3 V logic</text>
+<text x="216" y="452.2" font-size="12" fill="#C2C0B6">internal pull-down</text>
+<path d="M208 434 L420 434" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="208" cy="434" r="4.5" fill="#5DCAA5"/>
+<circle cx="366" cy="434" r="3" fill="#A3A198"/>
+<circle cx="394" cy="434" r="3" fill="#A3A198"/>
+<rect x="367" y="432" width="26" height="4" fill="#262624"/>
+<path d="M366 434 L397 439" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="380" y="460.9" font-size="14" text-anchor="middle" fill="#C2C0B6">contact B, NC:</text>
+<text x="380" y="478.9" font-size="14" text-anchor="middle" fill="#C2C0B6">sense only</text>
+<text x="426" y="438.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#F0EEE6">3V3</text>
+<text x="200" y="534.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP17 / GP18 / GP19</text>
+<text x="216" y="522.2" font-size="12" fill="#C2C0B6">output · 3.3 V logic on Pico side</text>
+<path d="M208 530 L540 530" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="208" cy="530" r="4.5" fill="#5DCAA5"/>
+<text x="550" y="534.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">APA102 bus</text>
+<text x="200" y="598.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">3V3 / GND</text>
+<text x="216" y="586.2" font-size="12" fill="#C2C0B6">power out · 3.3 V / 0 V</text>
+<path d="M208 594 L540 594" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="208" cy="594" r="4.5" fill="#A3A198"/>
+<text x="550" y="598.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">expander supply</text>
+<text x="200" y="722.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">VBUS</text>
+<text x="216" y="710.2" font-size="12" fill="#C2C0B6">power out · 5 V USB only</text>
+<path d="M208 718 L450 718" fill="none" stroke="#F0997B" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M520 718 L540 718" fill="none" stroke="#F0997B" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="208" cy="718" r="4.5" fill="#F0997B"/>
+<circle cx="366" cy="718" r="3" fill="#F0997B"/>
+<circle cx="394" cy="718" r="3" fill="#F0997B"/>
+<rect x="367" y="716" width="26" height="4" fill="#262624"/>
+<path d="M366 718 L397 723" stroke="#F0997B" stroke-width="2" fill="none"/>
+<text x="380" y="694.9" font-size="14" text-anchor="middle" fill="#C2C0B6">contact A, NC</text>
+<rect x="450" y="689" width="70" height="58" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="485" y="712.9" font-size="14" text-anchor="middle" fill="#D3D1C7">load</text>
+<text x="485" y="732.9" font-size="14" text-anchor="middle" fill="#D3D1C7">switch</text>
+<text x="550" y="722.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">light rail</text>
+<line x1="380" y1="442" x2="380" y2="710" stroke="#F0997B" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="390" y="580.9" font-size="14" font-weight="600" fill="#FAECE7">one latching stop</text>
+<text x="226" y="640.9" font-size="14" fill="#FAECE7">Contact A is</text>
+<text x="226" y="658.9" font-size="14" fill="#FAECE7">the only part that</text>
+<text x="226" y="676.9" font-size="14" fill="#FAECE7">does not depend</text>
+<text x="226" y="694.9" font-size="14" fill="#FAECE7">on firmware</text>
+<text x="24" y="786.9" font-size="14" fill="#C2C0B6">A and B are two poles of one latching stop: A carries the light rail's current from the sole USB</text>
+<text x="24" y="806.9" font-size="14" fill="#C2C0B6">supply; B only tells the firmware, which latches. GP15 enables the load switch and the APA102</text>
+<text x="24" y="826.9" font-size="14" fill="#C2C0B6">isolation; the pull-down holds it off.</text>
+<text x="24" y="850.9" font-size="14" fill="#C2C0B6">Safe state, device limits and local approval: see the four safety items.</text>
+<text x="24" y="874.9" font-size="14" fill="#C2C0B6">Pins and voltages are scripted, from examples/pico/keypad-status-board/wiring.json; none has</text>
+<text x="24" y="894.9" font-size="14" fill="#C2C0B6">been checked on a board.</text>
+</svg>

@@ -1,0 +1,4 @@
+mpremote connect /dev/verified-pico cp -r /tmp/example-pico/bundle/firmware /tmp/example-pico/bundle/neuromast :/
+mpremote connect /dev/verified-pico cp /tmp/example-pico/bundle/manifest.json /tmp/example-pico/bundle/pico-build.json :/
+mpremote connect /dev/verified-pico cp /tmp/example-pico/bundle/main.py :/main.py
+mpremote connect /dev/verified-pico reset

@@ -1,0 +1,6 @@
+A: agent:second-host-1 scopes observe
+B: agent:claude-code-1 scopes observe watch act stop setup
+B pulse: completed rcpt:0005
+A log: receipt rcpt:0005 b-pulse-1 by agent:claude-code-1
+A pulse: denied scope ['act']
+A after B left: soil_raw fresh simulated

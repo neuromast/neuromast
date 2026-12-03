@@ -1,0 +1,5 @@
+{
+ "action": "stop",
+ "scope": "urn:nm:thing:31b611ee33e02a2d/lamp",
+ "cmd": "s1"
+}

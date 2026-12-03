@@ -1,0 +1,184 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_request.result.json",
+ "title": "nm_request: structuredContent",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: act, or stop. An outcome with its basis, a stop result, or a refusal in the one shape. unknown has no basis; witnessed is added only by the gateway.",
+ "type": "object",
+ "properties": {
+  "cmd": {
+   "type": "string"
+  },
+  "state": {
+   "enum": [
+    "accepted",
+    "running",
+    "completed",
+    "failed",
+    "cancelled",
+    "unknown",
+    "safe",
+    "stopping",
+    "not_reached"
+   ]
+  },
+  "basis": {
+   "enum": [
+    "reported",
+    "read_back",
+    "native",
+    "witnessed"
+   ]
+  },
+  "latched": {
+   "type": "boolean"
+  },
+  "dry": {
+   "const": true
+  },
+  "dup": {
+   "const": true
+  },
+  "refused": {
+   "$ref": "../refusal.schema.json"
+  },
+  "receipt": {
+   "type": "string",
+   "pattern": "^rcpt:"
+  },
+  "journal_rev": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "left": {
+   "type": "object"
+  },
+  "until_ms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "settling_ms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "fenced": {
+   "type": "boolean"
+  },
+  "result": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string"
+    },
+    "handle": {
+     "type": "string",
+     "description": "For nm_evidence.",
+     "pattern": "^evd:[A-Za-z0-9_.-]{4,48}$"
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "digest": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "media": {
+     "type": "string"
+    },
+    "sample": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "ref"
+   ],
+   "additionalProperties": false
+  },
+  "task": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "cmd",
+  "receipt",
+  "journal_rev"
+ ],
+ "additionalProperties": false,
+ "oneOf": [
+  {
+   "required": [
+    "state"
+   ]
+  },
+  {
+   "required": [
+    "refused"
+   ]
+  },
+  {
+   "required": [
+    "dry"
+   ],
+   "not": {
+    "required": [
+     "refused"
+    ]
+   }
+  }
+ ],
+ "allOf": [
+  {
+   "if": {
+    "required": [
+     "state"
+    ]
+   },
+   "then": {
+    "if": {
+     "properties": {
+      "state": {
+       "const": "unknown"
+      }
+     },
+     "required": [
+      "state"
+     ]
+    },
+    "then": {
+     "not": {
+      "required": [
+       "basis"
+      ]
+     }
+    },
+    "else": {
+     "required": [
+      "basis"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "state": {
+      "enum": [
+       "safe",
+       "stopping",
+       "not_reached"
+      ]
+     }
+    },
+    "required": [
+     "state"
+    ]
+   },
+   "then": {
+    "required": [
+     "latched"
+    ]
+   }
+  }
+ ]
+}

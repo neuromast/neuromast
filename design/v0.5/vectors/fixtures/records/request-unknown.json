@@ -1,0 +1,7 @@
+{
+ "cmd": "q1",
+ "state": "unknown",
+ "fenced": true,
+ "receipt": "rcpt:0305",
+ "journal_rev": 305
+}

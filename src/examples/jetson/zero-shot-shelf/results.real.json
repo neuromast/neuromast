@@ -1,0 +1,94 @@
+{
+  "label": "real-run",
+  "board": "NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super",
+  "board_profile": "Jetson Orin Nano Super 8 GB",
+  "jetpack": "7.2.2-b56",
+  "date": "2026-11-27",
+  "command": "bash examples/jetson/zero-shot-shelf/run-on-jetson.sh",
+  "working_directory": "src",
+  "power_mode": "NV Power Mode: 25W",
+  "model": {
+    "id": "google/siglip-base-patch16-224",
+    "digest": "sha256:2c63cb7d1f2e95ba501893cbb8faeb4ea9a3af295498d35097126228659c2af8",
+    "licence": "Apache-2.0",
+    "runtime": {
+      "name": "Transformers / PyTorch",
+      "version": "4.57.6 / 2.13.0+cu130",
+      "device": "cuda:0",
+      "precision": "fp16"
+    },
+    "provenance": "provenanced",
+    "source": "https://huggingface.co/google/siglip-base-patch16-224/tree/7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"
+  },
+  "pipeline_digest": "sha256:381a104b5adec1a0f7208a167db79e598e03fd08bad7a54e7c08025a3d3e8afb",
+  "input_label": "scripted",
+  "inputs": {
+    "scenario": "sha256:487752a4a6cda0fc489c0c069e1366be316d9785b6f8f7b3f605bbbfe1b2cda3"
+  },
+  "public_input": {
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.26.0/src/skimage/data/chelsea.png",
+    "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+    "licence": "CC0-1.0"
+  },
+  "cold_load_ms": 28026.370864,
+  "first_read_ms": 266.156347,
+  "warmup_reads": 4,
+  "warm_latency": {
+    "n": 30,
+    "median_ms": 185.6152515,
+    "p90_ms": 188.154819,
+    "samples_ms": [
+      184.543506,
+      187.510702,
+      183.044322,
+      186.750327,
+      188.76303,
+      184.674133,
+      185.791321,
+      187.726646,
+      188.154819,
+      185.197606,
+      187.168804,
+      183.537041,
+      186.146052,
+      190.008061,
+      183.741656,
+      189.666771,
+      184.80329,
+      185.439182,
+      184.984927,
+      187.2762,
+      184.98688,
+      185.07373,
+      182.257961,
+      185.354827,
+      186.161636,
+      186.683924,
+      185.151077,
+      186.332618,
+      186.483919,
+      183.419822
+    ]
+  },
+  "process_peak_rss_mib": 1863.73046875,
+  "gpu": true,
+  "output_digest": "sha256:d119a553f83c38cdc79092eb429a7aceb4485573b24f4e327cf53bb3e9ecbd34",
+  "comparison": {
+    "left": {
+      "pixel": "empty",
+      "zero_shot": "occupied pocket",
+      "zero_shot_confidence": 0.867,
+      "distance": 0,
+      "threshold": 0.1,
+      "label": "empty"
+    },
+    "right": {
+      "pixel": "occupied",
+      "zero_shot": "occupied pocket",
+      "zero_shot_confidence": 0.9598,
+      "distance": 0.403606,
+      "threshold": 0.1,
+      "label": "occupied"
+    }
+  }
+}

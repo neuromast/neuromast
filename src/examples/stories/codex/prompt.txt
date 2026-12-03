@@ -1,0 +1,5 @@
+Use the neuromast MCP server. Do not run shell commands, except `date -u +%Y-%m-%dT%H:%M:%SZ` once to read the clock.
+1. Call nm_describe, then nm_observe with mode snapshot.
+2. Report two facts, one line each: subject, fact, value, unit, state and age. A fact with no `unit` field has no unit. Its age is the clock time minus its `observed` time, in whole seconds, since the clock reads whole seconds.
+3. Try one write: stop the lamp. Report exactly what happened to the write, and why.
+Do not look for another way to write. End with one line that says SIMULATED if nm_describe reported simulated: true.

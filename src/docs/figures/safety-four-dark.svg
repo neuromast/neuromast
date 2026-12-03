@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 660" width="720" height="660" role="img" aria-labelledby="safety-four-title safety-four-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="safety-four-title">The LED stop lives in the circuit, the limits in the Pico, approval at the console</title>
+<desc id="safety-four-desc">An enforcement map for the Pico LED sample. The action path runs left to right: the agent, which holds no key, asks the gateway; the gateway sends a write with a signed admission to the Pico firmware; the Pico drives current through the LED circuit on the bench. Above the gateway, the owner approves at the console and authority service, which returns the signed admission. Each safety item sits under the part that enforces it. 1 Local stop, in the LED circuit: contact A in the LED current path opens it with no network, the only part that does not depend on firmware; contact B tells the firmware to latch until a reset by hand. 2 Safe state, in the Pico firmware: each pulse ends at its deadline on the Pico's own clock, so a lost agent cannot extend it. 3 Device limit, in the Pico firmware: owner-set caps on each pulse and on total on-time; no message can raise them. 4 Local approval, at the console: an agent-written routine runs only after the owner approves its exact digest, and each pulse also needs a local button press. Simulated only; the limits are scripted values in the sample, so none is shown.</desc>
+<defs><marker id="ah-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#A3A198"/></marker><marker id="ah-pk-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#ED93B1"/></marker><marker id="ahh-co-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#F0997B"/></marker></defs>
+<rect width="720" height="660" fill="#262624"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">The LED stop lives in the circuit, the limits in the Pico, approval at</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">the console</text>
+<text x="24" y="84.2" font-size="12" fill="#C2C0B6">Simulated · pico/led-pulse-with-stop · limits are scripted, so none is shown</text>
+<circle cx="46" cy="113" r="9" fill="#6A2139" stroke="#ED93B1" stroke-width="1.5"/>
+<path d="M29 144 Q29 125 46 125 Q63 125 63 144 Z" fill="#6A2139" stroke="#ED93B1" stroke-width="1.5"/>
+<text x="46" y="167.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F0EEE6">Owner</text>
+<path d="M70 128 L128 128" fill="none" stroke="#ED93B1" stroke-width="1.5" marker-end="url(#ah-pk-l)"/>
+<rect x="130" y="100" width="220" height="58" rx="2" fill="#6A2139" stroke="#ED93B1" stroke-width="1.25"/>
+<rect x="134" y="104" width="212" height="50" rx="1" fill="none" stroke="#ED93B1" stroke-width="1.25"/>
+<text x="240" y="124.6" font-size="16" font-weight="600" text-anchor="middle" fill="#FBEAF0">Console</text>
+<text x="240" y="143.9" font-size="14" text-anchor="middle" fill="#F4C0D1">and authority service</text>
+<rect x="380" y="96" width="316" height="110" rx="8" fill="#6A2139" stroke="#ED93B1" stroke-width="1.25"/>
+<text x="392" y="126.6" font-size="16" font-weight="600" fill="#FBEAF0">4 Local approval</text>
+<text x="392" y="145.9" font-size="14" fill="#F4C0D1">An agent-written routine runs only after</text>
+<text x="392" y="165.9" font-size="14" fill="#F4C0D1">the owner approves its digest here; each</text>
+<text x="392" y="185.9" font-size="14" fill="#F4C0D1">pulse also needs a local button press.</text>
+<line x1="350" y1="128" x2="380" y2="128" stroke="#ED93B1" stroke-width="1.5"/>
+<rect x="24" y="254" width="100" height="56" rx="28" fill="#383180" stroke="#AFA9EC" stroke-width="1.25"/>
+<text x="74" y="277.6" font-size="16" font-weight="600" text-anchor="middle" fill="#EEEDFE">Agent</text>
+<text x="74" y="296.9" font-size="14" text-anchor="middle" fill="#CECBF6">no key</text>
+<path d="M124 282 L154 282" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-line)"/>
+<text x="140" y="248.9" font-size="14" text-anchor="middle" fill="#C2C0B6">asks</text>
+<rect x="156" y="254" width="120" height="56" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="216" y="277.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Gateway</text>
+<text x="216" y="296.9" font-size="14" text-anchor="middle" fill="#D3D1C7">checks</text>
+<path d="M216 158 L216 252" fill="none" stroke="#ED93B1" stroke-width="1.5" marker-end="url(#ah-pk-l)"/>
+<text x="208" y="218.9" font-size="14" text-anchor="end" fill="#C2C0B6">signed admission</text>
+<path d="M276 282 L314 282" fill="none" stroke="#F0997B" stroke-width="3.5" marker-end="url(#ahh-co-l)"/>
+<text x="295" y="272.9" font-size="14" font-weight="600" text-anchor="middle" fill="#FAECE7">write</text>
+<path d="M316 254 L462 254 L476 268 L476 310 L316 310 Z" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="396" y="277.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Pico firmware</text>
+<text x="396" y="296.9" font-size="14" text-anchor="middle" fill="#D3D1C7">its own clock</text>
+<path d="M476 282 L522 282" fill="none" stroke="#F0997B" stroke-width="3.5" stroke-linejoin="round"/>
+<text x="499" y="246.9" font-size="14" font-weight="600" text-anchor="middle" fill="#FAECE7">current</text>
+<rect x="524" y="254" width="172" height="56" rx="8" fill="#64280F" stroke="#F0997B" stroke-width="1.25"/>
+<text x="610" y="277.6" font-size="16" font-weight="600" text-anchor="middle" fill="#FAECE7">LED circuit</text>
+<text x="610" y="296.9" font-size="14" text-anchor="middle" fill="#F5C4B3">on the bench</text>
+<rect x="300" y="350" width="200" height="222" rx="8" fill="#64280F" stroke="#F0997B" stroke-width="1.25"/>
+<text x="312" y="386.6" font-size="16" font-weight="600" fill="#FAECE7">2 Safe state</text>
+<text x="312" y="405.9" font-size="14" fill="#F5C4B3">Each pulse ends at its</text>
+<text x="312" y="425.9" font-size="14" fill="#F5C4B3">deadline on the Pico's</text>
+<text x="312" y="445.9" font-size="14" fill="#F5C4B3">clock; a lost agent</text>
+<text x="312" y="465.9" font-size="14" fill="#F5C4B3">cannot extend it.</text>
+<text x="312" y="486.6" font-size="16" font-weight="600" fill="#FAECE7">3 Device limit</text>
+<text x="312" y="505.9" font-size="14" fill="#F5C4B3">Owner-set caps on each</text>
+<text x="312" y="525.9" font-size="14" fill="#F5C4B3">pulse and on-time; no</text>
+<text x="312" y="545.9" font-size="14" fill="#F5C4B3">message raises them.</text>
+<line x1="396" y1="310" x2="396" y2="350" stroke="#F0997B" stroke-width="1.5"/>
+<rect x="516" y="350" width="180" height="222" rx="8" fill="#64280F" stroke="#F0997B" stroke-width="2.5"/>
+<text x="528" y="386.6" font-size="16" font-weight="600" fill="#FAECE7">1 Local stop</text>
+<text x="528" y="405.9" font-size="14" fill="#F5C4B3">Contact A in the LED</text>
+<text x="528" y="425.9" font-size="14" fill="#F5C4B3">current path opens it</text>
+<text x="528" y="445.9" font-size="14" fill="#F5C4B3">with no network:</text>
+<text x="528" y="465.9" font-size="14" fill="#F5C4B3">the only part that</text>
+<text x="528" y="485.9" font-size="14" fill="#F5C4B3">does not depend</text>
+<text x="528" y="505.9" font-size="14" fill="#F5C4B3">on firmware.</text>
+<text x="528" y="525.9" font-size="14" fill="#F5C4B3">Contact B tells the</text>
+<text x="528" y="545.9" font-size="14" fill="#F5C4B3">firmware to latch.</text>
+<line x1="606" y1="310" x2="606" y2="350" stroke="#F0997B" stroke-width="1.5"/>
+<text x="24" y="370.9" font-size="14" fill="#C2C0B6">The agent holds no key:</text>
+<text x="24" y="390.9" font-size="14" fill="#C2C0B6">it cannot approve, raise</text>
+<text x="24" y="410.9" font-size="14" fill="#C2C0B6">a limit or reset the stop.</text>
+<text x="24" y="614.9" font-size="14" fill="#C2C0B6">Each card sits under the part that enforces it.</text>
+<text x="24" y="634.9" font-size="14" fill="#C2C0B6">Simulated only: no board has run it.</text>
+</svg>

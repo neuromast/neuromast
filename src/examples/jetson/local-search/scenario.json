@@ -1,0 +1,5 @@
+{
+  "task": "search",
+  "title": "Local search",
+  "max_age_ms": 8000
+}

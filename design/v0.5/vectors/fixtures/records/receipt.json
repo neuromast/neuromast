@@ -1,0 +1,86 @@
+{
+ "id": "rcpt:0218",
+ "journal_rev": 218,
+ "prev": "sha256:a52e1b140dbfd28e8b54cb851fdf8cc89f64d61c290b562e6ed277a2b2971992",
+ "at": "2026-11-22T19:04:10Z",
+ "principal": "agent:claude-code-1",
+ "grant": "grant:claude-code-1",
+ "grant_digest": "sha256:b375b459bb92883e4e307be65c2ccd36eaf94178ac3c62a8312fc2fe0a77ea77",
+ "route": "route:claude-code",
+ "liveness": "host_asserted",
+ "origin": "direct",
+ "authority": "own_account",
+ "objective": "obj:basil",
+ "cmd": "c8",
+ "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+ "args": {
+  "for_ms": 400
+ },
+ "device": {
+  "thing": "urn:nm:thing:31b611ee33e02a2d",
+  "boot": "b7",
+  "rev": 2
+ },
+ "reservation": {
+  "budget_key": "31b611ee33e02a2d/lamp",
+  "amount": {
+   "on_ms": 400
+  },
+  "state": "spent"
+ },
+ "checks": [
+  {
+   "check": "stop_latch",
+   "result": "pass"
+  },
+  {
+   "check": "principal",
+   "result": "pass"
+  },
+  {
+   "check": "grant",
+   "result": "pass"
+  },
+  {
+   "check": "command_identity",
+   "result": "pass"
+  },
+  {
+   "check": "liveness",
+   "result": "pass"
+  },
+  {
+   "check": "limits",
+   "result": "pass"
+  },
+  {
+   "check": "approval",
+   "result": "skipped"
+  },
+  {
+   "check": "preconditions",
+   "result": "skipped"
+  },
+  {
+   "check": "reservation",
+   "result": "pass"
+  },
+  {
+   "check": "authority",
+   "result": "pass"
+  },
+  {
+   "check": "device",
+   "result": "pass"
+  }
+ ],
+ "outcome": {
+  "state": "completed",
+  "basis": "reported"
+ },
+ "spent": {
+  "on_ms": 400
+ },
+ "simulated": true,
+ "sig": "fixture-not-a-signature"
+}

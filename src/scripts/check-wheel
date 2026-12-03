@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Build, install and exercise the wheel without the source tree on the import path.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+# The sdist holds only what a source build needs, and both archives carry the licence.
+contents() {
+    local sdist wheel
+    sdist=$(tar -tzf "$scratch"/dist/*.tar.gz | cut -d/ -f2- | sort) &&
+        wheel=$(python3 -I -c 'import sys, zipfile; print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' \
+            "$scratch"/dist/*.whl) &&
+        grep -qx 'LICENSE' <<<"$sdist" &&
+        grep -Eqx 'neuromast-[^/]*\.dist-info/licenses/LICENSE' <<<"$wheel" &&
+        ! grep -E '^(notes|tests|e2e|site|scripts|evals|docs|examples|firmware|skills)(/|$)' <<<"$sdist" &&
+        ! grep -E '(^|/)(\.hypothesis|__pycache__|\.pytest_cache|\.ruff_cache)(/|$)' <<<"$sdist" &&
+        ! grep -Ev '^(neuromast/.*|README\.md|LICENSE|pyproject\.toml|PKG-INFO|\.gitignore|)$' <<<"$sdist"
+}
+
+check() {
+    # The wheel is built from the sdist, which proves the sdist is enough for a source build.
+    uv build --out-dir "$scratch/dist" &&
+        contents &&
+        uv export --locked --no-dev --no-emit-project --output-file "$scratch/requirements.txt" &&
+        uv venv "$scratch/venv" &&
+        uv pip install --python "$scratch/venv/bin/python" \
+            -r "$scratch/requirements.txt" "$scratch"/dist/*.whl &&
+        cp examples/stories/first-reading/client.py "$scratch/first-reading.py" &&
+        cd "$scratch" &&
+        venv/bin/neuromast doctor &&
+        venv/bin/neuromast conformance run &&
+        venv/bin/python -I - first-reading.py >first-reading.log <<'PY'
+from pathlib import Path
+from runpy import run_path
+from sys import argv
+from unittest.mock import patch
+
+import neuromast
+
+observe = neuromast.observe
+with patch.object(neuromast, "observe", lambda: observe(neuromast.Options(home=Path.cwd() / "sim"))):
+    run_path(argv[1], run_name="__main__")
+PY
+}
+
+if check >"$scratch/wheel.log" 2>&1 &&
+    grep -Eq '^soil_raw .* measured simulated$' "$scratch/first-reading.log" &&
+    grep -Eq '^button .* measured simulated$' "$scratch/first-reading.log"; then
+    printf 'check-wheel PASS (simulated) doctor, vector replay and first reading\n'
+else
+    cat "$scratch/wheel.log" >&2
+    if [[ -f "$scratch/first-reading.log" ]]; then
+        cat "$scratch/first-reading.log" >&2
+    fi
+    printf 'check-wheel FAIL (simulated)\n'
+    exit 1
+fi

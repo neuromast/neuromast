@@ -1,0 +1,32 @@
+{
+  "task": "camera",
+  "title": "Camera timing check",
+  "max_age_ms": 8000,
+  "device": "/dev/video0",
+  "frames": 50,
+  "width": 640,
+  "height": 480,
+  "fourcc": "MJPG",
+  "requested_fps": 30,
+  "crop": [
+    160,
+    120,
+    320,
+    240
+  ],
+  "mask": [
+    [
+      0,
+      0,
+      320,
+      240
+    ]
+  ],
+  "purpose": "Time centre crop capture and detection",
+  "retention_s": 0,
+  "labels": [
+    "bottle",
+    "cup",
+    "book"
+  ]
+}

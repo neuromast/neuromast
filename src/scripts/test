@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run the tests, examples and docs tests; extra arguments go to pytest.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+uv run pytest "$@"

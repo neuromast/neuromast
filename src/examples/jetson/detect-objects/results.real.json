@@ -1,0 +1,76 @@
+{
+  "label": "real-run",
+  "board": "NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super",
+  "board_profile": "Jetson Orin Nano Super 8 GB",
+  "jetpack": "7.2.2-b56",
+  "date": "2026-11-27",
+  "command": "bash examples/jetson/detect-objects/run-on-jetson.sh",
+  "working_directory": "src",
+  "model": {
+    "id": "Roboflow/rf-detr-nano",
+    "digest": "sha256:497b1dbcc8f9d115b806fb82d140d7e22e5b5c3fba45abefef39dd4f99c1f737",
+    "licence": "Apache-2.0",
+    "runtime": {
+      "name": "Transformers / PyTorch",
+      "version": "5.14.0 / 2.13.0+cu130",
+      "device": "cuda:0",
+      "precision": "fp16"
+    },
+    "provenance": "provenanced",
+    "source": "https://huggingface.co/Roboflow/rf-detr-nano/tree/9f201577d9415f0378084748d27e68586e6b3600"
+  },
+  "pipeline_digest": "sha256:376976aafc7bbe756d821bb40a2584c907d88c236fabd75f273fd5c88f049452",
+  "input_label": "scripted",
+  "inputs": {
+    "scenario": "sha256:72497bc47e40bae96e18c58e11a93f7c24cc0f46b09bbaefcd8224ade9a01a71"
+  },
+  "public_input": {
+    "url": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.26.0/src/skimage/data/chelsea.png",
+    "sha256": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+    "licence": "CC0-1.0"
+  },
+  "power_mode": "NV Power Mode: 25W",
+  "cold_load_ms": 26280.681268,
+  "first_read_ms": 1250.636612,
+  "warmup_reads": 4,
+  "warm_latency": {
+    "n": 30,
+    "median_ms": 94.284244,
+    "p90_ms": 97.000377,
+    "samples_ms": [
+      96.006459,
+      91.39412,
+      97.83394,
+      90.612271,
+      93.839382,
+      90.842199,
+      95.723538,
+      90.929241,
+      97.116957,
+      90.403561,
+      94.422472,
+      90.454986,
+      95.594541,
+      90.372392,
+      95.604461,
+      94.146016,
+      95.591821,
+      90.833783,
+      96.940567,
+      90.330598,
+      94.550092,
+      91.184194,
+      100.300066,
+      97.000377,
+      90.847606,
+      95.31066,
+      90.535565,
+      96.973848,
+      90.221828,
+      96.78373
+    ]
+  },
+  "process_peak_rss_mib": 1712.13671875,
+  "gpu": true,
+  "output_digest": "sha256:3a42df4ffaf7686a554077c0640c0d45e7e9f4a462f7eca75dad62b66e83b4dc"
+}

@@ -1,0 +1,29 @@
+{
+ "id": "qual:73d5533d5dad4f96",
+ "model": "nm-sim-spectro@0.1.0",
+ "fw": "sha256:7bc5a9d78f4a1d960c9e06e734a6318b2d17b8e7d2eb896f715ed466ce209fcc",
+ "interface": "nm-sim-spectro simulated interface 0.1",
+ "ref": "acquire",
+ "op": "start",
+ "does": "Runs one stored program on the sample in place.",
+ "leaves": "Lamp on for the run, then off; the shutter closes.",
+ "intervene": "Stop key; lid interlock.",
+ "admit": "native",
+ "apply_ms": 0,
+ "late_apply": {
+  "enforced_by": "controller",
+  "trials": 30,
+  "late_applies": 0
+ },
+ "loss": {
+  "gateway_cut": "continues",
+  "vendor_link_cut": "continues",
+  "supervisor_cut": "continues"
+ },
+ "class": "damaging",
+ "direction": "away",
+ "trials": 30,
+ "mode": "simulated",
+ "owner_present": false,
+ "at": "2026-11-22T18:00:00Z"
+}

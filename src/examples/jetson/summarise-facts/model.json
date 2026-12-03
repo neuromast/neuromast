@@ -1,0 +1,33 @@
+{
+  "label": "scripted",
+  "id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775",
+  "digest": "sha256:fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+  "licence": "Apache-2.0",
+  "provenance": "provenanced",
+  "input": {
+    "max_tokens": 384,
+    "max_new_tokens": 48
+  },
+  "runtime": {
+    "name": "Transformers / PyTorch",
+    "version": "4.57.6 / 2.13.0+cu130",
+    "device": "cuda:0",
+    "precision": "fp16"
+  },
+  "weights": "model.safetensors",
+  "files": [
+    "config.json",
+    "generation_config.json",
+    "merges.txt",
+    "model.safetensors",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "vocab.json"
+  ],
+  "packages": [
+    "torch==2.13.0",
+    "transformers==4.57.6",
+    "numpy==2.5.5"
+  ]
+}

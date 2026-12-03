@@ -1,0 +1,11 @@
+{
+ "mode": "command",
+ "journal_rev": 299,
+ "command": {
+  "cmd": "k2",
+  "state": "completed",
+  "basis": "native",
+  "receipt": "rcpt:0297",
+  "journal_rev": 299
+ }
+}

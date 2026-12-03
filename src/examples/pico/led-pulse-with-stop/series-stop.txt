@@ -1,0 +1,4 @@
+Scripted candidate circuit
+GP15 -> current-limit resistor -> LED anode/cathode -> stop contact A (NC) -> GND
+3V3  -> stop contact B (NC) -> GP16 (pull-down)
+3V3  -> momentary button (NO) -> GP10 (pull-down)

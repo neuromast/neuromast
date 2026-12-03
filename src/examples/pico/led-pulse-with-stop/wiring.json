@@ -1,0 +1,45 @@
+{
+  "label": "scripted",
+  "verified": false,
+  "pins": [
+    {
+      "pin": "GP15",
+      "connects_to": "Current-limit resistor, LED anode to cathode, NC stop contact A, GND in series",
+      "direction": "output",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP16",
+      "connects_to": "3V3 through NC stop contact B, with input pull-down",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP10",
+      "connects_to": "3V3 through normally open local button, with input pull-down",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "3V3 OUT",
+      "connects_to": "Stop sense and local button logic supply",
+      "direction": "power",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GND",
+      "connects_to": "LED return via stop contact A and common return",
+      "direction": "ground",
+      "voltage_v": 0,
+      "verified": false
+    }
+  ],
+  "stop_contacts": {
+    "load": "NC contact A in series with LED current",
+    "sense": "Separate NC contact B to GP16"
+  }
+}

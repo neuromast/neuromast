@@ -1,0 +1,40 @@
+{
+  "label": "scripted",
+  "note": "Recorded from the real sample run in results.real.json.",
+  "model": {
+    "id": "sentence-transformers/all-MiniLM-L6-v2",
+    "digest": "sha256:4278337fd0ff3c68bfb6291042cad8ab363e1d9fbc43dcb499fe91c871902474",
+    "licence": "Apache-2.0",
+    "runtime": {
+      "name": "ONNX Runtime / Tokenizers",
+      "version": "1.32.0 / 0.22.2",
+      "device": "cpu",
+      "precision": "dynamic int8"
+    },
+    "provenance": "provenanced",
+    "source": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  },
+  "inputs": {
+    "scenario": "sha256:8d4f12c6cee468b52116638c10cda9b4d7cf8f723cbb6b2598f4cc850fd31c16",
+    "query": "sha256:9a3b1683855f5a1f83068010c02af6a9135fe3dddf254f671aa701fa1faa5127",
+    "corpus": "sha256:b93d104b80033674f6d86ace58a14e6bf77f1376e8c69fe67f9d0c679a0a8ae0"
+  },
+  "outputs": {
+    "query": {
+      "scores": [
+        {
+          "id": "fact:basil/soil_state#1",
+          "score": 0.61247
+        },
+        {
+          "id": "fact:basil/lamp_state#2",
+          "score": 0.08722
+        },
+        {
+          "id": "occ:scripted-watering",
+          "score": 0.46047
+        }
+      ]
+    }
+  }
+}

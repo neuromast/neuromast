@@ -1,0 +1,5 @@
+Refused by gateway: a value is outside its limit. You sent for_ms = 900 ms. The bound is 500 ms. Next: never resend this value; send a new cmd within the bound.
+Refused by device: outputs are inhibited. The field is budget_lost. Next: retry after 5874 ms.
+dry run passed: rcpt:0024
+Refused by authority: it runs under the server's own account, so it refuses every agent pulse. Next: the owner runs the authority service under its own account, as neuromast/gateway/README.md shows, and serves with --gateway; dry runs and stops still reach the node.
+recorded: rcpt:0025 denied

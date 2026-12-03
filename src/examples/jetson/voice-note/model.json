@@ -1,0 +1,39 @@
+{
+  "label": "scripted",
+  "id": "openai/whisper-tiny.en",
+  "source": "https://huggingface.co/openai/whisper-tiny.en/tree/87c7102498dcde7456f24cfd30239ca606ed9063",
+  "digest": "sha256:db59695928ded6043adaef491a53ef4e12da9611184d77c53baa691a60b958ad",
+  "licence": "Apache-2.0",
+  "provenance": "provenanced",
+  "input": {
+    "sample_rate_hz": 16000,
+    "max_seconds": 15,
+    "channels": 1,
+    "language": "en"
+  },
+  "runtime": {
+    "name": "Transformers / PyTorch",
+    "version": "4.57.6 / 2.13.0+cu130",
+    "device": "cuda:0",
+    "precision": "fp16"
+  },
+  "weights": "model.safetensors",
+  "files": [
+    "added_tokens.json",
+    "config.json",
+    "generation_config.json",
+    "merges.txt",
+    "model.safetensors",
+    "normalizer.json",
+    "preprocessor_config.json",
+    "special_tokens_map.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "vocab.json"
+  ],
+  "packages": [
+    "torch==2.13.0",
+    "transformers==4.57.6",
+    "numpy==2.5.5"
+  ]
+}

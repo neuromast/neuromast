@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 658" width="720" height="658" role="img" aria-labelledby="loss-and-safe-state-title loss-and-safe-state-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="loss-and-safe-state-title">A powered GPIO node ends a pulse or hold on its own clock</title>
+<desc id="loss-and-safe-state-desc">Three small timelines on the device's own clock, positions qualitative. A: the agent goes silent on an owner-armed benign pulse route. After its last call nothing renews the pulse, the output turns off at the pulse deadline, and the owner's window shuts at the owner's idle limit. B: the USB data link is cut while the node stays powered. The hold is not renewed and the output turns off at lease_end. C: the gateway restarts. The output turns off at lease_end; when the gateway is back it looks the command up by cmd and cannot recreate the old hold. Spans are owner and device limits, not measurements. A provider-only loss behind a host that keeps calling is a separate case that route policy decides. A qualified instrument run follows its controller's approved outcome instead. Simulated only.</desc>
+<defs><marker id="ah-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7A7972"/></marker></defs>
+<rect width="720" height="658" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">A powered GPIO node ends a pulse or hold on its own clock</text>
+<text x="24" y="58.2" font-size="12" fill="#5F5E5A">Simulated · GPIO pulse or hold · positions show order, not measured time</text>
+<text x="24" y="112.9" font-size="14" font-weight="600" fill="#1F1E1D">A · Agent silent, on an owner-armed benign pulse route</text>
+<text x="24" y="146.9" font-size="14" fill="#5F5E5A">Device output</text>
+<rect x="190" y="128" width="280" height="28" rx="0" fill="#FAECE7" stroke="#993C1D" stroke-width="1.25"/>
+<text x="330" y="146.9" font-size="14" text-anchor="middle" fill="#993C1D">pulse on</text>
+<rect x="470" y="128" width="220" height="28" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="580" y="146.9" font-size="14" text-anchor="middle" fill="#5F5E5A">off: safe state</text>
+<text x="24" y="184.9" font-size="14" fill="#5F5E5A">Agent</text>
+<line x1="190" y1="180" x2="690" y2="180" stroke="#8F8D86" stroke-width="1.5"/>
+<line x1="470" y1="122" x2="470" y2="194" stroke="#C4501F" stroke-width="1.5"/>
+<text x="470" y="212.9" font-size="14" font-weight="600" text-anchor="middle" fill="#712B13">pulse deadline</text>
+<circle cx="236" cy="180" r="4.5" fill="#7A7972"/>
+<text x="248" y="170.9" font-size="14" fill="#5F5E5A">last call</text>
+<text x="482" y="172.9" font-size="14" fill="#5F5E5A">owner's idle window shuts later</text>
+<text x="24" y="252.9" font-size="14" font-weight="600" fill="#1F1E1D">B · USB data link cut, node still powered</text>
+<text x="24" y="286.9" font-size="14" fill="#5F5E5A">Device output</text>
+<rect x="190" y="268" width="280" height="28" rx="0" fill="#FAECE7" stroke="#993C1D" stroke-width="1.25"/>
+<text x="330" y="286.9" font-size="14" text-anchor="middle" fill="#993C1D">hold on, not renewed</text>
+<rect x="470" y="268" width="220" height="28" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="580" y="286.9" font-size="14" text-anchor="middle" fill="#5F5E5A">off: safe state</text>
+<text x="24" y="324.9" font-size="14" fill="#5F5E5A">Data link</text>
+<line x1="190" y1="320" x2="690" y2="320" stroke="#8F8D86" stroke-width="1.5"/>
+<line x1="470" y1="262" x2="470" y2="334" stroke="#C4501F" stroke-width="1.5"/>
+<text x="470" y="352.9" font-size="14" font-weight="600" text-anchor="middle" fill="#712B13">lease_end</text>
+<path d="M284 314 L296 326 M284 326 L296 314" stroke="#C4501F" stroke-width="2.5" fill="none"/>
+<text x="302" y="310.9" font-size="14" fill="#5F5E5A">cut</text>
+<text x="24" y="392.9" font-size="14" font-weight="600" fill="#1F1E1D">C · Gateway restarts</text>
+<text x="24" y="426.9" font-size="14" fill="#5F5E5A">Device output</text>
+<rect x="190" y="408" width="280" height="28" rx="0" fill="#FAECE7" stroke="#993C1D" stroke-width="1.25"/>
+<text x="330" y="426.9" font-size="14" text-anchor="middle" fill="#993C1D">hold on, not renewed</text>
+<rect x="470" y="408" width="220" height="28" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="580" y="426.9" font-size="14" text-anchor="middle" fill="#5F5E5A">off: safe state</text>
+<text x="24" y="464.9" font-size="14" fill="#5F5E5A">Gateway</text>
+<line x1="190" y1="460" x2="690" y2="460" stroke="#8F8D86" stroke-width="1.5"/>
+<line x1="470" y1="402" x2="470" y2="474" stroke="#C4501F" stroke-width="1.5"/>
+<text x="470" y="492.9" font-size="14" font-weight="600" text-anchor="middle" fill="#712B13">lease_end</text>
+<path d="M284 454 L296 466 M284 466 L296 454" stroke="#C4501F" stroke-width="2.5" fill="none"/>
+<text x="302" y="450.9" font-size="14" fill="#5F5E5A">restart</text>
+<circle cx="548" cy="460" r="4.5" fill="#7A7972"/>
+<text x="560" y="450.9" font-size="14" fill="#5F5E5A">back: looks up cmd</text>
+<path d="M190 516 L690 516" fill="none" stroke="#7A7972" stroke-width="1.5" marker-end="url(#ah-line)"/>
+<text x="190" y="538.9" font-size="14" font-weight="600" fill="#5F5E5A">device time</text>
+<text x="690" y="538.2" font-size="12" text-anchor="end" fill="#5F5E5A">order only, not to scale</text>
+<text x="24" y="572.9" font-size="14" fill="#5F5E5A">Spans are owner and device limits, not measurements.</text>
+<text x="24" y="592.9" font-size="14" fill="#5F5E5A">A provider-only loss behind a host that keeps calling is a separate case:</text>
+<text x="24" y="612.9" font-size="14" fill="#5F5E5A">route policy decides. A qualified instrument run follows its controller's</text>
+<text x="24" y="632.9" font-size="14" fill="#5F5E5A">approved outcome instead.</text>
+</svg>

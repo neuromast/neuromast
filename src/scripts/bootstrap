@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Install the locked dependencies and tools into src/.venv.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+uv sync --locked

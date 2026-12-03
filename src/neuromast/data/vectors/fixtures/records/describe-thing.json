@@ -1,0 +1,346 @@
+{
+ "site": "bench",
+ "journal_rev": 262,
+ "thing": {
+  "@context": [
+   "https://www.w3.org/2022/wot/td/v1.1",
+   "https://neuromast.example/ns/v0.5/context.jsonld"
+  ],
+  "id": "urn:nm:thing:31b611ee33e02a2d",
+  "title": "Basil probe and attention lamp",
+  "version": {
+   "model": "nm-sim-plant@1.0.0",
+   "instance": "1"
+  },
+  "base": "nm+serial://basil-1/",
+  "securityDefinitions": {
+   "paired": {
+    "scheme": "psk"
+   }
+  },
+  "security": [
+   "paired"
+  ],
+  "nm:site": {
+   "installation": "basil-1",
+   "binding": "serial/nm05",
+   "sec": "wired",
+   "attest": "vouched",
+   "signer": "gateway:bench-mac",
+   "manifest": "sha256:dd89022e516378c61a936f856915010dbf0d821f12769f35d9f394587cd5b3cc",
+   "fw": "sha256:7398de3cdeef9b66c21260389a74ea3f78f0329e42d84d57b95078cad6846f0d"
+  },
+  "properties": {
+   "soil_raw": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 65535,
+    "readOnly": true,
+    "observable": true,
+    "nm:type": "measure",
+    "nm:kind": "measured",
+    "nm:fresh": {
+     "period_s": 60,
+     "max_age_s": 180
+    },
+    "forms": [
+     {
+      "href": "soil_raw",
+      "op": [
+       "readproperty",
+       "observeproperty"
+      ]
+     }
+    ],
+    "nm:site": {
+     "subject": "basil",
+     "cal": "none"
+    }
+   },
+   "button": {
+    "type": "boolean",
+    "readOnly": true,
+    "observable": true,
+    "nm:type": "state",
+    "nm:kind": "measured",
+    "nm:fresh": {
+     "period_s": 1,
+     "max_age_s": 2
+    },
+    "forms": [
+     {
+      "href": "button",
+      "op": [
+       "readproperty",
+       "observeproperty"
+      ]
+     }
+    ],
+    "nm:site": {
+     "subject": "basil"
+    }
+   },
+   "cover": {
+    "type": "string",
+    "enum": [
+     "closed",
+     "open"
+    ],
+    "readOnly": true,
+    "observable": true,
+    "nm:type": "state",
+    "nm:kind": "measured",
+    "nm:fresh": {
+     "period_s": 1,
+     "max_age_s": 2
+    },
+    "forms": [
+     {
+      "href": "cover",
+      "op": [
+       "readproperty",
+       "observeproperty"
+      ]
+     }
+    ],
+    "nm:site": {
+     "subject": "bench"
+    }
+   }
+  },
+  "actions": {
+   "lamp": {
+    "input": {
+     "type": "object",
+     "required": [
+      "for_ms"
+     ],
+     "properties": {
+      "for_ms": {
+       "type": "integer",
+       "unit": "ms",
+       "minimum": 1,
+       "maximum": 500
+      }
+     }
+    },
+    "nm:type": "pulse",
+    "nm:safe": "off",
+    "nm:done": "self_ending",
+    "nm:stop": "lamp",
+    "nm:limits": {
+     "max_on_ms": 500,
+     "on_ms_per_min": 1000,
+     "max_window_ms": 600,
+     "settle_ms": 0
+    },
+    "forms": [
+     {
+      "href": "lamp",
+      "op": "invokeaction"
+     }
+    ],
+    "nm:site": {
+     "class": "benign",
+     "direction": {
+      "pulse": "away"
+     },
+     "enforcer": "device",
+     "budget_key": "31b611ee33e02a2d/lamp",
+     "on_loss": {
+      "to": "off",
+      "within_ms": 600
+     },
+     "stop": {
+      "local": "series latching switch",
+      "domain": "lamp",
+      "tested": "2026-11-22"
+     },
+     "prereq": [
+      "stop_tested"
+     ]
+    }
+   },
+   "glow": {
+    "input": {
+     "type": "object",
+     "required": [
+      "on"
+     ],
+     "properties": {
+      "on": {
+       "type": "boolean"
+      }
+     }
+    },
+    "nm:type": "switch",
+    "nm:safe": "off",
+    "nm:done": "none",
+    "nm:stop": "glow",
+    "nm:limits": {
+     "max_hold_ms": 3000,
+     "on_ms_per_min": 2600,
+     "max_window_ms": 2000,
+     "settle_ms": 0
+    },
+    "forms": [
+     {
+      "href": "glow",
+      "op": "invokeaction"
+     }
+    ],
+    "nm:site": {
+     "class": "benign",
+     "direction": {
+      "on": "away",
+      "off": "towards"
+     },
+     "enforcer": "device",
+     "budget_key": "31b611ee33e02a2d/glow",
+     "on_loss": {
+      "to": "off",
+      "within_ms": 5000
+     },
+     "stop": {
+      "local": "series latching switch",
+      "domain": "glow",
+      "tested": "2026-11-22"
+     },
+     "prereq": [
+      "stop_tested"
+     ]
+    }
+   },
+   "oled": {
+    "input": {
+     "type": "object",
+     "required": [
+      "msg",
+      "for_ms"
+     ],
+     "properties": {
+      "msg": {
+       "enum": [
+        "ok",
+        "water_me",
+        "probe_out"
+       ]
+      },
+      "for_ms": {
+       "type": "integer",
+       "unit": "ms",
+       "minimum": 1,
+       "maximum": 10000
+      }
+     }
+    },
+    "nm:type": "show",
+    "nm:safe": "blank",
+    "nm:done": "self_ending",
+    "nm:stop": "oled",
+    "nm:show": {
+     "messages": [
+      "ok",
+      "water_me",
+      "probe_out"
+     ]
+    },
+    "nm:limits": {
+     "max_on_ms": 10000,
+     "max_window_ms": 11000,
+     "settle_ms": 0
+    },
+    "forms": [
+     {
+      "href": "oled",
+      "op": "invokeaction"
+     }
+    ],
+    "nm:site": {
+     "class": "benign",
+     "direction": {
+      "show": "away"
+     },
+     "enforcer": "device",
+     "budget_key": "31b611ee33e02a2d/oled",
+     "on_loss": {
+      "to": "blank",
+      "within_ms": 11000
+     },
+     "stop": {
+      "local": "display power switch",
+      "domain": "oled",
+      "tested": "2026-11-22"
+     }
+    }
+   },
+   "dimmer": {
+    "input": {
+     "type": "object",
+     "required": [
+      "level_pct"
+     ],
+     "properties": {
+      "level_pct": {
+       "type": "integer",
+       "unit": "%",
+       "minimum": 0,
+       "maximum": 80
+      }
+     }
+    },
+    "nm:type": "level",
+    "nm:safe": {
+     "level_pct": 0
+    },
+    "nm:done": "none",
+    "nm:stop": "dimmer",
+    "nm:interlocks": [
+     "cover"
+    ],
+    "nm:limits": {
+     "max_hold_ms": 3000,
+     "on_ms_per_min": 4000,
+     "max_window_ms": 2000,
+     "settle_ms": 0
+    },
+    "forms": [
+     {
+      "href": "dimmer",
+      "op": "invokeaction"
+     }
+    ],
+    "nm:site": {
+     "class": "benign",
+     "direction": {
+      "up": "away",
+      "down": "towards"
+     },
+     "enforcer": "device",
+     "budget_key": "31b611ee33e02a2d/dimmer",
+     "on_loss": {
+      "to": {
+       "level_pct": 0
+      },
+      "within_ms": 2000
+     },
+     "stop": {
+      "local": "series latching switch",
+      "domain": "dimmer",
+      "tested": "2026-11-22"
+     },
+     "prereq": [
+      "stop_tested"
+     ]
+    }
+   }
+  }
+ },
+ "thing_state": {
+  "health": "ok",
+  "boot": "b7",
+  "rev": 1,
+  "latched": [],
+  "inhibited": []
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "id": "qual:d3473ad34dac2368",
+ "model": "nm-sim-spectro@0.1.0",
+ "fw": "sha256:7bc5a9d78f4a1d960c9e06e734a6318b2d17b8e7d2eb896f715ed466ce209fcc",
+ "interface": "nm-sim-spectro simulated interface 0.1",
+ "ref": "acquire",
+ "op": "cancel",
+ "does": "Ends the run; lamp off, shutter closed.",
+ "leaves": "Idle. A partial spectrum is kept and marked.",
+ "intervene": "Stop key.",
+ "admit": "native",
+ "apply_ms": 0,
+ "late_apply": {
+  "enforced_by": "controller",
+  "trials": 30,
+  "late_applies": 0
+ },
+ "loss": {
+  "gateway_cut": "not_applicable",
+  "vendor_link_cut": "not_applicable",
+  "supervisor_cut": "not_applicable"
+ },
+ "class": "damaging",
+ "direction": "towards",
+ "trials": 30,
+ "mode": "simulated",
+ "owner_present": false,
+ "at": "2026-11-22T18:00:00Z"
+}

@@ -1,0 +1,4 @@
+simulated onboard button changed from released to pressed
+simulated onboard light at scripted green code 12/255
+simulated onboard light black at the pulse deadline
+simulated onboard stop blacked the pixel and latched

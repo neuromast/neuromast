@@ -1,0 +1,53 @@
+{
+  "label": "scripted",
+  "verified": false,
+  "pins": [
+    {
+      "pin": "GP15",
+      "connects_to": "Current-limit resistor, LED anode to cathode, NC stop contact A, GND in series",
+      "direction": "output",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP16",
+      "connects_to": "3V3 through NC stop contact B, with input pull-down",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP10",
+      "connects_to": "3V3 through normally open local button, with input pull-down",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP26",
+      "connects_to": "Light sensor output facing the LED, inside the same enclosure",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "3V3 OUT",
+      "connects_to": "Stop sense, local button and light sensor supply",
+      "direction": "power",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GND",
+      "connects_to": "LED return via stop contact A, sensor return and common return",
+      "direction": "ground",
+      "voltage_v": 0,
+      "verified": false
+    }
+  ],
+  "stop_contacts": {
+    "load": "NC contact A in series with LED current",
+    "sense": "Separate NC contact B to GP16"
+  },
+  "witness": "A second light sensor on its own independently powered board, facing the same LED. It has no wire to this Pico and no route to the agent"
+}

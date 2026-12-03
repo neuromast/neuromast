@@ -1,0 +1,225 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/objective.schema.json",
+ "title": "Objective",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "type": "object",
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^obj:"
+  },
+  "revision": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "author": {
+   "type": "string"
+  },
+  "words": {
+   "type": "string",
+   "description": "The owner's words. Shown, never executed."
+  },
+  "subjects": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "maintain": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "fact": {
+      "type": "string"
+     },
+     "builder": {
+      "type": "string",
+      "pattern": "^(last|calibrate|window|debounce|duration_in_state|count_table)@[0-9]+$"
+     },
+     "params": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "fact",
+     "builder"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "rules": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^rule:"
+   }
+  },
+  "tell": {
+   "type": "object",
+   "properties": {
+    "default": {
+     "enum": [
+      "read",
+      "summary",
+      "wake"
+     ]
+    },
+    "route": {
+     "type": "string",
+     "pattern": "^route:"
+    }
+   },
+   "required": [
+    "default"
+   ],
+   "additionalProperties": false
+  },
+  "review": {
+   "type": "string",
+   "format": "date"
+  },
+  "expires": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "state": {
+   "enum": [
+    "proposed",
+    "active",
+    "paused",
+    "expired",
+    "retired"
+   ]
+  }
+ },
+ "required": [
+  "id",
+  "revision",
+  "digest",
+  "author",
+  "words",
+  "subjects",
+  "sources",
+  "maintain",
+  "rules",
+  "tell",
+  "expires",
+  "state"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "proposal": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^obj:"
+    },
+    "author": {
+     "type": "string"
+    },
+    "words": {
+     "type": "string",
+     "description": "The owner's words. Shown, never executed."
+    },
+    "subjects": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "maintain": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "fact": {
+        "type": "string"
+       },
+       "builder": {
+        "type": "string",
+        "pattern": "^(last|calibrate|window|debounce|duration_in_state|count_table)@[0-9]+$"
+       },
+       "params": {
+        "type": "object"
+       }
+      },
+      "required": [
+       "fact",
+       "builder"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^rule:"
+     }
+    },
+    "tell": {
+     "type": "object",
+     "properties": {
+      "default": {
+       "enum": [
+        "read",
+        "summary",
+        "wake"
+       ]
+      },
+      "route": {
+       "type": "string",
+       "pattern": "^route:"
+      }
+     },
+     "required": [
+      "default"
+     ],
+     "additionalProperties": false
+    },
+    "review": {
+     "type": "string",
+     "format": "date"
+    },
+    "expires": {
+     "type": "string",
+     "format": "date-time"
+    }
+   },
+   "required": [
+    "id",
+    "author",
+    "words",
+    "subjects",
+    "sources",
+    "maintain",
+    "rules",
+    "tell",
+    "expires"
+   ],
+   "additionalProperties": false,
+   "description": "What an agent proposes. The gateway adds revision, digest and state."
+  }
+ }
+}

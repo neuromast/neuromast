@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Format every Python file in place and sort imports.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+uv run ruff check --select I --fix .
+uv run ruff format .

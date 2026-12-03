@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Use independent, locked environments so the matrix leaves the gate environment alone.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+results=()
+failed=0
+
+for version in 3.11 3.12 3.13; do
+    log="$scratch/$version.log"
+    if COVERAGE_FILE="$scratch/coverage-$version" \
+        UV_PROJECT_ENVIRONMENT="$scratch/venv-$version" uv run --locked --python "$version" \
+        pytest --cov >"$log" 2>&1; then
+        summary=$(sed -nE 's/^=+ ([[:digit:]].*passed.* in [^=]*) =+$/\1/p' "$log")
+        results+=("$version PASS ($summary)")
+    else
+        cat "$log" >&2
+        results+=("$version FAIL")
+        failed=1
+    fi
+done
+
+printf 'check-matrix (simulated) %s\n' "$(IFS=';'; printf '%s' "${results[*]}")"
+exit "$failed"

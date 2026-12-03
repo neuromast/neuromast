@@ -1,0 +1,390 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/message-stdio.schema.json",
+ "title": "Message on the stdio binding (JSON-RPC 2.0, no batches)",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "No nonces in hello, no pair, no auth and no challenge proof: the operating-system account and peer check stand in.",
+ "oneOf": [
+  {
+   "$ref": "#/$defs/request"
+  },
+  {
+   "$ref": "#/$defs/notification"
+  },
+  {
+   "$ref": "#/$defs/result"
+  },
+  {
+   "$ref": "#/$defs/error"
+  }
+ ],
+ "$defs": {
+  "request": {
+   "type": "object",
+   "properties": {
+    "jsonrpc": {
+     "const": "2.0"
+    },
+    "id": {
+     "type": [
+      "integer",
+      "string"
+     ]
+    },
+    "method": {
+     "enum": [
+      "describe",
+      "read",
+      "write",
+      "stop",
+      "health",
+      "hello",
+      "challenge",
+      "renew"
+     ]
+    },
+    "params": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "jsonrpc",
+    "id",
+    "method",
+    "params"
+   ],
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "describe"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/describe.params"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "read"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/read.params"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "write"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/write.params_stdio"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "stop"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/stop.params"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "health"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/health.params"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "hello"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/hello.params_stdio"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "challenge"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/challenge.params_stdio"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "renew"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/renew.params_stdio"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "notification": {
+   "type": "object",
+   "properties": {
+    "jsonrpc": {
+     "const": "2.0"
+    },
+    "method": {
+     "enum": [
+      "report",
+      "event"
+     ]
+    },
+    "params": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "jsonrpc",
+    "method",
+    "params"
+   ],
+   "additionalProperties": false,
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "report"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/report.params"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "method": {
+        "const": "event"
+       }
+      },
+      "required": [
+       "method"
+      ]
+     },
+     "then": {
+      "properties": {
+       "params": {
+        "$ref": "methods.schema.json#/$defs/event.params"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "result": {
+   "type": "object",
+   "properties": {
+    "jsonrpc": {
+     "const": "2.0"
+    },
+    "id": {
+     "type": [
+      "integer",
+      "string"
+     ]
+    },
+    "result": {
+     "type": "object",
+     "anyOf": [
+      {
+       "$ref": "methods.schema.json#/$defs/describe.result"
+      },
+      {
+       "$ref": "methods.schema.json#/$defs/describe.part_result"
+      },
+      {
+       "$ref": "methods.schema.json#/$defs/read.result"
+      },
+      {
+       "$ref": "methods.schema.json#/$defs/write.result"
+      },
+      {
+       "$ref": "methods.schema.json#/$defs/stop.result"
+      },
+      {
+       "$ref": "methods.schema.json#/$defs/health.result"
+      },
+      {
+       "$ref": "methods.schema.json#/$defs/hello.result_stdio"
+      },
+      {
+       "$ref": "methods.schema.json#/$defs/challenge.result_stdio"
+      },
+      {
+       "$ref": "methods.schema.json#/$defs/renew.result"
+      }
+     ],
+     "description": "One of this binding's result shapes. Which one is fixed by the request with the same id; the vectors name it in their schema field."
+    }
+   },
+   "required": [
+    "jsonrpc",
+    "id",
+    "result"
+   ],
+   "additionalProperties": false
+  },
+  "error": {
+   "type": "object",
+   "properties": {
+    "jsonrpc": {
+     "const": "2.0"
+    },
+    "id": {
+     "type": [
+      "integer",
+      "string",
+      "null"
+     ]
+    },
+    "error": {
+     "type": "object",
+     "properties": {
+      "code": {
+       "type": "integer"
+      },
+      "message": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     },
+     "required": [
+      "code",
+      "message"
+     ],
+     "additionalProperties": false,
+     "if": {
+      "properties": {
+       "code": {
+        "const": -32000
+       }
+      },
+      "required": [
+       "code"
+      ]
+     },
+     "then": {
+      "required": [
+       "data"
+      ],
+      "properties": {
+       "data": {
+        "$ref": "refusal.schema.json"
+       }
+      }
+     }
+    }
+   },
+   "required": [
+    "jsonrpc",
+    "id",
+    "error"
+   ],
+   "additionalProperties": false,
+   "description": "id is null only when a parse error hid the request id (JSON-RPC 2.0 section 5)."
+  }
+ }
+}

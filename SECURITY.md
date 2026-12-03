@@ -1,0 +1,44 @@
+# Security policy
+
+Report a vulnerability in Neuromast privately, and tell us what a model, agent or network peer could do with it.
+
+The default simulator runs locally with read-only access. Device pairing, writes and stops have been tested in simulation. See the [hardware status](src/docs/status.md).
+
+## Report privately
+
+Use GitHub's private vulnerability reporting. Open the repository's **Security** tab, choose **Report a vulnerability**, and fill in the form. Only the maintainers see the report.
+
+Do not open a public issue, pull request or discussion for a vulnerability. There is no security email address.
+
+Include what you can:
+
+- the version or commit you tested;
+- the route and mode, such as `serve --sim` over stdio, loopback HTTP or a serial link;
+- the steps or a script that shows the problem, ideally against the simulator;
+- what the attacker controls (tool arguments, a reading, a frame on the wire, a file) and what they gain.
+
+We aim to acknowledge a report within seven days and to agree a disclosure date with you. These are targets, not commitments.
+
+## What counts
+
+Anything that lets a model, an agent or a network peer get past a boundary the owner holds. For example:
+
+- exceed a device limit, budget or interlock, or raise a limit by any message;
+- defeat, delay or clear a local stop, or keep an output on after its lease ends or its agent is lost;
+- forge, replay or alter a device-contract frame, or get a frame accepted without a valid HMAC;
+- obtain an approval, a grant or a wider scope without the owner's action at the local console;
+- read a device key from the MCP server's process or from an adapter's account;
+- read a camera frame, crop or other evidence outside what the grant and the camera's registered purpose allow;
+- make text in a reading or a picture change what an agent may do;
+- make a lost or unknown outcome read as a success, or get a command sent twice.
+
+## Out of scope
+
+- Attacks that need the owner's own account, console certificate or security key.
+- Physical attacks on a board, beyond the stop and limits the design claims.
+- Bugs in third-party dependencies with no Neuromast-specific impact. Report those upstream.
+- Missing hardening that the docs already list as not built, such as OAuth or a hosted agent route.
+
+## Supported versions
+
+Only the latest commit on the main branch. There are no releases yet.

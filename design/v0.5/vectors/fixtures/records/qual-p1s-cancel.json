@@ -1,0 +1,29 @@
+{
+ "id": "qual:8ef73ab858ef3bc5",
+ "model": "nm-sim-p1s@0.1.0",
+ "fw": "sha256:4fbe8dab7c66d5ac2b3e5140ee2f2400db53d176a745af812051a627056185dd",
+ "interface": "nm-sim-p1s simulated interface 0.1",
+ "ref": "print",
+ "op": "cancel",
+ "does": "Ends the job; heaters off.",
+ "leaves": "The part is left on the bed, the hot end cooling.",
+ "intervene": "Panel stop.",
+ "admit": "native",
+ "apply_ms": 800,
+ "late_apply": {
+  "enforced_by": "controller",
+  "trials": 30,
+  "late_applies": 0
+ },
+ "loss": {
+  "gateway_cut": "not_applicable",
+  "vendor_link_cut": "not_applicable",
+  "supervisor_cut": "not_applicable"
+ },
+ "class": "damaging",
+ "direction": "unknown",
+ "trials": 30,
+ "mode": "simulated",
+ "owner_present": false,
+ "at": "2026-11-22T18:00:00Z"
+}

@@ -1,0 +1,234 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/driver.schema.json",
+ "title": "driver.json: a driver package and catalogue entry",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "type": "object",
+ "properties": {
+  "name": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+  },
+  "version": {
+   "type": "string",
+   "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+  },
+  "kind": {
+   "enum": [
+    "mcu-firmware",
+    "linux-service",
+    "instrument-adapter"
+   ]
+  },
+  "manifests": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^sha256:[0-9a-f]{64}$"
+   },
+   "minItems": 1
+  },
+  "bindings": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "serial/nm05",
+     "tcp/nm05",
+     "stdio/nm05",
+     "mqtt/nm05"
+    ]
+   },
+   "minItems": 1
+  },
+  "targets": {
+   "type": "array",
+   "items": {
+    "type": "object"
+   },
+   "minItems": 1
+  },
+  "artifacts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+     }
+    },
+    "required": [
+     "file",
+     "digest"
+    ],
+    "additionalProperties": false
+   },
+   "minItems": 1
+  },
+  "entry": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1,
+   "description": "The command the launcher runs for a service or adapter, as an argument list: the driver host, or the authority service for a node with an output (DC-29). It gets --config <path> appended."
+  },
+  "config": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "enum": [
+       "string",
+       "integer",
+       "boolean",
+       "secret"
+      ]
+     },
+     "about": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "about"
+    ],
+    "additionalProperties": false
+   },
+   "description": "The keys the console asks for at installation. A secret is a keystore reference, never a value."
+  },
+  "permissions": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "licence": {
+   "type": "string",
+   "description": "SPDX identifier."
+  },
+  "maintainer": {
+   "type": "string",
+   "minLength": 1
+  },
+  "security_contact": {
+   "type": "string",
+   "minLength": 1
+  },
+  "support_end": {
+   "type": "string",
+   "format": "date",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  },
+  "reviewed_by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "A person or organisation, or 'none'."
+  },
+  "fixtures": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "evidence": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "suite": {
+      "type": "string"
+     },
+     "mode": {
+      "enum": [
+       "simulated",
+       "bench-measured",
+       "witnessed",
+       "reproduced"
+      ]
+     },
+     "report": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+     }
+    },
+    "required": [
+     "suite",
+     "mode",
+     "report"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "status": {
+   "enum": [
+    "active",
+    "withdrawn"
+   ]
+  },
+  "withdrawn_reason": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "name",
+  "version",
+  "kind",
+  "manifests",
+  "bindings",
+  "targets",
+  "artifacts",
+  "licence",
+  "maintainer",
+  "security_contact",
+  "support_end",
+  "reviewed_by",
+  "evidence",
+  "status"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "linux-service",
+       "instrument-adapter"
+      ]
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "required": [
+     "entry",
+     "config"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "status": {
+      "const": "withdrawn"
+     }
+    },
+    "required": [
+     "status"
+    ]
+   },
+   "then": {
+    "required": [
+     "withdrawn_reason"
+    ]
+   }
+  }
+ ]
+}

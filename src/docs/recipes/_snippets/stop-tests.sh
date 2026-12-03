@@ -1,0 +1,1 @@
+uv run pytest -q tests/gateway/test_executor.py::test_a_stop_goes_ahead_of_an_unsettled_command_and_latches tests/test_node.py::test_a_repeated_local_stop_and_reset

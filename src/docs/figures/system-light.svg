@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 589" width="720" height="589" role="img" aria-labelledby="system-title system-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="system-title">The gateway connects the agent to devices under authority the owner holds</title>
+<desc id="system-desc">A layered view of the board action path. At the top, the agent host, which asks and reads and holds no device key, and the owner. In the middle, the gateway, which checks every request and holds only the link key; beside it, inside its own operating-system account, the authority service, which holds the device keys. Facts and nm.note flow up from the gateway to the agent; MCP requests flow down. The owner approves locally at the authority service. The gateway asks the authority service for an admission and gets back a signed admission. At the bottom, devices that speak the device contract: Pico or ESP32 firmware, which enforces its own limits, receives a write with the signed admission and sends readings back; a Jetson camera worker sends inferred facts only and has no output. Instrument adapters join the same way, and the instrument's own controller enforces its limits. Simulated design: no board has run it.</desc>
+<defs><marker id="ah-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7A7972"/></marker><marker id="ah-pk-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#C2416C"/></marker><marker id="ah-te-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#16805F"/></marker><marker id="ahh-co-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#C4501F"/></marker></defs>
+<rect width="720" height="589" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">The gateway connects the agent to devices under authority the</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#1F1E1D">owner holds</text>
+<text x="24" y="84.2" font-size="12" fill="#5F5E5A">Simulated design: no board has run it. Shown: the action path to a board.</text>
+<rect x="40" y="104" width="320" height="56" rx="28" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.25"/>
+<text x="200" y="127.6" font-size="16" font-weight="600" text-anchor="middle" fill="#3C3489">Agent host</text>
+<text x="200" y="146.9" font-size="14" text-anchor="middle" fill="#534AB7">asks and reads; no device key</text>
+<circle cx="640" cy="115" r="9" fill="#FBEAF0" stroke="#993556" stroke-width="1.5"/>
+<path d="M623 146 Q623 127 640 127 Q657 127 657 146 Z" fill="#FBEAF0" stroke="#993556" stroke-width="1.5"/>
+<text x="612" y="123.6" font-size="16" font-weight="600" text-anchor="end" fill="#1F1E1D">Owner</text>
+<text x="612" y="142.9" font-size="14" text-anchor="end" fill="#5F5E5A">sets limits</text>
+<path d="M110 236 L110 162" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="118" y="203.9" font-size="14" fill="#5F5E5A">facts, nm.note</text>
+<path d="M300 162 L300 234" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-line)"/>
+<text x="308" y="203.9" font-size="14" fill="#5F5E5A">MCP request</text>
+<rect x="40" y="236" width="320" height="64" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="200" y="263.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Gateway</text>
+<text x="200" y="282.9" font-size="14" text-anchor="middle" fill="#5F5E5A">checks every request; link key only</text>
+<rect x="500" y="212" width="196" height="110" rx="10" fill="none" stroke="#8F8D86" stroke-width="1.25" stroke-dasharray="6 4"/>
+<text x="512" y="232.9" font-size="14" font-weight="600" fill="#5F5E5A">Own OS account</text>
+<rect x="512" y="244" width="172" height="64" rx="2" fill="#FBEAF0" stroke="#993556" stroke-width="1.25"/>
+<rect x="516" y="248" width="164" height="56" rx="1" fill="none" stroke="#993556" stroke-width="1.25"/>
+<text x="598" y="271.6" font-size="16" font-weight="600" text-anchor="middle" fill="#72243E">Authority service</text>
+<text x="598" y="290.9" font-size="14" text-anchor="middle" fill="#993556">device keys; signs</text>
+<path d="M640 150 L640 242" fill="none" stroke="#C2416C" stroke-width="1.5" marker-end="url(#ah-pk-l)"/>
+<text x="632" y="188.9" font-size="14" text-anchor="end" fill="#5F5E5A">approves locally</text>
+<path d="M360 258 L510 258" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-line)"/>
+<text x="436" y="250.9" font-size="14" text-anchor="middle" fill="#5F5E5A">asks</text>
+<path d="M512 290 L362 290" fill="none" stroke="#C2416C" stroke-width="1.5" marker-end="url(#ah-pk-l)"/>
+<text x="436" y="310.9" font-size="14" text-anchor="middle" fill="#5F5E5A">signed admission</text>
+<path d="M90 300 L90 390" fill="none" stroke="#C4501F" stroke-width="3.5" marker-end="url(#ahh-co-l)"/>
+<text x="102" y="334.9" font-size="14" font-weight="600" fill="#712B13">write + signed</text>
+<text x="102" y="354.9" font-size="14" font-weight="600" fill="#712B13">admission</text>
+<path d="M250 392 L250 302" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="258" y="344.9" font-size="14" fill="#5F5E5A">readings</text>
+<path d="M345 392 L345 302" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="353" y="344.9" font-size="14" fill="#5F5E5A">inferred facts only</text>
+<rect x="24" y="368" width="672" height="120" rx="10" fill="none" stroke="#8F8D86" stroke-width="1.25" stroke-dasharray="6 4"/>
+<path d="M40 392 L274 392 L288 406 L288 454 L40 454 Z" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="164" y="418.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Pico or ESP32 firmware</text>
+<text x="164" y="437.9" font-size="14" text-anchor="middle" fill="#5F5E5A">enforces its own limits</text>
+<path d="M330 392 L548 392 L562 406 L562 454 L330 454 Z" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="446" y="418.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Jetson camera worker</text>
+<text x="446" y="437.9" font-size="14" text-anchor="middle" fill="#5F5E5A">a local model; no output</text>
+<text x="36" y="476.9" font-size="14" font-weight="600" fill="#5F5E5A">Devices · device contract: describe, read, write, stop, health</text>
+<text x="24" y="516.9" font-size="14" fill="#5F5E5A">Instrument adapters join the same way; the instrument's own controller enforces</text>
+<text x="24" y="536.9" font-size="14" fill="#5F5E5A">its limits.</text>
+<text x="24" y="564.2" font-size="12" fill="#5F5E5A">Solid teal: facts · dashed: requests · rose: approval · heavy coral: signed write</text>
+</svg>

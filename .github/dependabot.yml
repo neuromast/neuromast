@@ -1,0 +1,25 @@
+# Weekly update checks for the pinned GitHub Actions and the locked Python dependencies in src/
+# and in src/site/ (the docs site's own lockfile).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /src
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /src/site
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]

@@ -1,0 +1,4 @@
+scripted | inferred | fresh
+PaddlePaddle/PP-OCRv6-small | Apache-2.0 | provenanced
+top: NEUROMAST (confidence 0.9999)
+bottom: A17 (confidence 1.0000)

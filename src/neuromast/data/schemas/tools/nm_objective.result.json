@@ -1,0 +1,288 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_objective.result.json",
+ "title": "nm_objective: structuredContent",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: watch. propose returns server-assigned revisions and digests; test returns the replay verdict that decides whether a rule may arm.",
+ "type": "object",
+ "properties": {
+  "action": {
+   "enum": [
+    "propose",
+    "test",
+    "arm",
+    "pause",
+    "resume",
+    "retire",
+    "status"
+   ]
+  },
+  "journal_rev": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^(obj|rule):"
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "state": {
+   "enum": [
+    "proposed",
+    "tested",
+    "approved",
+    "active",
+    "armed",
+    "paused",
+    "suspended",
+    "expired",
+    "retired"
+   ]
+  },
+  "objective": {
+   "$ref": "../objective.schema.json"
+  },
+  "rules": {
+   "type": "array",
+   "items": {
+    "$ref": "../rule.schema.json"
+   }
+  },
+  "rule": {
+   "$ref": "../rule.schema.json"
+  },
+  "approval": {
+   "type": "string",
+   "pattern": "^(grant|approval:[A-Za-z0-9_.:-]+)$"
+  },
+  "needs_approval": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^rule:"
+     },
+     "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+     },
+     "where": {
+      "const": "console"
+     },
+     "reason": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "required": [
+     "id",
+     "digest",
+     "where",
+     "reason"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "replay": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "until": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "samples": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "fired": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "suppressed": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "collapsed": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "would_exceed_budget": {
+     "type": "boolean"
+    },
+    "passed": {
+     "type": "boolean"
+    },
+    "arm_mode": {
+     "enum": [
+      "grant",
+      "console",
+      "blocked"
+     ]
+    },
+    "reasons": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "from",
+    "until",
+    "samples",
+    "fired",
+    "suppressed",
+    "collapsed",
+    "would_exceed_budget",
+    "passed",
+    "arm_mode"
+   ],
+   "additionalProperties": false
+  },
+  "refused": {
+   "$ref": "../refusal.schema.json"
+  }
+ },
+ "required": [
+  "action",
+  "journal_rev"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "required": [
+     "refused"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "id",
+      "refused"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "propose"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "objective",
+     "rules"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "objective",
+      "rules",
+      "needs_approval"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "test"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "id",
+     "digest",
+     "state",
+     "replay"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "id",
+      "digest",
+      "state",
+      "replay"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "enum": [
+       "arm",
+       "pause",
+       "resume",
+       "retire",
+       "status"
+      ]
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "id",
+     "digest",
+     "state"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "id",
+      "digest",
+      "state",
+      "objective",
+      "rule",
+      "approval"
+     ]
+    }
+   }
+  }
+ ]
+}

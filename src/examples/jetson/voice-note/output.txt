@@ -1,0 +1,4 @@
+scripted | inferred | fresh
+openai/whisper-tiny.en | Apache-2.0 | provenanced
+0.00s-8.00s: And so my fellow Americans ask not what your country can do for you
+8.00s-11.00s: ask what you can do for your country.

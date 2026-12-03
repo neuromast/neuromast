@@ -1,0 +1,68 @@
+{
+ "id": "artifact:three-blinks",
+ "kind": "routine",
+ "digest": "sha256:ad9dd655d46f7101c971420044a1a5f6e44752cbe049dc64aeaf06f6758b31fe",
+ "bytes": 679,
+ "media": "application/json",
+ "source": "agent:claude-code-1",
+ "target": "urn:nm:thing:31b611ee33e02a2d",
+ "provenance": "provenanced",
+ "routine": {
+  "id": "routine:three-blinks",
+  "revision": 1,
+  "digest": "sha256:ad9dd655d46f7101c971420044a1a5f6e44752cbe049dc64aeaf06f6758b31fe",
+  "author": "agent:claude-code-1",
+  "label": "Blink the lamp three times",
+  "steps": [
+   {
+    "do": "check",
+    "fact": "urn:nm:thing:31b611ee33e02a2d/button",
+    "kind": "measured",
+    "producer": "urn:nm:thing:31b611ee33e02a2d/button",
+    "op": "eq",
+    "value": false,
+    "max_age_ms": 2000,
+    "else": "end"
+   },
+   {
+    "do": "write",
+    "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+    "args": {
+     "for_ms": 200
+    }
+   },
+   {
+    "do": "wait",
+    "ms": 800
+   },
+   {
+    "do": "write",
+    "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+    "args": {
+     "for_ms": 200
+    }
+   },
+   {
+    "do": "wait",
+    "ms": 800
+   },
+   {
+    "do": "write",
+    "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+    "args": {
+     "for_ms": 200
+    }
+   }
+  ],
+  "max_run_ms": 5000,
+  "max_cost": {
+   "on_ms": 600
+  },
+  "on_loss": "stop",
+  "expires": "2026-12-22T00:00:00Z",
+  "approval": "approval:three-blinks-1",
+  "state": "approved"
+ },
+ "approval": "approval:three-blinks-1",
+ "state": "approved"
+}

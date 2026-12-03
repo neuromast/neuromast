@@ -1,0 +1,10 @@
+Python 3.13.13 on darwin
+PASS  neuromast 0.5.0.dev0
+PASS  jsonschema 4.26.0
+PASS  mcp 2.3.0
+PASS  MCP stdio entry point found
+PASS  default vector inputs found
+PASS  route/session  Hello and health agree on the current boot.
+PASS  route/describe  Describe and health agree on firmware identity.
+PASS  route/read  Each of 2 requested refs appears once.
+PASS  route/DC-29  Simulated peer credential check passed. Account separation on the deployed OS is unverified without a configured service.

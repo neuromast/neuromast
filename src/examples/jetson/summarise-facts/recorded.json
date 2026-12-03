@@ -1,0 +1,25 @@
+{
+  "label": "scripted",
+  "note": "Recorded from the real sample run in results.real.json.",
+  "model": {
+    "id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "digest": "sha256:fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "licence": "Apache-2.0",
+    "runtime": {
+      "name": "Transformers / PyTorch",
+      "version": "4.57.6 / 2.13.0+cu130",
+      "device": "cuda:0",
+      "precision": "fp16"
+    },
+    "provenance": "provenanced",
+    "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775"
+  },
+  "inputs": {
+    "scenario": "sha256:90c86e8c509e8487a5182b961642bd6232588ceb1674f9afa5f51e1c43eb33d4"
+  },
+  "outputs": {
+    "summary": {
+      "summary": "The soil is dry. The lamp is off."
+    }
+  }
+}

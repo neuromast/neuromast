@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Run the gate on the committed src tree in an otherwise empty directory.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+if (
+    set -euo pipefail
+    git archive HEAD src | tar -x -C "$scratch" &&
+        cd "$scratch/src" &&
+        scripts/bootstrap &&
+        scripts/check
+) >"$scratch/archive.log" 2>&1; then
+    printf 'check-archive PASS (simulated) %s · %s\n' "$(git rev-parse --short HEAD)" \
+        "$(sed -nE 's/^=+ ([[:digit:]].*passed.* in [^=]*) =+$/\1/p' "$scratch/archive.log")"
+else
+    cat "$scratch/archive.log" >&2
+    printf 'check-archive FAIL (simulated) %s\n' "$(git rev-parse --short HEAD)"
+    exit 1
+fi

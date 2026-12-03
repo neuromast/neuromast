@@ -1,0 +1,11 @@
+{
+ "cmd": "c8",
+ "state": "completed",
+ "basis": "reported",
+ "receipt": "rcpt:0218",
+ "journal_rev": 263,
+ "left": {
+  "on_ms_per_min": 600
+ },
+ "dup": true
+}

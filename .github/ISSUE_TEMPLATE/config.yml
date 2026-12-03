@@ -1,0 +1,6 @@
+# Vulnerabilities and safety bypasses go through private reporting, never a public issue.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/neuromast/neuromast/security/advisories/new
+    about: Anything that lets a model exceed a device limit, defeat a stop, forge a frame or read a camera frame it should not. See SECURITY.md.

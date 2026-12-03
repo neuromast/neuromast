@@ -1,0 +1,8 @@
+PAIRED         \
+ses live 0:03:40
+soil    97 OPEN
+btn     up FRESH
+
+
+
+rf denied

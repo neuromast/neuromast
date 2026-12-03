@@ -1,0 +1,8 @@
+name = "c3-button-led"
+family = "esp32"
+label = "simulated"
+shows = "A button fact and a capped, owner-confirmed LED pulse with a series stop"
+capabilities = ["state", "pulse"]
+acts = true
+run = "uv run python examples/esp32/c3-button-led/client.py"
+output = "output.txt"

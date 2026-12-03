@@ -1,0 +1,87 @@
+{
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft), scripted test keys. Public: never use on a device. Nothing has run on real hardware.",
+ "secret_S": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+ "hkdf": "HKDF-SHA-256 (RFC 5869), output 32 bytes unless stated",
+ "salt_for_link_auth_id": "0000000000000000000000000000000000000000000000000000000000000000",
+ "link_key": {
+  "info": "nm05 link",
+  "hex": "fc6c72b1a346de521cd325115bbe7cd39fd3668ffe1fb6ebc87ec841332b49d6"
+ },
+ "auth_key": {
+  "info": "nm05 auth",
+  "hex": "74133e1840f66cd7be259060a802084ba520c08ab19abfe98222ed925b13151c"
+ },
+ "instance_id": {
+  "info": "nm05 id",
+  "length": 8,
+  "hex": "31b611ee33e02a2d",
+  "thing": "urn:nm:thing:31b611ee33e02a2d"
+ },
+ "session_keys": {
+  "ikm": "link key",
+  "salt": "ng bytes then nd bytes (32 bytes)",
+  "info_g2d": "nm05 g2d",
+  "info_d2g": "nm05 d2g",
+  "sessions": [
+   {
+    "session": 1,
+    "boot": "b7",
+    "ng": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+    "nd": "d0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
+    "g2d": "851480d58bfc056ad61bb4f6820f2aec4ca0a7a48316c094923f98aa111a819c",
+    "d2g": "7a9649aa0592f8ccc4d890f7acab2a1eb9dcda7e80db8c38ac18e9ec8ad38b14"
+   },
+   {
+    "session": 2,
+    "boot": "b7",
+    "ng": "b0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "nd": "e0e1e2e3e4e5e6e7e8e9eaebecedeeef",
+    "g2d": "91eb95ef430d1c197ef9cd20161ddc6484f77ad83e708bc32562e34242f78005",
+    "d2g": "f770d214993c37b3e902140b2da08da23b4441747c057afbb173157fd5c91c92"
+   },
+   {
+    "session": 3,
+    "boot": "b7",
+    "ng": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecf",
+    "nd": "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+    "g2d": "6cec7532496b39a76dc6eb03b6dec17de3fc6a663d5d08e6aabaef11bb0a5321",
+    "d2g": "aa8986ad17d07a51f5ef624c3494074eda331e39d6efa0617fd0200c7d130304"
+   },
+   {
+    "session": 4,
+    "boot": "b8",
+    "ng": "d0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
+    "nd": "1112131415161718191a1b1c1d1e1f10",
+    "g2d": "0eb0457e6a767d5838b9beac42f61be3eb0a27fdd68f578454f8e1de8c567e46",
+    "d2g": "e88f0acc62c98577f20c890929a3d7bdf21b571fd32947467334e4e356394bc8"
+   },
+   {
+    "session": 5,
+    "boot": "b9",
+    "ng": "e0e1e2e3e4e5e6e7e8e9eaebecedeeef",
+    "nd": "2122232425262728292a2b2c2d2e2f20",
+    "g2d": "3e31ca686552aa29f8a5e1d7b4ad38298c6f3248733304f5751e2aad09d5f6e9",
+    "d2g": "4ab10d40cc1338b8ece3e372318b951ff89793ab4fb51702d75ebacfecc3e578"
+   }
+  ]
+ },
+ "frame_tag": "first 16 bytes of HMAC-SHA-256(key, ASCII decimal counter + LF + the JSON bytes), lower-case hex; hello and its result use the link key at counter 0",
+ "authority_tags": {
+  "key": "auth key",
+  "auth": "9 lines: nm05 auth, thing, boot, nonce, end, cmd, ref, rev, canonical args",
+  "renew": "8 lines: nm05 renew, thing, boot, nonce, end, cmd, ref, rev",
+  "chal": "10 lines: nm05 chal, thing, boot, an, nonce, rev, now, end, ref, cmd",
+  "refuse": "9 lines: nm05 refuse, thing, boot, the write's adm.nonce, its adm.end, cmd, ref, the node's rev, reason",
+  "pair": "under the link key, 5 lines: nm05 pair, thing, model, fw, manifest"
+ },
+ "fixtures": {
+  "model": "nm-sim-plant@1.0.0",
+  "fw": "sha256:7398de3cdeef9b66c21260389a74ea3f78f0329e42d84d57b95078cad6846f0d",
+  "fw_source": "nm-sim-plant firmware 1.0.0\n",
+  "manifest": "sha256:dd89022e516378c61a936f856915010dbf0d821f12769f35d9f394587cd5b3cc",
+  "manifest_file": "fixtures/nm-sim-plant.manifest.json",
+  "node_rx": 512,
+  "budget_period_ms": 60000,
+  "cmds": 8
+ }
+}

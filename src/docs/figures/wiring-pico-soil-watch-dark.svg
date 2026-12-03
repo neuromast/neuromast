@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 630" width="720" height="630" role="img" aria-labelledby="wiring-pico-soil-watch-title wiring-pico-soil-watch-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="wiring-pico-soil-watch-title">The soil signal's pull-down stays on the Pico side of the probe connector</title>
+<desc id="wiring-pico-soil-watch-desc">The soil signal's pull-down stays on the Pico side of the probe connector. Candidate wiring, unverified: check against a photograph of your board. A schematic for the pico/soil-watch sample: the Raspberry Pi Pico on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line carries load current; a thin line is a sense, signal or supply net. Pins: GP28, input, 3.3 V: Soil signal and a pull-down on the board side of the probe connector; GP10, input, 3.3 V: Local active-high button; 3V3 OUT, power, 3.3 V: Soil probe supply if rated for the Pico rail; GND, ground, 0 V: Probe return and pull-down return. Read-only: nothing to stop. Power the probe from 3V3 only if it is rated for the Pico rail. Carrier revisions wire the ADC differently: find your actual connector. Pins and voltages are scripted, from examples/pico/soil-watch/wiring.json; none has been checked on a board.</desc>
+<rect width="720" height="630" fill="#262624"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">The soil signal's pull-down stays on the Pico side of the probe</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">connector</text>
+<rect x="24" y="82" width="672" height="34" rx="8" fill="#6A2139" stroke="#ED93B1" stroke-width="1.25"/>
+<text x="360" y="104.6" font-size="16" font-weight="600" text-anchor="middle" fill="#FBEAF0">Candidate wiring, unverified: check against a photograph of your board</text>
+<rect x="24" y="134" width="144" height="372" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1"/>
+<text x="96" y="159.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Raspberry Pi</text>
+<text x="96" y="179.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Pico</text>
+<text x="96" y="198.2" font-size="12" text-anchor="middle" fill="#D3D1C7">pins used</text>
+<rect x="530" y="190" width="166" height="308" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25"/>
+<text x="613" y="217.6" font-size="16" font-weight="600" text-anchor="middle" fill="#F1EFE8">Soil probe</text>
+<line x1="470" y1="148" x2="470" y2="502" stroke="#8A887F" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="470" y="140.9" font-size="14" font-weight="600" text-anchor="middle" fill="#C2C0B6">probe connector</text>
+<text x="160" y="240.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP28</text>
+<text x="176" y="228.2" font-size="12" fill="#C2C0B6">input · 3.3 V</text>
+<path d="M168 236 L530 236" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="236" r="4.5" fill="#5DCAA5"/>
+<circle cx="330" cy="236" r="4.5" fill="#5DCAA5"/>
+<path d="M330 236 L330 298" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M330 298 V306 M319 306 H341 M323 311 H337 M327 316 H333" stroke="#A3A198" stroke-width="2" fill="none"/>
+<rect x="324" y="254" width="12" height="30" fill="#262624" stroke="#A3A198" stroke-width="2"/>
+<text x="344" y="266.9" font-size="14" fill="#C2C0B6">pull-down,</text>
+<text x="344" y="284.9" font-size="14" fill="#C2C0B6">board side</text>
+<text x="540" y="240.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">signal</text>
+<text x="160" y="340.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP10</text>
+<text x="176" y="328.2" font-size="12" fill="#C2C0B6">input · 3.3 V</text>
+<path d="M168 336 L340 336" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="336" r="4.5" fill="#5DCAA5"/>
+<circle cx="286" cy="336" r="3" fill="#A3A198"/>
+<circle cx="314" cy="336" r="3" fill="#A3A198"/>
+<rect x="287" y="334" width="26" height="4" fill="#262624"/>
+<path d="M284 327 H316 M300 327 V319" stroke="#A3A198" stroke-width="2" fill="none"/>
+<text x="300" y="362.9" font-size="14" text-anchor="middle" fill="#C2C0B6">local button</text>
+<text x="346" y="340.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#F0EEE6">3V3</text>
+<text x="160" y="420.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">3V3 OUT</text>
+<text x="176" y="408.2" font-size="12" fill="#C2C0B6">power out · 3.3 V</text>
+<path d="M168 416 L530 416" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="416" r="4.5" fill="#A3A198"/>
+<text x="540" y="420.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">supply</text>
+<text x="160" y="476.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GND</text>
+<text x="176" y="464.2" font-size="12" fill="#C2C0B6">ground · 0 V</text>
+<path d="M168 472 L530 472" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="472" r="4.5" fill="#A3A198"/>
+<text x="540" y="476.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">return</text>
+<text x="24" y="540.9" font-size="14" fill="#C2C0B6">Read-only: nothing to stop. Power the probe from 3V3 only if it is rated for the Pico rail. Carrier</text>
+<text x="24" y="560.9" font-size="14" fill="#C2C0B6">revisions wire the ADC differently: find your actual connector.</text>
+<text x="24" y="584.9" font-size="14" fill="#C2C0B6">Pins and voltages are scripted, from examples/pico/soil-watch/wiring.json; none has been checked</text>
+<text x="24" y="604.9" font-size="14" fill="#C2C0B6">on a board.</text>
+</svg>

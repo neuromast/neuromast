@@ -1,0 +1,6 @@
+mpremote connect /dev/verified-pico run /tmp/example-pico/wiring/wiring_check_gp28.py
+mpremote connect /dev/verified-pico soft-reset
+wiring check GP28 (read-only; nothing written to flash)
+pull-down: median 288, range 288 to 288, 31 samples
+pull-up: median 65535, range 65535 to 65535, 31 samples
+open, no path to the pin

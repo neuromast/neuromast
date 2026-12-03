@@ -1,0 +1,8 @@
+name = "light-loop"
+family = "pico"
+label = "simulated"
+shows = "Pulse an LED toward a target light reading inside an owner-armed window."
+capabilities = ["pulse", "measure", "state"]
+acts = true
+run = "uv run python examples/pico/light-loop/client.py"
+output = "output.txt"

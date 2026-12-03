@@ -1,0 +1,187 @@
+{
+ "@context": [
+  "https://www.w3.org/2022/wot/td/v1.1",
+  "https://neuromast.example/ns/v0.5/context.jsonld"
+ ],
+ "id": "urn:nm:thing:8842c1d0e5f6a937",
+ "title": "Bench spectrometer (simulated adapter)",
+ "version": {
+  "model": "nm-sim-spectro@0.1.0",
+  "instance": "1"
+ },
+ "base": "nm+stdio://spectro-1/",
+ "securityDefinitions": {
+  "local": {
+   "scheme": "nosec"
+  }
+ },
+ "security": [
+  "local"
+ ],
+ "nm:site": {
+  "installation": "spectro-1",
+  "binding": "stdio/nm05",
+  "sec": "os",
+  "attest": "none",
+  "signer": "gateway:bench-mac",
+  "manifest": "sha256:078ae0acc1feaf7bebb351d1f22260306c61c81128aee3d6e6ab7f076d199b42",
+  "fw": "sha256:7bc5a9d78f4a1d960c9e06e734a6318b2d17b8e7d2eb896f715ed466ce209fcc",
+  "locator": "vendor-serial:SIM0002"
+ },
+ "properties": {
+  "run_state": {
+   "type": "string",
+   "enum": [
+    "IDLE",
+    "ACQUIRING",
+    "FAULT"
+   ],
+   "readOnly": true,
+   "observable": true,
+   "nm:type": "state",
+   "nm:kind": "measured",
+   "nm:fresh": {
+    "period_s": 2,
+    "max_age_s": 6
+   },
+   "forms": [
+    {
+     "href": "run_state",
+     "op": [
+      "readproperty",
+      "observeproperty"
+     ]
+    }
+   ],
+   "nm:site": {
+    "subject": "spectrometer"
+   }
+  },
+  "last_run": {
+   "type": "string",
+   "readOnly": true,
+   "observable": true,
+   "nm:type": "state",
+   "nm:kind": "measured",
+   "nm:fresh": {
+    "period_s": 2,
+    "max_age_s": 6
+   },
+   "forms": [
+    {
+     "href": "last_run",
+     "op": [
+      "readproperty",
+      "observeproperty"
+     ]
+    }
+   ],
+   "nm:site": {
+    "subject": "spectrometer",
+    "world_text": true
+   }
+  }
+ },
+ "actions": {
+  "acquire": {
+   "input": {
+    "type": "object",
+    "oneOf": [
+     {
+      "required": [
+       "op",
+       "program"
+      ],
+      "properties": {
+       "op": {
+        "const": "start"
+       },
+       "program": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "required": [
+       "op",
+       "job"
+      ],
+      "properties": {
+       "op": {
+        "enum": [
+         "cancel"
+        ]
+       },
+       "job": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     },
+     {
+      "required": [
+       "op",
+       "of"
+      ],
+      "properties": {
+       "op": {
+        "enum": [
+         "cancel"
+        ]
+       },
+       "of": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     }
+    ]
+   },
+   "nm:type": "run",
+   "nm:safe": {
+    "run_state": "IDLE"
+   },
+   "nm:done": "native",
+   "nm:stop": "spectro",
+   "nm:correlate": "none",
+   "nm:admit": "native",
+   "nm:limits": {
+    "max_window_ms": 3000,
+    "settle_ms": 0,
+    "apply_ms": 0
+   },
+   "forms": [
+    {
+     "href": "acquire",
+     "op": "invokeaction"
+    }
+   ],
+   "nm:site": {
+    "class": "damaging",
+    "direction": {
+     "start": "away",
+     "cancel": "towards"
+    },
+    "enforcer": "instrument",
+    "budget_key": "8842c1d0e5f6a937/acquire",
+    "on_loss": {
+     "to": "continue",
+     "within_ms": 8000
+    },
+    "stop": {
+     "local": "stop key and lid interlock",
+     "domain": "spectro",
+     "tested": "2026-11-22"
+    },
+    "prereq": [
+     "lid_closed"
+    ],
+    "qual": {
+     "start": "qual:73d5533d5dad4f96",
+     "cancel": "qual:d3473ad34dac2368"
+    }
+   }
+  }
+ }
+}

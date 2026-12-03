@@ -1,0 +1,5 @@
+uv run python -m evals.onboarding seal --seed 100 --set dev --out "$SEALED"
+uv run python -m evals.onboarding world --sealed "$SEALED" --http 127.0.0.1:8765 --trace "$RUN/trace.jsonl"
+uv run python -m evals.onboarding task --sealed "$SEALED" --url http://127.0.0.1:8765 --schema-out "$COLD_WORK/report.schema.json"
+uv run python -m evals.onboarding validate --report "$RUN/report.json"
+uv run python -m evals.onboarding score --sealed "$SEALED" --trace "$RUN/trace.jsonl" --report "$RUN/report.json" --assists 0 --clarity "$RUN/c.json" --out "$RUN/score.json"

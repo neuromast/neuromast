@@ -1,0 +1,8 @@
+{
+  "thing": "urn:nm:thing:ed9e000000000002",
+  "launched_by": "driver_host",
+  "config": {
+    "scenario": "scenario.json",
+    "model": "model.json"
+  }
+}

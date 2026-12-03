@@ -1,0 +1,9 @@
+name = "summarise-facts"
+family = "jetson"
+label = "scripted"
+shows = "Summarise typed facts with a local language model"
+capabilities = ["state"]
+acts = false
+run = "uv run python examples/jetson/summarise-facts/client.py"
+output = "output.txt"
+results = ["results.real.json", "recorded.json"]

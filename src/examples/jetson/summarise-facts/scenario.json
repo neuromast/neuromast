@@ -1,0 +1,19 @@
+{
+  "task": "summary",
+  "title": "Typed fact summary",
+  "max_age_ms": 8000,
+  "facts": [
+    {
+      "ref": "soil",
+      "kind": "measured",
+      "state": "fresh",
+      "value": "dry"
+    },
+    {
+      "ref": "lamp",
+      "kind": "measured",
+      "state": "fresh",
+      "value": "off"
+    }
+  ]
+}

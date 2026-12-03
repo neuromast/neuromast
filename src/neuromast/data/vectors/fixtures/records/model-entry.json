@@ -1,0 +1,38 @@
+{
+ "name": "tray-compare",
+ "version": "1.0.0",
+ "digest": "sha256:7fb593880e26a8bdac6e6adc686b0dc07c85aeee65a75c824d6cc2a2b0982ab0",
+ "task": "compare",
+ "provenance": "provenanced",
+ "source": "neuromast-fixtures",
+ "licence": "Apache-2.0",
+ "runtime": {
+  "name": "onnxruntime",
+  "version": "1.20.1"
+ },
+ "input": {
+  "width": 640,
+  "height": 480,
+  "format": "rgb8"
+ },
+ "decoder": {
+  "kind": "region-difference",
+  "nms": "none"
+ },
+ "memory": {
+  "ram_mb": 300
+ },
+ "classes": [
+  "empty",
+  "occupied"
+ ],
+ "boards": [
+  "jetson-orin-nano-8gb",
+  "rpi5"
+ ],
+ "eval": {
+  "suite": "tray-labelled-40",
+  "mode": "simulated",
+  "report": "sha256:699afa3af4db677900d64e25044f1b4a52cc3d4661d4288020e29b6f7d70cb45"
+ }
+}

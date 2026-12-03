@@ -1,0 +1,11 @@
+{
+  "purpose": "Check the two tray pockets",
+  "indicator": true,
+  "empty": "empty.pgm",
+  "crop": [0, 0, 8, 6],
+  "mask": [[0, 0, 8, 6]],
+  "regions": {"left": [0, 0, 4, 6], "right": [4, 0, 4, 6]},
+  "min_cov": 0.8,
+  "delta": 30,
+  "ttl_s": 60
+}

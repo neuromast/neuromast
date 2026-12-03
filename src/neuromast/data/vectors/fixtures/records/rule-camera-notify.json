@@ -1,0 +1,36 @@
+{
+ "id": "rule:tray-empty",
+ "revision": 1,
+ "digest": "sha256:429ac92643d1c490712e8561e3e1f806e9ea910c65f5daf566d21859b6117f1f",
+ "objective": "obj:tray",
+ "author": "agent:claude-code-1",
+ "label": "A tray pocket looks empty",
+ "inputs": [
+  {
+   "id": "e",
+   "ref": "tray/empty_count",
+   "kind": "inferred",
+   "producer": "sha256:7fb593880e26a8bdac6e6adc686b0dc07c85aeee65a75c824d6cc2a2b0982ab0",
+   "max_age_ms": 90000,
+   "attest": "none"
+  }
+ ],
+ "condition": {
+  "id": "any_empty",
+  "input": "e",
+  "op": "ge",
+  "value": 1
+ },
+ "hold_ms": 120000,
+ "cooldown_ms": 3600000,
+ "effect": {
+  "tell": {
+   "level": "wake",
+   "route": "route:claude-code",
+   "evidence": "crop"
+  }
+ },
+ "expires": "2027-02-22T00:00:00Z",
+ "approval": "approval:tray-empty-1",
+ "state": "armed"
+}

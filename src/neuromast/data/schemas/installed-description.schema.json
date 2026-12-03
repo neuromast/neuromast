@@ -1,0 +1,703 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/installed-description.schema.json",
+ "title": "Installed Thing Description: the Neuromast terms",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "An installed description MUST also validate against the W3C WoT Thing Description 1.1 JSON Schema. Inline context entries are string-valued, as that schema requires. The kit also checks, outside JSON Schema: on_loss.within_ms is at least max_window_ms plus settle_ms; stop.domain equals nm:stop; every operation a run output offers has a qual entry; and no capability member of the manifest was changed.",
+ "type": "object",
+ "properties": {
+  "@context": {
+   "type": "array",
+   "minItems": 2,
+   "maxItems": 2,
+   "prefixItems": [
+    {
+     "const": "https://www.w3.org/2022/wot/td/v1.1"
+    },
+    {
+     "const": "https://neuromast.example/ns/v0.5/context.jsonld"
+    }
+   ]
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^urn:nm:thing:[0-9a-f]{16}$"
+  },
+  "title": {
+   "type": "string"
+  },
+  "version": {
+   "type": "object",
+   "properties": {
+    "model": {
+     "type": "string"
+    },
+    "instance": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "model",
+    "instance"
+   ],
+   "additionalProperties": false
+  },
+  "base": {
+   "type": "string",
+   "pattern": "^nm\\+(serial|tcp|stdio|mqtt)://"
+  },
+  "securityDefinitions": {
+   "type": "object",
+   "minProperties": 1
+  },
+  "security": {
+   "type": [
+    "array",
+    "string"
+   ]
+  },
+  "nm:site": {
+   "type": "object",
+   "properties": {
+    "installation": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+    },
+    "binding": {
+     "enum": [
+      "serial/nm05",
+      "tcp/nm05",
+      "stdio/nm05",
+      "mqtt/nm05"
+     ]
+    },
+    "sec": {
+     "enum": [
+      "wired",
+      "mac",
+      "tls+mac",
+      "os"
+     ]
+    },
+    "attest": {
+     "enum": [
+      "none",
+      "vouched",
+      "signed",
+      "attested"
+     ]
+    },
+    "signer": {
+     "type": "string"
+    },
+    "manifest": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "fw": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "locator": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "installation",
+    "binding",
+    "sec",
+    "attest",
+    "manifest"
+   ],
+   "additionalProperties": false
+  },
+  "properties": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/input"
+   }
+  },
+  "actions": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[a-z][a-z0-9_]{0,31}$"
+   },
+   "additionalProperties": {
+    "$ref": "#/$defs/output"
+   }
+  },
+  "nm:compute": {
+   "$ref": "manifest.schema.json#/$defs/compute"
+  }
+ },
+ "required": [
+  "@context",
+  "id",
+  "title",
+  "version",
+  "base",
+  "securityDefinitions",
+  "security",
+  "nm:site"
+ ],
+ "additionalProperties": true,
+ "$defs": {
+  "form": {
+   "type": "object",
+   "properties": {
+    "href": {
+     "type": "string"
+    },
+    "op": {
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "minItems": 1
+      }
+     ]
+    }
+   },
+   "required": [
+    "href",
+    "op"
+   ],
+   "additionalProperties": true
+  },
+  "input_site": {
+   "type": "object",
+   "properties": {
+    "subject": {
+     "type": "string",
+     "minLength": 1
+    },
+    "cal": {
+     "type": "string",
+     "pattern": "^(none|cal:[A-Za-z0-9_.:#-]+)$"
+    },
+    "world_text": {
+     "type": "boolean"
+    },
+    "camera": {
+     "type": "object",
+     "properties": {
+      "purpose": {
+       "type": "string",
+       "minLength": 1
+      },
+      "mask": {
+       "type": "string"
+      },
+      "retention_s": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "indicator": {
+       "const": true
+      }
+     },
+     "required": [
+      "purpose",
+      "retention_s",
+      "indicator"
+     ],
+     "additionalProperties": false,
+     "description": "Set before a camera is connected. The indicator cannot be turned off."
+    }
+   },
+   "required": [
+    "subject"
+   ],
+   "additionalProperties": false
+  },
+  "output_site": {
+   "type": "object",
+   "properties": {
+    "class": {
+     "enum": [
+      "benign",
+      "damaging",
+      "injurious"
+     ]
+    },
+    "direction": {
+     "type": "object",
+     "minProperties": 1,
+     "additionalProperties": {
+      "oneOf": [
+       {
+        "enum": [
+         "towards",
+         "away",
+         "unknown"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "towards_if": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "ref": {
+             "type": "string",
+             "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            "op": {
+             "enum": [
+              "lt",
+              "le",
+              "eq",
+              "ne",
+              "ge",
+              "gt"
+             ]
+            },
+            "value": {
+             "type": [
+              "number",
+              "string",
+              "boolean"
+             ]
+            }
+           },
+           "required": [
+            "ref",
+            "op",
+            "value"
+           ],
+           "additionalProperties": false
+          },
+          "minItems": 1
+         }
+        },
+        "required": [
+         "towards_if"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     }
+    },
+    "enforcer": {
+     "type": "string",
+     "pattern": "^(device|guard:[A-Za-z0-9_.-]+|instrument|adapter|gateway)$"
+    },
+    "budget_key": {
+     "type": "string",
+     "minLength": 1
+    },
+    "on_loss": {
+     "type": "object",
+     "properties": {
+      "to": {
+       "oneOf": [
+        {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+        },
+        {
+         "type": "object"
+        }
+       ]
+      },
+      "within_ms": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "to",
+      "within_ms"
+     ],
+     "additionalProperties": false
+    },
+    "stop": {
+     "type": "object",
+     "properties": {
+      "local": {
+       "type": "string",
+       "minLength": 1
+      },
+      "domain": {
+       "type": "string",
+       "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      },
+      "tested": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     "required": [
+      "local",
+      "domain"
+     ],
+     "additionalProperties": false
+    },
+    "prereq": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,48}$"
+     }
+    },
+    "qual": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string",
+      "pattern": "^qual:[0-9a-f]{16,64}$"
+     },
+     "description": "Operation name to its qualification record (SP-27). An unlisted instrument operation is not offered."
+    }
+   },
+   "required": [
+    "class",
+    "direction",
+    "enforcer",
+    "budget_key",
+    "on_loss",
+    "stop"
+   ],
+   "additionalProperties": false,
+   "if": {
+    "properties": {
+     "enforcer": {
+      "enum": [
+       "gateway",
+       "adapter"
+      ]
+     }
+    },
+    "required": [
+     "enforcer"
+    ]
+   },
+   "then": {
+    "properties": {
+     "class": {
+      "const": "benign"
+     }
+    }
+   }
+  },
+  "input": {
+   "allOf": [
+    {
+     "$ref": "manifest.schema.json#/$defs/capability"
+    },
+    {
+     "required": [
+      "forms",
+      "nm:site"
+     ],
+     "properties": {
+      "nm:type": {
+       "enum": [
+        "measure",
+        "state",
+        "detect",
+        "capture"
+       ]
+      },
+      "forms": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/form"
+       },
+       "minItems": 1
+      },
+      "nm:site": {
+       "$ref": "#/$defs/input_site"
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "enum": [
+         "detect",
+         "capture"
+        ]
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "properties": {
+       "nm:site": {
+        "required": [
+         "camera"
+        ]
+       }
+      }
+     }
+    }
+   ]
+  },
+  "output": {
+   "allOf": [
+    {
+     "$ref": "manifest.schema.json#/$defs/capability"
+    },
+    {
+     "required": [
+      "forms",
+      "nm:site"
+     ],
+     "properties": {
+      "nm:type": {
+       "enum": [
+        "switch",
+        "level",
+        "pulse",
+        "run",
+        "show"
+       ]
+      },
+      "forms": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/form"
+       },
+       "minItems": 1
+      },
+      "nm:site": {
+       "$ref": "#/$defs/output_site"
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:admit": {
+        "enum": [
+         "sync",
+         "submit"
+        ]
+       }
+      },
+      "required": [
+       "nm:admit"
+      ]
+     },
+     "then": {
+      "properties": {
+       "nm:site": {
+        "properties": {
+         "class": {
+          "const": "benign"
+         }
+        }
+       }
+      }
+     },
+     "$comment": "DC-16: only a deadline the controller enforces, or a gate on the final enabling path, carries an effect above benign."
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:admit": {
+        "enum": [
+         "native",
+         "gate"
+        ]
+       }
+      },
+      "required": [
+       "nm:admit"
+      ]
+     },
+     "then": {
+      "properties": {
+       "nm:site": {
+        "if": {
+         "not": {
+          "properties": {
+           "class": {
+            "const": "benign"
+           }
+          },
+          "required": [
+           "class"
+          ]
+         }
+        },
+        "then": {
+         "required": [
+          "qual"
+         ]
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "pulse"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "properties": {
+       "nm:site": {
+        "properties": {
+         "direction": {
+          "propertyNames": {
+           "enum": [
+            "pulse"
+           ]
+          },
+          "required": [
+           "pulse"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "show"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "properties": {
+       "nm:site": {
+        "properties": {
+         "direction": {
+          "propertyNames": {
+           "enum": [
+            "show"
+           ]
+          },
+          "required": [
+           "show"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "switch"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "properties": {
+       "nm:site": {
+        "properties": {
+         "direction": {
+          "propertyNames": {
+           "enum": [
+            "on",
+            "off"
+           ]
+          },
+          "required": [
+           "on",
+           "off"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "level"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "properties": {
+       "nm:site": {
+        "properties": {
+         "direction": {
+          "propertyNames": {
+           "enum": [
+            "up",
+            "down"
+           ]
+          },
+          "required": [
+           "up",
+           "down"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "nm:type": {
+        "const": "run"
+       }
+      },
+      "required": [
+       "nm:type"
+      ]
+     },
+     "then": {
+      "properties": {
+       "nm:site": {
+        "properties": {
+         "direction": {
+          "propertyNames": {
+           "enum": [
+            "start",
+            "pause",
+            "resume",
+            "cancel"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

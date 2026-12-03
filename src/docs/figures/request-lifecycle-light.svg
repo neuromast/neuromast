@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 730" width="720" height="730" role="img" aria-labelledby="request-lifecycle-title request-lifecycle-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="request-lifecycle-title">The gateway, the authority service and the device must all allow an action</title>
+<desc id="request-lifecycle-desc">A sequence with four lifelines, time running down: agent, gateway, authority service and board firmware. 1. The agent sends nm_request to the gateway, which checks it. 2. The gateway asks the authority service for an admission; the authority service checks its own records. 3. The authority service sends a challenge to the board, relayed by the gateway's driver. 4. The board returns a device proof. The authority service verifies it and signs. 5. The authority service returns the signed admission to the gateway. 6. The gateway sends the write with the signed admission to the board, which rechecks it and acts at most once. 7. The board returns the outcome. 8. The gateway returns a receipt to the agent. Any check can refuse; the request then ends with no effect, and the refusal names the check, the bound and the enforcer. A stop skips this path: an authenticated stop needs no admission. A lost reply after the write goes to recovery. Simulated only.</desc>
+<defs><marker id="ah-line" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7A7972"/></marker><marker id="ah-pk-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#C2416C"/></marker><marker id="ah-te-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#16805F"/></marker><marker id="ahh-co-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#C4501F"/></marker></defs>
+<rect width="720" height="730" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">The gateway, the authority service and the device must all allow</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#1F1E1D">an action</text>
+<text x="24" y="84.2" font-size="12" fill="#5F5E5A">Simulated · one nm_request to a Pico or ESP32 board · time runs down the page</text>
+<rect x="30" y="100" width="120" height="50" rx="25" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.25"/>
+<text x="90" y="130.6" font-size="16" font-weight="600" text-anchor="middle" fill="#3C3489">Agent</text>
+<rect x="210" y="100" width="120" height="50" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="270" y="130.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Gateway</text>
+<rect x="375" y="100" width="150" height="50" rx="2" fill="#FBEAF0" stroke="#993556" stroke-width="1.25"/>
+<rect x="379" y="104" width="142" height="42" rx="1" fill="none" stroke="#993556" stroke-width="1.25"/>
+<text x="450" y="120.6" font-size="16" font-weight="600" text-anchor="middle" fill="#72243E">Authority</text>
+<text x="450" y="139.9" font-size="14" text-anchor="middle" fill="#993556">service</text>
+<path d="M560 100 L676 100 L690 114 L690 150 L560 150 Z" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="625" y="120.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Board</text>
+<text x="625" y="139.9" font-size="14" text-anchor="middle" fill="#5F5E5A">firmware</text>
+<line x1="90" y1="150" x2="90" y2="606" stroke="#8F8D86" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="270" y1="150" x2="270" y2="606" stroke="#8F8D86" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="450" y1="150" x2="450" y2="606" stroke="#8F8D86" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="625" y1="150" x2="625" y2="606" stroke="#8F8D86" stroke-width="1.5" stroke-dasharray="3 3"/>
+<path d="M96 196 L264 196" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-line)"/>
+<text x="180" y="188.9" font-size="14" text-anchor="middle" fill="#5F5E5A">1 nm_request</text>
+<path d="M270 214 L276 220 L270 226 L264 220 Z" fill="#C4501F"/>
+<text x="282" y="224.9" font-size="14" fill="#5F5E5A">checks</text>
+<path d="M276 262 L444 262" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-line)"/>
+<text x="360" y="254.9" font-size="14" text-anchor="middle" fill="#5F5E5A">2 asks for admission</text>
+<path d="M450 280 L456 286 L450 292 L444 286 Z" fill="#C4501F"/>
+<text x="462" y="290.9" font-size="14" fill="#5F5E5A">checks</text>
+<path d="M456 328 L619 328" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-line)"/>
+<text x="537.5" y="320.9" font-size="14" text-anchor="middle" fill="#5F5E5A">3 challenge, via driver</text>
+<path d="M619 374 L456 374" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah-line)"/>
+<text x="537.5" y="366.9" font-size="14" text-anchor="middle" fill="#5F5E5A">4 device proof</text>
+<path d="M450 392 L456 398 L450 404 L444 398 Z" fill="#C4501F"/>
+<text x="462" y="402.9" font-size="14" fill="#5F5E5A">verifies, signs</text>
+<path d="M444 440 L276 440" fill="none" stroke="#C2416C" stroke-width="1.5" marker-end="url(#ah-pk-l)"/>
+<text x="360" y="432.9" font-size="14" text-anchor="middle" fill="#5F5E5A">5 signed admission</text>
+<path d="M276 486 L619 486" fill="none" stroke="#C4501F" stroke-width="3.5" marker-end="url(#ahh-co-l)"/>
+<text x="447.5" y="478.9" font-size="14" font-weight="600" text-anchor="middle" fill="#5F5E5A">6 write + signed admission</text>
+<path d="M625 504 L631 510 L625 516 L619 510 Z" fill="#C4501F"/>
+<text x="613" y="514.9" font-size="14" text-anchor="end" fill="#5F5E5A">rechecks; acts once</text>
+<path d="M619 552 L276 552" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="447.5" y="544.9" font-size="14" text-anchor="middle" fill="#5F5E5A">7 outcome</text>
+<path d="M264 594 L96 594" fill="none" stroke="#7A7972" stroke-width="1.5" marker-end="url(#ah-line)"/>
+<text x="180" y="586.9" font-size="14" text-anchor="middle" fill="#5F5E5A">8 receipt</text>
+<path d="M36 634 L42 640 L36 646 L30 640 Z" fill="#C4501F"/>
+<text x="24" y="644.9" font-size="14" xml:space="preserve" fill="#5F5E5A">     check: any one can refuse. The request then ends with no effect,</text>
+<text x="24" y="664.9" font-size="14" fill="#5F5E5A">and the refusal names the check, the bound and the enforcer.</text>
+<text x="24" y="684.9" font-size="14" fill="#5F5E5A">A stop skips this path: an authenticated stop needs no admission.</text>
+<text x="24" y="704.9" font-size="14" fill="#5F5E5A">No reply after step 6? The gateway looks the command up first: see recovery.</text>
+</svg>

@@ -1,0 +1,115 @@
+{
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. The eight MCP tools. A tool is listed to a principal holding any scope in 'scopes'. A principal holding stop without act may call only nm_request's stop action. openWorldHint is false throughout: every tool acts on the owner's own site.",
+ "tools": [
+  {
+   "name": "nm_describe",
+   "scopes": [
+    "observe"
+   ],
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": "../schemas/tools/nm_describe.json",
+   "outputSchema": "../schemas/tools/nm_describe.result.json"
+  },
+  {
+   "name": "nm_observe",
+   "scopes": [
+    "observe"
+   ],
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": "../schemas/tools/nm_observe.json",
+   "outputSchema": "../schemas/tools/nm_observe.result.json"
+  },
+  {
+   "name": "nm_evidence",
+   "scopes": [
+    "evidence"
+   ],
+   "annotations": {
+    "readOnlyHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": "../schemas/tools/nm_evidence.json",
+   "outputSchema": "../schemas/tools/nm_evidence.result.json"
+  },
+  {
+   "name": "nm_objective",
+   "scopes": [
+    "watch"
+   ],
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": "../schemas/tools/nm_objective.json",
+   "outputSchema": "../schemas/tools/nm_objective.result.json"
+  },
+  {
+   "name": "nm_request",
+   "scopes": [
+    "act",
+    "stop"
+   ],
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": "../schemas/tools/nm_request.json",
+   "outputSchema": "../schemas/tools/nm_request.result.json"
+  },
+  {
+   "name": "nm_routine",
+   "scopes": [
+    "act"
+   ],
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": "../schemas/tools/nm_routine.json",
+   "outputSchema": "../schemas/tools/nm_routine.result.json"
+  },
+  {
+   "name": "nm_setup",
+   "scopes": [
+    "setup"
+   ],
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": "../schemas/tools/nm_setup.json",
+   "outputSchema": "../schemas/tools/nm_setup.result.json"
+  },
+  {
+   "name": "nm_artifact",
+   "scopes": [
+    "build"
+   ],
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "inputSchema": "../schemas/tools/nm_artifact.json",
+   "outputSchema": "../schemas/tools/nm_artifact.result.json"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+proposed: obj:basil rule:button
+replayed: passed, arm by grant
+armed: rule armed, objective active
+note: wake rule:button
+ledger: wakes spent 1 | retrieval recorded | no run recorded

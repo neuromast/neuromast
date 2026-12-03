@@ -1,0 +1,360 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/grant.schema.json",
+ "title": "Grant: the owner-held limits for one principal",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Called the envelope in earlier drafts. Money has no member: no purchase tool exists.",
+ "type": "object",
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^grant:"
+  },
+  "revision": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "principal": {
+   "type": "string"
+  },
+  "route": {
+   "type": "string",
+   "pattern": "^route:"
+  },
+  "liveness": {
+   "enum": [
+    "transport",
+    "host_asserted",
+    "observed"
+   ]
+  },
+  "purchase_isolated": {
+   "type": "boolean"
+  },
+  "scopes": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "observe",
+     "evidence",
+     "watch",
+     "act",
+     "stop",
+     "setup",
+     "build"
+    ]
+   },
+   "uniqueItems": true
+  },
+  "subjects": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "purpose": {
+   "type": "string"
+  },
+  "attention": {
+   "type": "object",
+   "properties": {
+    "inputs": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "wakes_per_hour": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "wakes_per_day": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "min_hold_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "min_cooldown_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "summary_window_s": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "min_blanking_ms": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "routes": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^route:"
+     }
+    },
+    "evidence_policy_max": {
+     "enum": [
+      "none",
+      "summary",
+      "crop"
+     ]
+    },
+    "evidence_max_bytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "reserved_per_day": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "blind_after_s": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "status_every_s": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "max_rules": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "max_expiry_s": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "self_arm": {
+     "enum": [
+      "none",
+      "measured_only"
+     ]
+    },
+    "camera": {
+     "type": "object",
+     "properties": {
+      "regions": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "classes": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "retention_s": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "indicator": {
+       "const": true
+      }
+     },
+     "required": [
+      "regions",
+      "classes",
+      "retention_s",
+      "indicator"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "inputs",
+    "wakes_per_hour",
+    "wakes_per_day",
+    "min_hold_ms",
+    "min_cooldown_ms",
+    "summary_window_s",
+    "routes",
+    "evidence_policy_max",
+    "reserved_per_day",
+    "blind_after_s",
+    "max_rules",
+    "max_expiry_s",
+    "self_arm"
+   ],
+   "additionalProperties": false
+  },
+  "effects": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "pattern": "^urn:nm:thing:[0-9a-f]{16}/[a-z][a-z0-9_]{0,31}$"
+     },
+     "budget_key": {
+      "type": "string"
+     },
+     "class_max": {
+      "enum": [
+       "benign",
+       "damaging",
+       "injurious"
+      ]
+     },
+     "holds": {
+      "type": "boolean"
+     },
+     "max_starts_per_day": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "max_total": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "armed": {
+      "type": "object",
+      "properties": {
+       "approval": {
+        "type": "string",
+        "pattern": "^approval:"
+       },
+       "from": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "until": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "max_starts": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "max_total": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": {
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "idle_close_s": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "The window shuts early when no authenticated call has come from the principal for this long."
+       },
+       "repeat": {
+        "enum": [
+         "none",
+         "daily"
+        ]
+       },
+       "through": {
+        "type": "string",
+        "format": "date",
+        "description": "With repeat daily: the last day. At most 30 days after from."
+       }
+      },
+      "required": [
+       "approval",
+       "from",
+       "until",
+       "max_starts",
+       "max_total",
+       "idle_close_s"
+      ],
+      "additionalProperties": false,
+      "description": "The armed window: at most 24 hours from start to end. Host calls cannot extend or reopen it (SP-24). Each day of a daily repeat has its own count and total.",
+      "if": {
+       "properties": {
+        "repeat": {
+         "const": "daily"
+        }
+       },
+       "required": [
+        "repeat"
+       ]
+      },
+      "then": {
+       "required": [
+        "through"
+       ]
+      }
+     }
+    },
+    "required": [
+     "target",
+     "budget_key",
+     "class_max",
+     "holds",
+     "max_starts_per_day",
+     "max_total"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "expires": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "revoked": {
+   "type": "string",
+   "format": "date-time"
+  }
+ },
+ "required": [
+  "id",
+  "revision",
+  "digest",
+  "principal",
+  "route",
+  "liveness",
+  "purchase_isolated",
+  "scopes",
+  "subjects",
+  "purpose",
+  "attention",
+  "effects",
+  "expires"
+ ],
+ "additionalProperties": false,
+ "if": {
+  "properties": {
+   "liveness": {
+    "enum": [
+     "transport",
+     "host_asserted"
+    ]
+   }
+  },
+  "required": [
+   "liveness"
+  ]
+ },
+ "then": {
+  "properties": {
+   "effects": {
+    "items": {
+     "required": [
+      "armed"
+     ],
+     "properties": {
+      "class_max": {
+       "const": "benign"
+      },
+      "holds": {
+       "const": false
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "id": "occ:basil-dry-0007",
+ "kind": "wake",
+ "origin": "sensor",
+ "objective": "obj:basil",
+ "rule": "rule:basil-dry",
+ "at": "2026-11-23T07:10:00Z",
+ "journal_rev": 260,
+ "cursor": "j260",
+ "subject": "basil",
+ "facts": [
+  {
+   "subject": "basil",
+   "fact": "soil_raw",
+   "value": 26340,
+   "state": "fresh"
+  },
+  {
+   "subject": "basil",
+   "fact": "moisture_index",
+   "value": 0.22,
+   "unit": "/",
+   "state": "fresh"
+  }
+ ],
+ "counts": {
+  "fired": 1,
+  "suppressed": 0,
+  "collapsed": 0
+ }
+}

@@ -1,0 +1,9 @@
+name = "camera-check"
+family = "jetson"
+label = "scripted"
+shows = "Time local live capture with zero frame retention"
+capabilities = ["state"]
+acts = false
+run = "uv run python examples/jetson/camera-check/client.py"
+output = "output.txt"
+results = ["results.real.json"]

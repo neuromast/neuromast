@@ -1,0 +1,37 @@
+{
+ "id": "obj:basil",
+ "revision": 3,
+ "digest": "sha256:1a25986135860ea856c08669546c5cf5dd2d4a8a9260b32f46c81caaead133bb",
+ "author": "agent:claude-code-1",
+ "words": "Look after the basil. Tell me in the morning unless it is urgent.",
+ "subjects": [
+  "basil"
+ ],
+ "sources": [
+  "urn:nm:thing:31b611ee33e02a2d/soil_raw"
+ ],
+ "maintain": [
+  {
+   "fact": "moisture_index",
+   "builder": "calibrate@1"
+  },
+  {
+   "fact": "moisture_trend",
+   "builder": "window@1",
+   "params": {
+    "span_s": 86400
+   }
+  }
+ ],
+ "rules": [
+  "rule:basil-dry",
+  "rule:basil-morning"
+ ],
+ "tell": {
+  "default": "summary",
+  "route": "route:claude-code"
+ },
+ "review": "2027-02-22",
+ "expires": "2027-05-22T00:00:00Z",
+ "state": "active"
+}

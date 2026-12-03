@@ -1,0 +1,9 @@
+name = "local-search"
+family = "jetson"
+label = "scripted"
+shows = "Rank local gateway facts and notes for a text query"
+capabilities = ["state"]
+acts = false
+run = "uv run python examples/jetson/local-search/client.py"
+output = "output.txt"
+results = ["results.real.json", "recorded.json"]

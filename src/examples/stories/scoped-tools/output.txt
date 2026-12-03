@@ -1,0 +1,3 @@
+read grant: nm_describe nm_observe
+act grant: nm_describe nm_observe nm_objective nm_request nm_routine nm_setup
+Refused by gateway: your grant does not allow this. Next: this needs scope act or stop; your grant holds observe. This server runs the simulator: serve with --act for the act grant.

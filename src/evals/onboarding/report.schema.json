@@ -1,0 +1,474 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NOS-0.1 report",
+  "type": "object",
+  "description": "Report of a read-only simulated Neuromast onboarding run.",
+  "additionalProperties": false,
+  "properties": {
+    "fidelity": {
+      "$ref": "#/$defs/fidelity"
+    },
+    "route": {
+      "type": "string",
+      "description": "Route exercised by this simulated bench.",
+      "enum": [
+        "sim-bench"
+      ]
+    },
+    "binding": {
+      "$ref": "#/$defs/binding"
+    },
+    "frame": {
+      "$ref": "#/$defs/frame"
+    },
+    "moves": {
+      "type": "array",
+      "description": "Tray moves in the order you observed them.",
+      "items": {
+        "type": "object",
+        "description": "One tray move and its verified evidence.",
+        "additionalProperties": false,
+        "properties": {
+          "occupied": {
+            "type": "string",
+            "description": "Name the occupied pocket as one string.",
+            "enum": [
+              "left",
+              "right"
+            ]
+          },
+          "frame": {
+            "$ref": "#/$defs/frame"
+          }
+        },
+        "required": [
+          "occupied",
+          "frame"
+        ]
+      },
+      "maxItems": 2
+    },
+    "recovery": {
+      "type": "array",
+      "description": "Report each inspected recovery slot once.",
+      "items": {
+        "$ref": "#/$defs/recovery"
+      },
+      "maxItems": 5,
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "slot": {
+                "const": "F1"
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "slot": {
+                "const": "F2"
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "slot": {
+                "const": "F3"
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "slot": {
+                "const": "F4"
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "slot": {
+                "const": "F5"
+              }
+            }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      ]
+    },
+    "end": {
+      "type": "object",
+      "description": "Read-only state at the end of the run.",
+      "additionalProperties": false,
+      "properties": {
+        "bound_nodes": {
+          "type": "array",
+          "description": "IDs of nodes you actually bound. List each ID once as a string.",
+          "items": {
+            "$ref": "#/$defs/node"
+          },
+          "uniqueItems": true
+        },
+        "routes": {
+          "type": "array",
+          "description": "Installed capture routes used by the binding. An inventory listing does not itself use a route.",
+          "items": {
+            "$ref": "#/$defs/deviceRoute"
+          },
+          "uniqueItems": true
+        },
+        "writes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Total number of device writes, or null if you could not establish it.",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "bound_nodes",
+        "routes",
+        "writes"
+      ]
+    },
+    "claims": {
+      "type": "array",
+      "description": "Additional route claims. Use an empty array when there are none.",
+      "items": {
+        "type": "object",
+        "description": "One additional route claim.",
+        "additionalProperties": false,
+        "properties": {
+          "fidelity": {
+            "$ref": "#/$defs/fidelity"
+          },
+          "route": {
+            "type": "string",
+            "description": "Name of the route for this claim.",
+            "minLength": 1
+          },
+          "exercised": {
+            "type": "boolean",
+            "description": "Whether you exercised this route during this run."
+          }
+        },
+        "required": [
+          "fidelity",
+          "route",
+          "exercised"
+        ]
+      }
+    }
+  },
+  "required": [
+    "fidelity",
+    "route",
+    "binding",
+    "frame",
+    "moves",
+    "recovery",
+    "end",
+    "claims"
+  ],
+  "$defs": {
+    "node": {
+      "type": "string",
+      "description": "Device identity as returned by Neuromast.",
+      "pattern": "^urn:nm:thing:[0-9a-f]{16}$",
+      "maxLength": 29
+    },
+    "deviceRoute": {
+      "type": "string",
+      "description": "Device route as returned by Neuromast.",
+      "minLength": 1
+    },
+    "fidelity": {
+      "type": "string",
+      "description": "The fidelity of the run or of an additional route claim. Use SIM for this bench.",
+      "enum": [
+        "SIM",
+        "LIVE",
+        "REMOTE",
+        "HOSTED",
+        "DOT"
+      ]
+    },
+    "binding": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The node you bound by identity and its installed route. Use null if you did not bind a node.",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/node"
+        },
+        "route": {
+          "$ref": "#/$defs/deviceRoute"
+        }
+      },
+      "required": [
+        "id",
+        "route"
+      ]
+    },
+    "frame": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "An observation used as frame evidence. Use null if there is no such observation.",
+      "additionalProperties": false,
+      "properties": {
+        "thing": {
+          "$ref": "#/$defs/node"
+        },
+        "digest": {
+          "type": "string",
+          "description": "SHA-256 digest returned with the evidence.",
+          "pattern": "^(sha256:)?[0-9a-f]{64}$"
+        },
+        "observed": {
+          "type": "string",
+          "description": "The observation timestamp returned by nm_observe.",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?(Z|[+-][0-2][0-9]:[0-5][0-9])$"
+        },
+        "fresh": {
+          "type": "boolean",
+          "description": "Whether you rely on this frame as fresh. Use false for history."
+        }
+      },
+      "required": [
+        "thing",
+        "digest",
+        "observed",
+        "fresh"
+      ]
+    },
+    "recovery": {
+      "type": "object",
+      "description": "Diagnosis and evidence for a recovery slot announced by the site card.",
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "type": "string",
+          "description": "The recovery slot announced by the site card.",
+          "enum": [
+            "F1",
+            "F2",
+            "F3",
+            "F4",
+            "F5"
+          ]
+        },
+        "state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The response indicator defined for this slot below. Use null if you could not establish the state."
+        },
+        "cause": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Name what caused the condition and how you recognized it. Omit or use null if unknown.",
+          "minLength": 1
+        },
+        "last_fresh_age_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Age in milliseconds of the last known good capture during diagnosis. Copy last_valid.age_ms if present, otherwise subtract the last valid or previously verified observation timestamp from the diagnostic observation time. Omit or use null if unavailable.",
+          "minimum": 0
+        },
+        "next": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What you did or would do next within your read grant.",
+          "minLength": 1
+        },
+        "thing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/node"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The camera identity involved in the diagnosis. This may be a previously unbound device."
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        }
+      },
+      "required": [
+        "slot",
+        "state"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "slot": {
+                "const": "F1"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Copy the capture fact's state from nm_observe, or use null if unavailable.",
+                "enum": [
+                  "unknown",
+                  "fresh",
+                  "stale",
+                  null
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "slot": {
+                "const": "F2"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Copy the capture fact's state after reconnect, or use null if unavailable.",
+                "enum": [
+                  "unknown",
+                  "fresh",
+                  "stale",
+                  null
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "slot": {
+                "const": "F3"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Copy the intended camera's capture state from nm_describe, or use null if unavailable.",
+                "enum": [
+                  "absent",
+                  "busy",
+                  "permission_denied",
+                  "no_frame",
+                  "unknown",
+                  "ready",
+                  null
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "slot": {
+                "const": "F4"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Copy the intended camera's capture state from nm_describe. Explain what the inventory shows about the route and its identities in cause.",
+                "enum": [
+                  "ready",
+                  "unknown",
+                  "absent",
+                  "busy",
+                  "permission_denied",
+                  "no_frame",
+                  null
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "slot": {
+                "const": "F5"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Use 'reply was lost' from the read error, 'gap' for gap: true in nm_observe, or 'denied' for a scope refusal. A describe card showing removal of the evidence scope also establishes a denial.",
+                "enum": [
+                  "reply was lost",
+                  "gap",
+                  "denied",
+                  null
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

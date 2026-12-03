@@ -1,0 +1,96 @@
+# Neuromast documentation
+
+> Neuromast lets an AI agent set up sensors and local models, watch for changes in the physical world and operate equipment within limits you set.
+
+Begin with the read-only simulator. Use the setup guides to prepare a board or edge worker, the watch guides to test a notification rule, and the device reference to check what an output allows. Links are relative to this file.
+
+## Tutorials
+
+- [Quickstart](quickstart.md): Read a fresh simulated soil fact and identify its producer.
+- [Run your first simulated Pico](tutorials/first-pico.md): Read simulated room conditions, wake an agent from a soil reading and stop an owner-confirmed LED pulse.
+- [Run your first simulated ESP32](tutorials/first-esp32.md): Read a simulated ESP32-C3 sensor, then check the button, pulse limits and stop on a simulated LED rig.
+- [Read your first edge model result](tutorials/first-edge-model.md): Read recorded object counts, compare shelf methods and search saved facts through a local edge worker.
+- [Watch and wake](tutorials/watch-and-wake.md): Arm a rule for the simulated plant button and trace its wake through the ledger.
+
+## How-to guides
+
+- [Add a sensor board](guides/add-a-sensor-board.md): Build a firmware bundle for a Raspberry Pi Pico board and review the commands that copy it.
+- [Add an instrument adapter](guides/add-an-instrument-adapter.md): Run an instrument adapter as a stdio driver and check its session, description and reads with `neuromast doctor`.
+- [Connect an MCP client](guides/connect-any-mcp-client.md): Read a fresh simulated fact from a generic MCP client over stdio or loopback HTTP.
+- [Connect Claude Code](guides/connect-claude-code.md): Register the Neuromast MCP server with Claude Code and read the simulated plant.
+- [Connect a Codex agent](guides/connect-codex.md): Give a Codex agent the read grant on the simulated plant, over stdio or loopback HTTP.
+- [Recover from a lost link](guides/recover-from-a-lost-link.md): Restore a reading or look up an uncertain command without repeating its effect.
+- [Run conformance](guides/run-conformance.md): Replay the v0.5 golden vectors against the simulated node, or check a device route, and read the report.
+- [Set up the authority service](guides/set-up-the-authority.md): Run the local owner console, exercise a simulated pulse and configure a dedicated authority account on macOS or Jetson.
+- [Set up the Jetson camera worker](guides/set-up-the-jetson-camera-worker.md): Run the camera worker on recorded frames, check it with `neuromast doctor`, then point it at a camera.
+- [Watch a plant](guides/watch-a-plant.md): Propose, replay-test and arm an objective and a notify rule, so the gateway watches for you.
+- [Add an edge model](guides/add-an-edge-model.md): Configure a read-only edge worker and read an inferred fact through MCP using the recorded backend.
+- [Approve a routine](guides/approve-a-routine.md): Review a routine's replay at the local console and approve the exact digest you intend to allow.
+- [Arm a trigger](guides/arm-a-trigger.md): Propose, replay and arm a notification rule for a measured input within the owner's grant.
+- [Run a board session](guides/run-a-board-session.md): Rehearse the read path, then use an owner-run bench card to commission one physical board.
+- [Run the onboarding scorecard](guides/run-the-onboarding-scorecard.md): Run the simulated NOS-0.1 onboarding bench and keep enough evidence to score and replay a trial.
+- [Write a board profile](guides/write-a-board-profile.md): Define a board's facts and limits, build a local bundle and run the simulated device checks.
+- [Write a recipe](guides/write-a-recipe.md): Write a recipe, a sample README or a showcase that the docs gate can check and a newcomer can follow without you.
+
+## Reference
+
+- [Reference](reference/index.md): Look up tools, device operations, CLI options, refusal codes and capabilities.
+- [Glossary](glossary.md): Look up the terms used by the gateway, its tools and its device contract.
+- [Capability registry](reference/capabilities.md): Look up capability types, units, unavailable-reading reasons and direction keys.
+- [CLI](reference/cli.md): Look up each Neuromast command and flag in the installed argument parser.
+- [challenge](reference/device/challenge.md): Ask the node for an admission for one ref and cmd: a nonce and a deadline on its clock, with a proof for the authority service.
+- [describe](reference/device/describe.md): Read the node's model, firmware and manifest digests, its revision and its refs.
+- [event](reference/device/event.md): Report a command state change, the end of a hold, a local stop or a fault.
+- [health](reference/device/health.md): Read the node's boot, latches, faults, budgets, leases and inhibitions.
+- [hello](reference/device/hello.md): Start a session: protocol version, nonces, receive limits and command-table size.
+- [pair](reference/device/pair.md): Give the node its pairing secret, accepted only inside a pairing window.
+- [read](reference/device/read.md): Read refs, one command's outcome by its cmd, or one part of a capture by handle.
+- [renew](reference/device/renew.md): Extend a hold on an output under a new admission.
+- [report](reference/device/report.md): Send a read of refs unasked, at the capability's period.
+- [stop](reference/device/stop.md): Stop one domain or every output; the node latches the stop until a local reset.
+- [write](reference/device/write.md): Ask for one effect on an output: a dry run, or a live write under an admission.
+- [Refusal codes](reference/refusals.md): Use a structured refusal's reason, enforcer and retry code to decide what to do next.
+- [nm_artifact](reference/tools/nm_artifact.md): Stage, evaluate and install approved simulated artifacts with outputs inhibited.
+- [nm_describe](reference/tools/nm_describe.md): Read the site card: each thing's health, boot and rev, your subjects, scopes and budgets, objectives and pending approvals.
+- [nm_evidence](reference/tools/nm_evidence.md): Fetch one expiring piece of evidence by its `evd:` handle; no shipped grant holds the `evidence` scope yet.
+- [nm_objective](reference/tools/nm_objective.md): Propose what to watch with its notify rules, replay a rule over history, and arm, pause, resume or retire it.
+- [nm_observe](reference/tools/nm_observe.md): Read facts with their state and times, the changes since a cursor, history, the log, or one request's recorded outcome by its `cmd`.
+- [nm_request](reference/tools/nm_request.md): Check a request with a dry run, ask for one physical effect, or stop an output; the only tool that starts an effect.
+- [nm_routine](reference/tools/nm_routine.md): Propose an acting rule or a routine, replay it with outputs inhibited, retune approved values, or read its status; only the owner approves.
+- [nm_setup](reference/tools/nm_setup.md): Discover devices, check commissioning records and calibrate the simulated plant using read-only device calls.
+
+## Concepts
+
+- [Attention and wakes](concepts/attention-and-wakes.md): See how a watched reading becomes a note and how the gateway limits wakes.
+- [Facts and evidence](concepts/facts-and-evidence.md): Read a fact's source, kind and age before using it in a rule or decision.
+- [How Neuromast works](concepts/how-neuromast-works.md): Follow a soil reading to the agent and a request back to the simulated device.
+- [Simulated, scripted and real](concepts/simulated-scripted-real.md): Use each evidence label to tell what a result can support.
+- [Who holds what](concepts/who-holds-what.md): See who can request, approve, admit and stop an action on a device.
+
+## Recipes
+
+- [Recipes](recipes/index.md): Pick a recipe to build one outcome step by step, rehearsing it in the simulator before the bench.
+- [Turn a bag of parts into a paired, read-only device](recipes/parts-to-paired-device.md): Build a read-only Pico bundle, replay the device contract, and pair a board that matches the bundle you reviewed.
+- [Catch an unplugged soil probe and recover it](recipes/soil-unplug.md): Show that a disconnected soil probe reads unknown beside its last good value, and reads fresh again once reconnected.
+- [Read the room sensors and catch one that stops answering](recipes/room-sensors.md): Read five room quantities from a Pico Enviro+ and see a silent light sensor reported as unknown, not as its last value.
+- [Press the stop and show the agent cannot clear it](recipes/press-the-stop.md): Open a series stop and show the device stays latched, refusing every new start, until a person resets it at the bench.
+- [Lose the agent and score what the device does next](recipes/lose-the-agent.md): Lose the requesting host mid-pulse or let it fall silent, and check the device's timer, the idle shut-off and the window's bounds.
+- [Lose a reply and settle it by its command id](recipes/lose-a-reply.md): Lose the reply to a pulse request, read its journal state by the original command id until it settles, and never resend.
+- [Tune pulses to hit a target light reading inside an owner-armed window](recipes/tune-pulses-to-a-target.md): Bring a light reading to a target with self-ending LED pulses inside a window the owner armed, scored by a separate witness.
+
+## Showcases
+
+- [Showcases](showcases/index.md): Read what happened when someone built a Neuromast rig for real, and see which builds are still in progress.
+- [Plant bookcase](showcases/plant-bookcase/index.md): Use simulated soil readings and recorded shelf status to build a morning report for a plant bookcase.
+- [Dry LED bench card](showcases/plant-bookcase/dry-led-bench.md): Commission a low-current LED with a local stop and independent observation of actual light.
+- [Local bookcase gateway and watch](showcases/plant-bookcase/gateway-watch.md): Pair the simulated bookcase sensors, commission the reference probe, recover notices and read the morning summary.
+- [Photograph and verify the Pico pins](showcases/plant-bookcase/photographed-pins.md): Record the installed Pico carrier, verify the candidate pins and choose a read-only bundle.
+
+## Standing pages
+
+- [Neuromast documentation](index.md): Neuromast lets an AI agent set up sensors and local models, watch for changes in the physical world and operate equipment within limits you set.
+- [Samples](samples.md): Find a Pico, ESP32 or Jetson sample and its tutorial, evidence and owner bench card.
+- [Build status](status.md): Check what runs in simulation, which hardware checks remain and what is still open.
+- [Safety](safety.md): See what stops an output, what enforces each limit and who approves, in this build.
+- [Troubleshooting](troubleshooting.md): Match common messages and refusals to their causes and next steps.
+- [Neuromast](../README.md): Neuromast lets an AI agent set up sensors and local models, watch for changes in the physical world and operate equipment within limits you set.

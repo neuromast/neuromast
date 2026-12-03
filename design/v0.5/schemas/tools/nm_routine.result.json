@@ -1,0 +1,338 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_routine.result.json",
+ "title": "nm_routine: structuredContent",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: act. Returns proposed digests, outputs-inhibited replay results, journalled retunes and current status. Approval happens only at the console.",
+ "type": "object",
+ "properties": {
+  "action": {
+   "enum": [
+    "propose",
+    "test",
+    "retune",
+    "status",
+    "list"
+   ]
+  },
+  "journal_rev": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^(rule|routine):"
+  },
+  "digest": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "state": {
+   "enum": [
+    "proposed",
+    "tested",
+    "approved",
+    "armed",
+    "paused",
+    "suspended",
+    "expired",
+    "retired"
+   ]
+  },
+  "where": {
+   "const": "console"
+  },
+  "rule": {
+   "$ref": "../rule.schema.json"
+  },
+  "routine": {
+   "$ref": "../routine.schema.json"
+  },
+  "rules": {
+   "type": "array",
+   "items": {
+    "$ref": "../rule.schema.json"
+   }
+  },
+  "routines": {
+   "type": "array",
+   "items": {
+    "$ref": "../routine.schema.json"
+   }
+  },
+  "approval": {
+   "type": "string",
+   "pattern": "^approval:[A-Za-z0-9_.:-]+$"
+  },
+  "tuned": {
+   "type": "object",
+   "minProperties": 1,
+   "propertyNames": {
+    "pattern": "^(hold_ms|cooldown_ms|value:[a-z][a-z0-9_]{0,31})$"
+   },
+   "additionalProperties": {
+    "type": "number"
+   }
+  },
+  "replay": {
+   "type": "object",
+   "properties": {
+    "from": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "until": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "samples": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "fired": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "would_exceed_budget": {
+     "type": "boolean"
+    },
+    "outputs_inhibited": {
+     "const": true
+    },
+    "passed": {
+     "type": "boolean"
+    },
+    "reasons": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "from",
+    "until",
+    "samples",
+    "fired",
+    "would_exceed_budget",
+    "outputs_inhibited",
+    "passed"
+   ],
+   "additionalProperties": false
+  },
+  "refused": {
+   "$ref": "../refusal.schema.json"
+  }
+ },
+ "required": [
+  "action",
+  "journal_rev"
+ ],
+ "additionalProperties": false,
+ "allOf": [
+  {
+   "if": {
+    "required": [
+     "refused"
+    ]
+   },
+   "then": {
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "id",
+      "refused"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "propose"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "id",
+     "digest",
+     "state",
+     "where"
+    ],
+    "oneOf": [
+     {
+      "required": [
+       "rule"
+      ]
+     },
+     {
+      "required": [
+       "routine"
+      ]
+     }
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "id",
+      "digest",
+      "state",
+      "where",
+      "rule",
+      "routine"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "test"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "id",
+     "digest",
+     "state",
+     "replay"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "id",
+      "digest",
+      "state",
+      "replay"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "retune"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "id",
+     "digest",
+     "state",
+     "tuned"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "id",
+      "digest",
+      "state",
+      "tuned"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "status"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "id",
+     "digest",
+     "state"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "id",
+      "digest",
+      "state",
+      "rule",
+      "routine",
+      "approval",
+      "tuned"
+     ]
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "action": {
+      "const": "list"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "not": {
+     "required": [
+      "refused"
+     ]
+    }
+   },
+   "then": {
+    "required": [
+     "rules",
+     "routines"
+    ],
+    "propertyNames": {
+     "enum": [
+      "action",
+      "journal_rev",
+      "rules",
+      "routines"
+     ]
+    }
+   }
+  }
+ ]
+}

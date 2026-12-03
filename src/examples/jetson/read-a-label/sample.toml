@@ -1,0 +1,9 @@
+name = "read-a-label"
+family = "jetson"
+label = "scripted"
+shows = "Read fixed tokens on a generated label card"
+capabilities = ["state"]
+acts = false
+run = "uv run python examples/jetson/read-a-label/client.py"
+output = "output.txt"
+results = ["results.real.json", "recorded.json"]

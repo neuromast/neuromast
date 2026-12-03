@@ -1,0 +1,81 @@
+{
+ "mode": "changes",
+ "journal_rev": 262,
+ "cursor": "j262",
+ "facts": [
+  {
+   "subject": "basil",
+   "fact": "moisture_index",
+   "value": 0.22,
+   "unit": "/",
+   "kind": "computed",
+   "state": "fresh",
+   "observed": "2026-11-23T07:09:00Z",
+   "produced": "2026-11-23T07:09:01Z",
+   "valid_until": "2026-11-23T07:12:00Z",
+   "producer": "builder:calibrate@1",
+   "inputs": [
+    "urn:nm:thing:31b611ee33e02a2d/soil_raw#b7.655"
+   ],
+   "cal": "cal:3#a1c9",
+   "attest": "vouched",
+   "journal_rev": 259
+  }
+ ],
+ "notes": [
+  {
+   "id": "occ:basil-dry-0007",
+   "kind": "wake",
+   "origin": "sensor",
+   "objective": "obj:basil",
+   "rule": "rule:basil-dry",
+   "at": "2026-11-23T07:10:00Z",
+   "journal_rev": 260,
+   "cursor": "j260",
+   "subject": "basil",
+   "facts": [
+    {
+     "subject": "basil",
+     "fact": "soil_raw",
+     "value": 26340,
+     "state": "fresh"
+    },
+    {
+     "subject": "basil",
+     "fact": "moisture_index",
+     "value": 0.22,
+     "unit": "/",
+     "state": "fresh"
+    }
+   ],
+   "counts": {
+    "fired": 1,
+    "suppressed": 0,
+    "collapsed": 0
+   }
+  }
+ ],
+ "entries": [
+  {
+   "kind": "receipt",
+   "id": "rcpt:0218",
+   "journal_rev": 218,
+   "at": "2026-11-22T19:04:10Z",
+   "cmd": "c8",
+   "target": "urn:nm:thing:31b611ee33e02a2d/lamp",
+   "state": "completed"
+  },
+  {
+   "kind": "note",
+   "id": "occ:basil-dry-0007",
+   "journal_rev": 260,
+   "at": "2026-11-23T07:10:00Z"
+  },
+  {
+   "kind": "retrieval",
+   "id": "ret:0041",
+   "journal_rev": 261,
+   "at": "2026-11-23T07:10:20Z"
+  }
+ ]
+}

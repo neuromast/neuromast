@@ -1,0 +1,7 @@
+simulated temperature 21.5 Cel | <age> ms | <thing>/temperature
+simulated humidity 56 %RH | <age> ms | <thing>/humidity
+simulated pressure 101300 Pa | <age> ms | <thing>/pressure
+simulated gas_resistance 16000 Ohm | <age> ms | <thing>/gas_resistance
+simulated illuminance 123.25 lx | <age> ms | <thing>/illuminance
+simulated illuminance unknown / no_response
+simulated still fresh after the fault: temperature, humidity, pressure, gas_resistance

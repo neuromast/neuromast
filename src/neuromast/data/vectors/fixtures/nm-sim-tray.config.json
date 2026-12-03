@@ -1,0 +1,8 @@
+{
+ "thing": "urn:nm:thing:2f6d0b93a1c4e857",
+ "launched_by": "driver_host",
+ "config": {
+  "camera": "/dev/video0",
+  "crop": "80,60,480,360"
+ }
+}

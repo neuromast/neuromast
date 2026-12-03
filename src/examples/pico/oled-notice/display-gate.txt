@@ -1,0 +1,8 @@
+Scripted candidate circuit
+GP15 -> stop contact A (NC) -> active-high enable (pull-down) on both gates
+3V3  -> load switch with discharge -> OLED VCC
+GP4  <-> off-isolating bus switch <-> OLED SDA
+GP5  <-> off-isolating bus switch <-> OLED SCL
+3V3  -> stop contact B (NC) -> GP16 (pull-down)
+3V3  -> momentary button (NO) -> GP10 (pull-down)
+GND  -> common return

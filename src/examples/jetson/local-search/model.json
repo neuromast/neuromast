@@ -1,0 +1,28 @@
+{
+  "label": "scripted",
+  "id": "sentence-transformers/all-MiniLM-L6-v2",
+  "source": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "digest": "sha256:4278337fd0ff3c68bfb6291042cad8ab363e1d9fbc43dcb499fe91c871902474",
+  "licence": "Apache-2.0",
+  "provenance": "provenanced",
+  "input": {
+    "max_tokens": 256,
+    "format": "UTF-8"
+  },
+  "runtime": {
+    "name": "ONNX Runtime / Tokenizers",
+    "version": "1.32.0 / 0.22.2",
+    "device": "cpu",
+    "precision": "dynamic int8"
+  },
+  "weights": "onnx/model_qint8_arm64.onnx",
+  "files": [
+    "onnx/model_qint8_arm64.onnx",
+    "tokenizer.json"
+  ],
+  "packages": [
+    "onnxruntime==1.32.0",
+    "tokenizers==0.22.2",
+    "numpy==2.5.5"
+  ]
+}

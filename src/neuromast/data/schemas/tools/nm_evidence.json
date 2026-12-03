@@ -1,0 +1,19 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://neuromast.example/schemas/v0.5/tools/nm_evidence.json",
+ "title": "nm_evidence: input",
+ "$comment": "DRAFT. Neuromast v0.5 revision 3 (final draft for owner review), 22 November 2026. Not approved by the owner. Nothing has run on real hardware. See ../DEVICE-CONTRACT.md and ../SPEC-v0.5-draft.md.",
+ "description": "Scope: evidence. One expiring crop, trace, excerpt or run result. Authorisation is rechecked at release.",
+ "type": "object",
+ "properties": {
+  "handle": {
+   "type": "string",
+   "minLength": 1,
+   "pattern": "^evd:[A-Za-z0-9_.-]{4,48}$"
+  }
+ },
+ "required": [
+  "handle"
+ ],
+ "additionalProperties": false
+}

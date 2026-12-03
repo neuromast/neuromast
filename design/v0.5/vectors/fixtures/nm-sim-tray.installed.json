@@ -1,0 +1,145 @@
+{
+ "@context": [
+  "https://www.w3.org/2022/wot/td/v1.1",
+  "https://neuromast.example/ns/v0.5/context.jsonld"
+ ],
+ "id": "urn:nm:thing:2f6d0b93a1c4e857",
+ "title": "Calibration tray camera (simulated worker)",
+ "version": {
+  "model": "nm-sim-tray@0.1.0",
+  "instance": "1"
+ },
+ "base": "nm+stdio://tray-1/",
+ "securityDefinitions": {
+  "local": {
+   "scheme": "nosec"
+  }
+ },
+ "security": [
+  "local"
+ ],
+ "nm:site": {
+  "installation": "tray-1",
+  "binding": "stdio/nm05",
+  "sec": "os",
+  "attest": "none",
+  "signer": "gateway:bench-mac",
+  "manifest": "sha256:27bda1c10724b89a8aa178a38d3d69a0ad0cbc5bc63a9ff85238244cc65eba30",
+  "fw": "sha256:38681283e6b16ff5180db5c8eaef0c122bd9e3ad00bf9cb8422ab303098cbade"
+ },
+ "properties": {
+  "tray": {
+   "type": "object",
+   "readOnly": true,
+   "observable": true,
+   "nm:type": "detect",
+   "nm:kind": "inferred",
+   "nm:fresh": {
+    "period_s": 30,
+    "max_age_s": 90
+   },
+   "nm:detect": {
+    "regions": [
+     "p1",
+     "p2",
+     "p3",
+     "p4"
+    ],
+    "classes": [
+     "empty",
+     "occupied"
+    ],
+    "min_cov": 0.8,
+    "model": "sha256:7fb593880e26a8bdac6e6adc686b0dc07c85aeee65a75c824d6cc2a2b0982ab0"
+   },
+   "forms": [
+    {
+     "href": "tray",
+     "op": [
+      "readproperty",
+      "observeproperty"
+     ]
+    }
+   ],
+   "nm:site": {
+    "subject": "tray",
+    "camera": {
+     "purpose": "Which tray pockets are empty",
+     "mask": "everything outside the tray outline",
+     "retention_s": 600,
+     "indicator": true
+    }
+   }
+  },
+  "tray_frame": {
+   "type": "object",
+   "readOnly": true,
+   "nm:type": "capture",
+   "nm:capture": {
+    "media": "image/jpeg",
+    "max_bytes": 200000,
+    "ttl_s": 600,
+    "masked": true
+   },
+   "forms": [
+    {
+     "href": "tray_frame",
+     "op": [
+      "readproperty"
+     ]
+    }
+   ],
+   "nm:site": {
+    "subject": "tray",
+    "camera": {
+     "purpose": "Which tray pockets are empty",
+     "mask": "everything outside the tray outline",
+     "retention_s": 600,
+     "indicator": true
+    }
+   }
+  },
+  "lens": {
+   "type": "string",
+   "enum": [
+    "clear",
+    "covered"
+   ],
+   "readOnly": true,
+   "observable": true,
+   "nm:type": "state",
+   "nm:kind": "measured",
+   "nm:fresh": {
+    "period_s": 30,
+    "max_age_s": 90
+   },
+   "forms": [
+    {
+     "href": "lens",
+     "op": [
+      "readproperty",
+      "observeproperty"
+     ]
+    }
+   ],
+   "nm:site": {
+    "subject": "tray"
+   }
+  }
+ },
+ "actions": {},
+ "nm:compute": {
+  "board": "jetson-orin-nano-8gb",
+  "os": "jetpack-6.2",
+  "runtimes": {
+   "onnxruntime": "1.20.1",
+   "tensorrt": "10.3.0"
+  },
+  "ram_free_mb": 5200,
+  "storage_free_mb": 41000,
+  "thermal_c": 48.5,
+  "camera_modes": [
+   "640x480@15"
+  ]
+ }
+}

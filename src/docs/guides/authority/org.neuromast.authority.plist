@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+    "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>org.neuromast.authority</string>
+  <key>UserName</key><string>nmauthority</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/neuromast/.venv/bin/python</string>
+    <string>-I</string><string>-m</string><string>neuromast.gateway.authority</string>
+    <string>--db</string><string>/var/db/nmauthority/authority.db</string>
+    <string>--socket</string><string>/var/run/nmauthority/rpc</string>
+    <string>--gateway-uid</string><string>GATEWAY_UID</string>
+    <string>--agent-uid</string><string>AGENT_UID</string>
+    <string>--console-port</string><string>8766</string>
+    <string>--console-cert</string><string>/var/db/nmauthority/console-cert.pem</string>
+    <string>--console-key</string><string>/var/db/nmauthority/console-key.pem</string>
+    <string>--console-client-ca</string><string>/var/db/nmauthority/owner-ca.pem</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>

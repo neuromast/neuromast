@@ -1,0 +1,67 @@
+# Run on MicroPython Unix from a built ESP32 bundle, before adding any host paths.
+import sys
+
+sys.path.insert(0, ".")
+from main import Firmware
+
+
+class Console:
+    def __init__(self):
+        self.input = bytearray()
+        self.output = []
+
+    def ready(self):
+        return bool(self.input)
+
+    def read(self, count):
+        chunk = bytes(self.input[:count])
+        self.input = self.input[count:]
+        return chunk
+
+    def write(self, data):
+        self.output.append(data)
+        return len(data)
+
+
+def main(reference):
+    sys.path.append(reference)
+    import replay
+
+    class FixtureBoard(replay.Plant):
+        def button_pressed(self):
+            return False
+
+    class ThroughConsole:
+        def __init__(self, node, clock):
+            self.node = node
+            self.console = Console()
+            self.firmware = Firmware(node, node.board, clock, self.console, self.console,
+                                     self.console.ready)
+
+        def feed(self, data):
+            self.console.input.extend(data)
+            while self.console.ready():
+                self.firmware.step()
+            sent = self.console.output
+            self.console.output = []
+            return sent
+
+        def __getattr__(self, name):
+            return getattr(self.node, name)
+
+        def __setattr__(self, name, value):
+            if name == "seq":
+                self.node.seq = value
+            else:
+                object.__setattr__(self, name, value)
+
+    # The plant has its own manifest and scripted world changes. Reuse the exact
+    # upstream verifier and substitute only the loop between incoming bytes and C1.
+    class ESP32Replay(replay.Replay):
+        def reboot(self):
+            super().reboot()
+            self.node = ThroughConsole(self.node, self.clock)
+
+    replay.Plant = FixtureBoard
+    replay.Replay = ESP32Replay
+    return replay.main()

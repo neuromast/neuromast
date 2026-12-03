@@ -1,0 +1,1 @@
+uv run pytest -q tests/gateway/test_executor.py::test_a_silent_host_shuts_the_window_for_the_day tests/gateway/test_executor.py::test_the_servers_own_note_polling_keeps_no_window_open tests/gateway/test_executor.py::test_a_host_that_keeps_calling_gains_nothing_past_the_window_count

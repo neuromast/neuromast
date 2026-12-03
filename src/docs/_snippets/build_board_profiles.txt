@@ -1,0 +1,3 @@
+scripted Pico: bundle and manifest built
+scripted ESP32: bundle and manifest built
+simulated plant: vector replay passed (no profile read)

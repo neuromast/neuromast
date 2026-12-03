@@ -1,0 +1,17 @@
+{
+ "thing": "urn:nm:thing:5c0e9a41b7d2f386",
+ "launched_by": "authority",
+ "config": {
+  "address": "192.0.2.10",
+  "access_code": {
+   "secret_fd": 3
+  }
+ },
+ "ops": {
+  "print": [
+   "pause",
+   "resume",
+   "cancel"
+  ]
+ }
+}

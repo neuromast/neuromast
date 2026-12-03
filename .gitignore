@@ -1,0 +1,22 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+build/
+.env
+.env.*
+
+# Build output: rebuild with python3 guidebook/build.py and guidebook/diagrams/build-preview.sh
+/guidebook/neuromast-guidebook.html
+/guidebook/diagrams/preview.html
+/.scratch/
+
+# Test output: uv run pytest --cov
+.coverage
+
+# Secrets and records an owner step writes into a home directory: never commit one.
+*.token
+journal.key
+*.console-code

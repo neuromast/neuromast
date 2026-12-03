@@ -1,0 +1,46 @@
+{
+  "label": "scripted",
+  "verified": false,
+  "pins": [
+    {
+      "pin": "GP4",
+      "connects_to": "Enviro+ BME688 and LTR-559 SDA through direct header",
+      "direction": "bidirectional",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP5",
+      "connects_to": "Enviro+ BME688 and LTR-559 SCL through direct header",
+      "direction": "bidirectional",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GP12",
+      "connects_to": "Enviro+ button A to ground when pressed",
+      "direction": "input",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "3V3 OUT",
+      "connects_to": "Enviro+ supply through direct header",
+      "direction": "power",
+      "voltage_v": 3.3,
+      "verified": false
+    },
+    {
+      "pin": "GND",
+      "connects_to": "Enviro+ common return through direct header",
+      "direction": "ground",
+      "voltage_v": 0,
+      "verified": false
+    }
+  ],
+  "driver_verified": false,
+  "candidate_addresses": {
+    "BME688": "0x77 (fallback 0x76)",
+    "LTR-559": "0x23"
+  }
+}

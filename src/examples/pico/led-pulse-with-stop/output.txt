@@ -1,0 +1,6 @@
+simulated write refused before local confirmation
+simulated device refused 900 ms | scripted cap 500 ms
+simulated owner-confirmed pulse 400 ms | LED on
+simulated series stop opened offline | LED off | stop latched
+simulated agent session closed | LED off at device deadline
+simulated USB link cut | LED off at device deadline

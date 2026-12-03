@@ -1,0 +1,3 @@
+simulated temperature over TCP: 34.5 Cel from <thing>/temperature
+simulated contact over TCP: open from <thing>/contact
+simulated link lost: both facts unknown (no_response), last-valid age <masked>
