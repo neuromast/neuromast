@@ -329,7 +329,7 @@ def test_the_workflow_runs_the_one_gate_with_least_privilege_and_pinned_actions(
     matrix = mapping(mapping(gate["strategy"])["matrix"])
     assert {"ubuntu-latest", "macos-latest"} <= set(sequence(matrix["os"]))
     pythons = sequence(matrix["python"])
-    assert requires == f">={pythons[0]}" and "3.13" in pythons
+    assert requires == f">={pythons[0]}" and {"3.11", "3.12", "3.13"} <= set(pythons)
     for name, job in jobs.items():
         steps = [mapping(step) for step in sequence(mapping(job)["steps"])]
         runs = [str(step.get("run", "")) for step in steps]
@@ -340,6 +340,12 @@ def test_the_workflow_runs_the_one_gate_with_least_privilege_and_pinned_actions(
                 assert PINNED.match(str(step["uses"])), step["uses"]
     micropython = mapping(jobs["micropython"])
     assert "continue-on-error" not in micropython
+    extra_checks = {"src/scripts/check-wheel", "src/scripts/check-usb"}
+    assert extra_checks <= {
+        str(mapping(step).get("run")) for step in sequence(micropython["steps"])
+    }
+    for check in extra_checks:
+        assert (SRC.parent / check).stat().st_mode & 0o111
     assert "v1.29" in WORKFLOW.read_text()
 
 

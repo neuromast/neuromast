@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "carrier_sensors",
+  "interval_s": 10,
+  "steps": {
+    "knob": {"op": "read", "device": "carrier", "channel": "knob", "samples": 3},
+    "light": {"op": "read", "device": "carrier", "channel": "light", "samples": 3},
+    "button": {"op": "read", "device": "carrier", "channel": "button"},
+    "temperature": {"op": "read", "device": "carrier", "channel": "air", "metric": "temperature"},
+    "humidity": {"op": "read", "device": "carrier", "channel": "air", "metric": "humidity"}
+  }
+}

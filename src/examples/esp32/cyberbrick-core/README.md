@@ -13,7 +13,7 @@ The active-low button becomes a measured fact. The onboard pixel pulses green at
   <img src="../../../docs/figures/wiring-esp32-cyberbrick-core-light.svg" alt="Interrupt the sole USB supply to cut all power to the bare core: candidate wiring for the esp32/cyberbrick-core sample, a schematic of the CyberBrick core (ESP32-C3)'s 4 used pins (GPIO8, GPIO9, USB-C VBUS and VBAT) and their parts. A latching series contact in the sole USB supply is the only part that does not depend on firmware; the onboard button is a firmware stop that latches, and VBAT stays disconnected." width="720">
 </picture>
 
-*Interrupt the sole USB supply to cut all power to the bare core. Candidate wiring, unverified: check against a photograph of your board. Generated from wiring.json; pins and voltages are scripted and none has been checked on a board.*
+*Interrupt the sole USB supply to cut all power to the bare core. Candidate wiring, unverified: check against a photograph of your board. Pins and voltages are scripted in wiring.json. This circuit awaits bench verification.*
 
 Use the bare CyberBrick core, a USB data cable and an accessible latching series USB power contact for acting checks. Unplugging the sole USB supply also cuts power. Leave VBAT and all other supplies disconnected. Leave the receiver, motors, servos and attachments off the core. Moving parts wait for a supervised bench. The onboard pin facts come from the vendor. The wiring is unverified on this unit. [Vendor hardware reference](https://github.com/CyberBrick-Official/CyberBrick_Controller_Core/blob/9712a8439f339a09e454baf543b8e97a5b1f03a7/docs/cyberbrick_core/start/index.rst), [Wiring record](wiring.json).
 

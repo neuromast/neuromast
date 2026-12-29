@@ -1,8 +1,10 @@
-"""Read-only camera inventory and the build's additions to the draft result schemas."""
+"""Read-only site inventory and the build's additions to the draft result schemas."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping, Sequence
+from importlib.resources import files
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -27,7 +29,7 @@ CAMERA_STATES = {
         "busy",
         "Another client is using the capture source. The registry has no busy code, "
         "so the device reports warming_up; nothing is warming up.",
-        "Release the other client, then read again.",
+        "Wait for the other client to finish, then read again. Ask the owner if it stays busy.",
     ),
     "fault": (
         "permission_denied",
@@ -191,6 +193,18 @@ def attention_lines(cameras: Mapping[str, Any]) -> list[str]:
                     f"{capture['cause']} {capture['next']}"
                 )
     return lines
+
+
+def add_recipe(card: dict[str, Any], *, listing: bool, identity: object) -> None:
+    """Load only the bundled catalogue. A caller-supplied ID is never a path."""
+    catalogue = json.loads(files("neuromast").joinpath("recipes.json").read_bytes())
+    if listing:
+        card["recipes"] = catalogue["recipes"]
+    elif isinstance(identity, str) and identity in catalogue["details"]:
+        card["recipe"] = catalogue["details"][identity]
+    else:
+        note = "No such packaged recipe. Read nm_describe with what=recipes and use a listed ID."
+        card["next"] = note if card["next"] == "none" else f"{card['next']} {note}"
 
 
 def extend_result_schema(name: str, schema: dict[str, Any]) -> dict[str, Any]:

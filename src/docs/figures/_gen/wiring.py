@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 
 from kit import Fig, text_width
@@ -63,6 +64,7 @@ class El:
     lines: tuple[tuple[str, str], ...] = ()  # a box's text
     dash: bool = False  # a box drawn dashed: on the board, stock wiring
     h: float = 0  # a box's height, to span the next net too; its top is 22 px above this net
+    label_dx: float = 0  # leave room for the dashed link between stop contacts
 
 
 @dataclass(frozen=True)
@@ -94,11 +96,13 @@ class Sample:
     module: Module | None = None
     connector: tuple[float, str] = (0, "")  # x, label: a plug-in boundary
     onboard: tuple[str, ...] = ()  # lines inside the board block, below the pins
+    witness: tuple[str, ...] = ()  # a second board with no wired connection
     notes: tuple[str, ...] = ()
     stop: str = ""  # for acting samples: how the stop is wired, for the alt text
     first_y: float = 0  # extra space above the first net, for a module title
     enable: tuple[str, float, str, str] = ("", 0, "", "")  # pin, x, box above, box below
     link_left: bool = False  # put the mechanical link's label on its left
+    link_dy: float = 0
     board_x1: float = BOARD_X1  # the board block's right edge, wider for long pin names
 
     @property
@@ -121,6 +125,15 @@ def voltage(pin: dict[str, object]) -> str:
     return str(pin.get("voltage", "not stated"))
 
 
+def pin_detail(pin: dict[str, object]) -> str:
+    role = f"{pin['direction']}, {voltage(pin)}"
+    if pin["pin"] == "USB" and pin["direction"] == "bidirectional":
+        role = f"two-way data, {voltage(pin)} from host"
+    if pin["pin"] == "3V3 / GND":
+        role = f"separate supply and return, {voltage(pin)}"
+    return f"{pin['pin']}, {role}. {pin['connects_to']}"
+
+
 def wrap(s: str, style: str, width: float) -> list[str]:
     lines: list[str] = []
     for word in s.split():
@@ -131,20 +144,55 @@ def wrap(s: str, style: str, width: float) -> list[str]:
     return lines
 
 
+def conductors(pin: str, y: float) -> list[float]:
+    """Each pin in a grouped label gets its own conductor, including supply and return."""
+    n = len(pin.split(" / "))
+    return [y + (i - (n - 1) / 2) * 10 for i in range(n)]
+
+
+def controls(
+    f: Fig,
+    sample: Sample,
+    ys: dict[str, float],
+    rects: dict[str, tuple[float, float, float, float]],
+) -> None:
+    pin, ex, first, second = sample.enable
+    if not pin:
+        return
+    start, end = ys[pin], rects[second][1]
+    if start < rects[first][1]:
+        # The keypad has two parallel enables. The second passes the SPI outputs
+        # and supply without joining them. Clear each crossing before drawing it.
+        for name, y in ys.items():
+            if rects[first][1] < y < end:
+                for cy in conductors(name, y):
+                    f.rect(ex - 4, cy - 2, 8, 4, "bg")
+        x = (rects[first][0] + rects[first][2]) / 2
+        fork = rects[first][1] - 38
+        f.wire([(ex, fork), (x, fork), (x, rects[first][1])], "te-l")
+        f.mark(ex, fork, "dot", "te-l")
+        f.text(x - 8, rects[first][1] - 15, "enable", "tr", "end")
+        f.wire([(ex, start), (ex, end)], "te-l")
+    else:
+        # On the OLED board contact A feeds the junction between the two switches.
+        f.wire([(ex, rects[first][3]), (ex, end)], "co-l")
+        f.text(ex - 8, rects[first][3] + 14, "enable", "tr", "end")
+    f.text(ex - 8, end - 14, "enable", "tr", "end")
+
+
 def draw(s: Sample) -> Fig:
     pins = s.pins()
     by_name = {str(p["pin"]): p for p in pins}
-    rows = "; ".join(
-        f"{p['pin']}, {p['direction']}, {voltage(p)}: {p['connects_to']}" for p in pins
-    )
+    rows = ". ".join(map(pin_detail, pins))
+    detail = " ".join(line for line in (s.stop, *s.witness, *s.notes) if line)
     f = Fig(
         s.name,
         s.title,
         f"{s.title}. {BANNER}. A schematic for the {s.path} sample: the {s.board} on the left "
         "shows only the pins used, and each pin's net runs right through its parts. A heavy "
-        "line carries load current; a thin line is a sense, signal or supply net. Pins: "
-        f"{rows}. " + (f"{s.stop} " if s.stop else "") + " ".join(s.notes) + " Pins and "
-        f"voltages are scripted, from examples/{s.path}/wiring.json; none has been checked on "
+        "line marks the load or cutoff path. Thin lines carry signals, supply or return. "
+        f"{rows}. {detail} Pins and voltages are scripted, from "
+        f"examples/{s.path}/wiring.json. None has been checked on "
         "a board.",
     )
     drawn = [r.pin for r in s.rows]
@@ -155,6 +203,10 @@ def draw(s: Sample) -> Fig:
             f.faults.append(f"row for a pin not in wiring.json: {r.pin}")
             continue
         text = str(by_name[r.pin]["connects_to"]).casefold()
+        for left, right in pairwise(r.els):
+            end = s.module.x if right.kind == "MOD" and s.module else right.x
+            if left.kind in {"NC", "NO", "BTN", "LED", "R"} and end - left.x < 24:
+                f.faults.append(f"{r.pin}: {left.kind} too close to {right.kind}")
         for el in r.els:
             for word in el.match:
                 if word.casefold() not in text:
@@ -216,7 +268,20 @@ def draw(s: Sample) -> Fig:
         colour, heavy = NET_STYLE[r.net]
         f.text(s.board_x1 - 8, yy, r.pin, "tp", "end", "gr-t", "gr-f", cls="pin")
         word = WIRE_WORDS.get(str(p.get("direction", "")), str(p.get("direction", "")))
-        f.text(s.board_x1 + 8, yy - 12, f"{word} · {voltage(p)}", "tr")
+        strands = conductors(r.pin, yy)
+        usb = r.pin == "USB" and word == "both ways"
+        if usb:
+            end = r.els[0].x
+            f.arrow([(s.board_x1 + 2, yy - 8), (end - 2, yy - 8)], "sense", tail=True)
+            f.arrow([(end, yy + 8), (s.board_x1 + 2, yy + 8)])
+            f.text(s.board_x1 + 8, yy - 21, "USB data both ways", "tr")
+            f.text(s.board_x1 + 8, yy + 21, f"{voltage(p)} from host", "tr")
+        elif any(e.kind == "NOCONN" for e in r.els):
+            f.text(s.board_x1 + 46, yy, f"Disconnected · {voltage(p)}", "ts")
+        else:
+            if r.pin.endswith(" / GND"):
+                word = "supply / return"
+            f.text(s.board_x1 + 8, strands[0] - 12, f"{word} · {voltage(p)}", "tr")
         if r.note:
             f.text(s.board_x1 + 8, yy + 14, r.note, "tr")
         ends = [
@@ -224,15 +289,16 @@ def draw(s: Sample) -> Fig:
             for e in r.els
             if e.kind not in ("PD", "NOCONN", "THRU")
         ]
-        if ends:
+        if ends and not usb:
             gaps = sorted((e.x, e.x + e.w) for e in r.els if e.kind in ("BOX", "THRU"))
-            x = float(s.board_x1)
-            for g0, g1 in gaps:
-                f.wire([(x, yy), (g0, yy)], colour, heavy=heavy)
-                x = g1
-            if max(ends) > x:
-                f.wire([(x, yy), (max(ends), yy)], colour, heavy=heavy)
-            f.mark(s.board_x1, yy, "dot", colour)
+            for cy in strands:
+                x = float(s.board_x1)
+                for g0, g1 in gaps:
+                    f.wire([(x, cy), (g0, cy)], colour, heavy=heavy)
+                    x = g1
+                if max(ends) > x:
+                    f.wire([(x, cy), (max(ends), cy)], colour, heavy=heavy)
+                f.mark(s.board_x1, cy, "dot", colour)
         for e in r.els:
             sc = colour if heavy else "line"
             if e.kind in ("R", "LED"):
@@ -280,34 +346,45 @@ def draw(s: Sample) -> Fig:
             if e.kind in ("NET", "MOD", "PD", "J", "THRU"):
                 continue
             for i, ln in enumerate(reversed(e.above)):
-                f.text(e.x, yy - 28 - 18 * i, ln, "tn", "middle")
+                f.text(e.x + e.label_dx, yy - 28 - 18 * i, ln, "tn", "middle")
             dy = 36 if e.kind == "GND" else 22
             for i, ln in enumerate(e.below):
-                f.text(e.x, yy + dy + 18 * i, ln, "tn", "middle")
+                f.text(e.x + e.label_dx, yy + dy + 18 * i, ln, "tn", "middle")
     for a, b, label in s.links:
         (xa, ya), (xb, yb) = tags[a], tags[b]
         f.line(xa, ya + 8, xb, yb - 8, "co-l", dash=True)
+        label_y = (ya + yb) / 2 + s.link_dy
         if s.link_left:
-            f.text(xa - 10, (ya + yb) / 2, label, "tc", "end", fg="co-t")
+            f.text(xa - 10, label_y, label, "tc", "end", fg="co-t")
         else:
-            f.text(xa + 10, (ya + yb) / 2, label, "tc", fg="co-t")
-    pin, ex, up, down = s.enable
-    if pin:
-        f.wire([(ex, rects[up][3]), (ex, rects[down][1])], "co-l")
-        f.mark(ex, ys[pin], "dot", "co-l")
-        f.text(ex - 8, rects[up][3] + 14, "enable", "tr", "end")
+            f.text(xa + 10, label_y, label, "tc", fg="co-t")
+    controls(f, s, ys, rects)
     pin, cx, dy, lines = s.callout
     if pin:
         for i, ln in enumerate(lines):
             f.text(cx, ys[pin] + dy + 18 * i, ln, "tn", fg="co-t")
 
     yb = bottom + 30
+    if s.witness:
+        f.box(
+            24,
+            yb,
+            W - 48,
+            84,
+            "infra",
+            [("th", "Independent optical witness"), *(("ts", ln) for ln in s.witness)],
+            dash=True,
+        )
+        yb += 110
+    if s.links:
+        f.text(24, yb, "NC contacts are closed at rest. Operating the stop opens both.", "tc")
+        yb += 24
     for note in (
         *s.notes,
-        f"Pins and voltages are scripted, from examples/{s.path}/wiring.json; "
-        "none has been checked on a board.",
+        f"Pins and voltages are scripted in examples/{s.path}/wiring.json. "
+        "This circuit awaits bench verification.",
     ):
-        for ln in wrap(note, "tn", W - 48):
+        for ln in wrap(note, "tn", W - 96):
             f.text(24, yb, ln, "tn")
             yb += 20
         yb += 4
@@ -324,11 +401,113 @@ PULL_DOWN = "internal pull-down"
 PULL_UP = "internal pull-up"
 SAFETY_NOTE = "Safe state, device limits and local approval: see the four safety items."
 
+
+def _led_sample(*, loop: bool) -> Sample:
+    """The light loop adds one analogue input and changes the button's job."""
+    rows = (
+        Row(
+            "GP15",
+            "load",
+            (
+                El("R", 300, ("resistor",), match=("resistor",)),
+                El("LED", 380, ("LED",), match=("LED",)),
+                El("NC", 460, ("contact A, NC",), match=("NC stop contact A",), tag="A"),
+                El("GND", 530, match=("GND",)),
+            ),
+            gap=96,
+        ),
+        Row(
+            "GP16",
+            "sense",
+            (
+                El(
+                    "NC",
+                    460,
+                    below=("contact B, NC:", "sense only"),
+                    match=("contact B",),
+                    tag="B",
+                ),
+                El("NET", 500, ("3V3",)),
+            ),
+            gap=88,
+            note=PULL_DOWN,
+        ),
+        Row(
+            "GP10",
+            "sense",
+            (
+                El(
+                    "BTN",
+                    460,
+                    below=(
+                        "local button, NO" if loop else "local button, NO:",
+                        "clear the boot latch" if loop else "reset; press for a pulse",
+                    ),
+                    match=("normally open",),
+                ),
+                El("NET", 500, ("3V3",)),
+            ),
+            gap=92 if loop else 78,
+            note=PULL_DOWN,
+        ),
+    )
+    if loop:
+        rows += (
+            Row(
+                "GP26",
+                "sense",
+                (
+                    El(
+                        "BOX",
+                        350,
+                        match=("light sensor output", "facing the LED"),
+                        w=220,
+                        lines=(("th", "Local feedback"), ("ts", "Light sensor on this Pico")),
+                    ),
+                ),
+                gap=64,
+            ),
+        )
+    rows += (
+        Row("3V3 OUT", "supply", (El("NET", 500, ("3V3",)),), gap=56),
+        Row(
+            "GND",
+            "supply",
+            (El("GND", 530, below=("common return",), match=("return",)),),
+        ),
+    )
+    return Sample(
+        "pico/light-loop" if loop else "pico/led-pulse-with-stop",
+        PICO,
+        "GP26 measures the light while contact A can cut LED current"
+        if loop
+        else "Opening stop contact A breaks the LED current without firmware",
+        "" if loop else FIRST_PICO,
+        rows=rows,
+        links=(("A", "B", "one latching stop"),),
+        callout=("GP15", 560, -36, ("Contact A is", *FIRMWARE_FREE)),
+        witness=(
+            "The witness uses its own powered board. A second sensor faces the same LED.",
+            "It has no wire to this Pico and no data route to the agent.",
+        )
+        if loop
+        else (),
+        notes=(
+            "Contact A carries the LED current. Contact B tells the firmware to latch until "
+            "the owner resets it by hand.",
+            SAFETY_NOTE,
+        ),
+        stop="Stop contact A is in series with the LED current, the only part that does not "
+        "depend on firmware; stop contact B, a separate pole of the same latching stop, only "
+        "tells the firmware to latch.",
+    )
+
+
 BOARDS: tuple[Sample, ...] = (
     Sample(
         "pico/enviro-monitor",
         PICO,
-        "The Enviro+ plugs straight onto the Pico header: five pins, no outputs",
+        "The Enviro+ uses five Pico pins with no actuator commands",
         FIRST_PICO,
         rows=(
             Row("GP4", "sense", (El("MOD", 0, ("SDA",), match=("SDA",)),), gap=48),
@@ -358,16 +537,17 @@ BOARDS: tuple[Sample, ...] = (
                     El("PD", 330, below=("pull-down,", "board side"), match=("pull-down",)),
                     El("MOD", 0, ("signal",), match=("soil signal",)),
                 ),
-                gap=100,
+                gap=120,
             ),
             Row(
                 "GP10",
                 "sense",
                 (
-                    El("BTN", 300, below=("local button",), match=("button",)),
-                    El("NET", 340, ("3V3",)),
+                    El("BTN", 340, below=("active-high button",), match=("active-high button",)),
+                    El("NET", 380, ("3V3",)),
                 ),
                 gap=80,
+                note="low at rest",
             ),
             Row(
                 "3V3 OUT",
@@ -380,76 +560,14 @@ BOARDS: tuple[Sample, ...] = (
         module=Module(("Soil probe",), 530),
         connector=(470, "probe connector"),
         notes=(
-            "Read-only: nothing to stop. Power the probe from 3V3 only if it is rated for the "
-            "Pico rail. Carrier revisions wire the ADC differently: find your actual connector.",
+            "The RP2040 profile uses a pull-down on GP10. Check the external pull-down "
+            "requirements separately for Pico 2 W.",
+            "Power the probe from 3V3 only if it is rated for the Pico rail. Carrier revisions "
+            "wire the ADC differently. Find your actual connector before wiring.",
         ),
     ),
-    Sample(
-        "pico/led-pulse-with-stop",
-        PICO,
-        "Opening stop contact A breaks the LED current without firmware",
-        FIRST_PICO,
-        rows=(
-            Row(
-                "GP15",
-                "load",
-                (
-                    El("R", 300, ("resistor",), match=("resistor",)),
-                    El("LED", 380, ("LED",), match=("LED",)),
-                    El("NC", 460, ("contact A, NC",), match=("NC stop contact A",), tag="A"),
-                    El("GND", 530, match=("GND",)),
-                ),
-                gap=96,
-            ),
-            Row(
-                "GP16",
-                "sense",
-                (
-                    El(
-                        "NC",
-                        460,
-                        below=("contact B, NC:", "sense only"),
-                        match=("contact B",),
-                        tag="B",
-                    ),
-                    El("NET", 500, ("3V3",)),
-                ),
-                gap=88,
-                note=PULL_DOWN,
-            ),
-            Row(
-                "GP10",
-                "sense",
-                (
-                    El(
-                        "BTN",
-                        460,
-                        below=("local button, NO:", "reset; press for a pulse"),
-                        match=("normally open",),
-                    ),
-                    El("NET", 500, ("3V3",)),
-                ),
-                gap=78,
-                note=PULL_DOWN,
-            ),
-            Row("3V3 OUT", "supply", (El("NET", 500, ("3V3",)),), gap=56),
-            Row(
-                "GND",
-                "supply",
-                (El("GND", 530, below=("common return",), match=("return",)),),
-            ),
-        ),
-        links=(("A", "B", "one latching stop"),),
-        callout=("GP15", 560, -36, ("Contact A is", *FIRMWARE_FREE)),
-        notes=(
-            "A and B are two poles of one latching stop: A carries the LED current; B only "
-            "tells the firmware, which latches until the owner resets it by hand.",
-            SAFETY_NOTE,
-        ),
-        stop="Stop contact A is in series with the LED current, the only part that does not "
-        "depend on firmware; stop contact B, a separate pole of the same latching stop, only "
-        "tells the firmware to latch.",
-    ),
+    _led_sample(loop=False),
+    _led_sample(loop=True),
     Sample(
         "pico/oled-notice",
         PICO,
@@ -568,8 +686,8 @@ BOARDS: tuple[Sample, ...] = (
                 "GP10",
                 "sense",
                 (
-                    El("BTN", 380, below=("owner button, NO",), match=("momentary owner control",)),
-                    El("NET", 420, ("3V3",)),
+                    El("BTN", 416, below=("owner button, NO",), match=("momentary owner control",)),
+                    El("NET", 456, ("3V3",)),
                 ),
                 gap=84,
                 note=PULL_DOWN,
@@ -579,7 +697,7 @@ BOARDS: tuple[Sample, ...] = (
                 "sense",
                 (
                     El("PD", 380, ("left",), below=("pull-down",), match=("external pull-down",)),
-                    El("MOD", 0, ("gate enable",), match=("normally-off", "bus gate")),
+                    El("J", 514, match=("normally-off", "bus gate")),
                 ),
                 gap=96,
             ),
@@ -589,12 +707,13 @@ BOARDS: tuple[Sample, ...] = (
                 (
                     El(
                         "NC",
-                        380,
-                        below=("contact B, NC:", "sense only"),
+                        416,
+                        below=("B, NC", "sense only"),
                         match=("normally closed stop-sense pole",),
                         tag="B",
+                        label_dx=-57,
                     ),
-                    El("NET", 420, ("3V3",)),
+                    El("NET", 456, ("3V3",)),
                 ),
                 gap=96,
                 note=PULL_DOWN,
@@ -602,13 +721,22 @@ BOARDS: tuple[Sample, ...] = (
             Row(
                 "GP17 / GP18 / GP19",
                 "sense",
-                (El("MOD", 0, ("APA102 bus",), match=("APA102", "isolated")),),
-                gap=64,
+                (
+                    El(
+                        "BOX",
+                        430,
+                        w=70,
+                        lines=(("ts", "SPI"), ("ts", "isolator")),
+                        match=("isolated",),
+                    ),
+                    El("MOD", 0, ("APA102 bus",), match=("APA102",)),
+                ),
+                gap=88,
             ),
             Row(
                 "3V3 / GND",
                 "supply",
-                (El("MOD", 0, ("expander supply",), match=("expander power",)),),
+                (El("MOD", 0, ("expander 3V3 / GND",), match=("expander power", "return")),),
                 gap=124,
             ),
             Row(
@@ -617,15 +745,16 @@ BOARDS: tuple[Sample, ...] = (
                 (
                     El(
                         "NC",
-                        380,
+                        416,
                         ("contact A, NC",),
                         match=("normally closed series stop",),
                         tag="A",
+                        label_dx=-58,
                     ),
                     El(
                         "BOX",
-                        450,
-                        w=70,
+                        442,
+                        w=82,
                         lines=(("ts", "load"), ("ts", "switch")),
                         match=("normally-off load switch",),
                     ),
@@ -633,14 +762,17 @@ BOARDS: tuple[Sample, ...] = (
                 ),
             ),
         ),
-        module=Module(("RGB Keypad Base", "TCA9555 · APA102"), 540),
-        links=(("B", "A", "one latching stop"),),
+        module=Module(("RGB Keypad Base", "TCA9555 · APA102"), 530),
+        links=(("B", "A", "shared stop"),),
+        link_left=True,
+        link_dy=-19,
+        enable=("GP15", 514, "GP17 / GP18 / GP19", "VBUS"),
         board_x1=208,
-        callout=("VBUS", 226, -82, ("Contact A is", *FIRMWARE_FREE)),
+        callout=("VBUS", 226, -102, ("Contact A is", *FIRMWARE_FREE)),
         notes=(
-            "A and B are two poles of one latching stop: A carries the light rail's current "
-            "from the sole USB supply; B only tells the firmware, which latches. GP15 enables "
-            "the load switch and the APA102 isolation; the pull-down holds it off.",
+            "Contact A carries the light rail's current from the sole USB supply. Contact B "
+            "tells the firmware to latch. GP15 enables the load switch and the SPI isolator. "
+            "The pull-down holds both off by default.",
             SAFETY_NOTE,
         ),
         stop="Stop contact A is in series with the keypad base's light-rail supply, the only "
@@ -703,7 +835,7 @@ BOARDS: tuple[Sample, ...] = (
                 (
                     El(
                         "BOX",
-                        340,
+                        364,
                         w=260,
                         lines=(("th", "Host USB cable"), ("ts", "data and supply")),
                         match=("host data cable",),
@@ -733,7 +865,7 @@ BOARDS: tuple[Sample, ...] = (
                 "sense",
                 (
                     El("NO", 470, ("dry reed contact, NO",), match=("reed contact",)),
-                    El("GND", 540, match=("GND",)),
+                    El("GND", 540, below=("board GND",), match=("GND",)),
                 ),
                 gap=88,
                 note=PULL_UP,
@@ -759,7 +891,7 @@ BOARDS: tuple[Sample, ...] = (
                 (
                     El(
                         "BOX",
-                        340,
+                        364,
                         w=290,
                         lines=(("th", "Host USB cable"), ("ts", "data and supply")),
                         match=("host data cable",),
@@ -781,7 +913,7 @@ BOARDS: tuple[Sample, ...] = (
                 "sense",
                 (
                     El("NO", 470, ("dry reed contact, NO",), match=("reed contact",)),
-                    El("GND", 540, match=("GND",)),
+                    El("GND", 540, below=("board GND",), match=("GND",)),
                 ),
                 gap=88,
                 note=PULL_UP,
@@ -807,9 +939,9 @@ BOARDS: tuple[Sample, ...] = (
                 (
                     El(
                         "BOX",
-                        340,
+                        364,
                         w=290,
-                        lines=(("th", "Host USB cable"), ("ts", "serial pairing, supply")),
+                        lines=(("th", "Pair over USB serial"), ("ts", "Then use Wi-Fi TCP")),
                         match=("host data cable",),
                     ),
                 ),
@@ -862,7 +994,13 @@ BOARDS: tuple[Sample, ...] = (
                 "USB-C VBUS",
                 "load",
                 (
-                    El("NC", 330, ("series power contact",), match=("latching series power",)),
+                    El(
+                        "NC",
+                        374,
+                        ("series contact", "normally closed"),
+                        match=("latching series power",),
+                        label_dx=-36,
+                    ),
                     El(
                         "BOX",
                         410,
@@ -880,13 +1018,12 @@ BOARDS: tuple[Sample, ...] = (
                     El(
                         "NOCONN",
                         BOARD_X1 + 24,
-                        below=("no connection",),
                         match=("leave disconnected",),
                     ),
                 ),
             ),
         ),
-        callout=("USB-C VBUS", 236, 40, ("Latching; opens all power:", *FIRMWARE_FREE)),
+        callout=("USB-C VBUS", 236, 40, ("The latching power stop is", *FIRMWARE_FREE)),
         notes=(
             "Leave VBAT disconnected (X): no other supply. Keep the receiver, motors, servos and "
             "every attachment off the core. Unplugging the cable at the core also cuts all "

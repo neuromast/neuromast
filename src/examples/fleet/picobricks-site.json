@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "min_interval_s": 5,
+  "devices": {
+    "carrier": {
+      "kind": "pico",
+      "deployment": "ram",
+      "port": "/dev/serial/by-id/REPLACE_PICO",
+      "uid": "0000000000000000",
+      "channels": {
+        "knob": {"mode": "adc", "pin": 26},
+        "light": {"mode": "adc", "pin": 27},
+        "button": {"mode": "digital", "pin": 10},
+        "air": {"mode": "shtc3", "pin": 4, "scl_pin": 5}
+      }
+    }
+  }
+}

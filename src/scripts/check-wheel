@@ -27,7 +27,14 @@ check() {
         uv pip install --python "$scratch/venv/bin/python" \
             -r "$scratch/requirements.txt" "$scratch"/dist/*.whl &&
         cp examples/stories/first-reading/client.py "$scratch/first-reading.py" &&
+        cp examples/fleet/{one_session.py,one_session.txt,agent.py,output.txt} "$scratch/" &&
         cd "$scratch" &&
+        venv/bin/neuromast fleet demo >fleet.log &&
+        grep -q '"value": "inspect_pot"' fleet.log &&
+        venv/bin/python -I agent.py > agent.log &&
+        diff -u output.txt agent.log &&
+        venv/bin/python -I one_session.py > combined.log &&
+        diff -u one_session.txt combined.log &&
         venv/bin/neuromast doctor &&
         venv/bin/neuromast conformance run &&
         venv/bin/python -I - first-reading.py >first-reading.log <<'PY'
@@ -47,7 +54,7 @@ PY
 if check >"$scratch/wheel.log" 2>&1 &&
     grep -Eq '^soil_raw .* measured simulated$' "$scratch/first-reading.log" &&
     grep -Eq '^button .* measured simulated$' "$scratch/first-reading.log"; then
-    printf 'check-wheel PASS (simulated) doctor, vector replay and first reading\n'
+    printf 'check-wheel PASS (simulated) doctor, vector replay, first reading, fleet demo and combined MCP session\n'
 else
     cat "$scratch/wheel.log" >&2
     if [[ -f "$scratch/first-reading.log" ]]; then

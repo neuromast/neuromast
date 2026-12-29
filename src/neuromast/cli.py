@@ -1,40 +1,34 @@
 """Run the Neuromast server, simulator and local diagnostic tools."""
 
 import argparse
-import asyncio
 import base64
+import errno
 import importlib
-import importlib.metadata
 import importlib.util
 import json
 import os
 import pwd
 import re
 import secrets
+import signal
 import socket
+import sqlite3
 import subprocess
 import sys
+import threading
 from collections.abc import Callable, Coroutine, Mapping
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import IO, TYPE_CHECKING, Any, cast
 
-from neuromast.conformance.report import Grade, Report, rule_map_lines
-from neuromast.conformance.routes import ReadRoute
-from neuromast.conformance.transport import (
-    Exchange,
-    SimLinePort,
-    Target,
-    open_target,
-    pair_simulated,
-)
-from neuromast.conformance.vectors import DEFAULT_VECTORS, VectorInputError, replay
-from neuromast.contract.canonical import digest
+from neuromast.data import VECTORS as DEFAULT_VECTORS
 from neuromast.errors import NeuromastError
-from neuromast.gateway.tcp_port import TcpEndpoint
-from neuromast.sim.cli import add_fixtures
-from neuromast.sim.port import Memory, SimPort
+from neuromast.interpreter import module as python_module
 
 if TYPE_CHECKING:
+    from neuromast.conformance.report import Report
+    from neuromast.conformance.routes import ReadRoute
+    from neuromast.mcp.attached import Attachment
     from neuromast.mcp.seam import Gateway
 
 
@@ -66,6 +60,14 @@ def _serve(args: argparse.Namespace) -> int:
 
     if args.sim == (args.gateway is not None):
         raise ValueError("choose --sim, or --gateway MODULE:FACTORY with --token-file")
+    if args.fleet_demo and not args.sim:
+        raise ValueError("--fleet-demo needs --sim for a temporary sensor simulation")
+    if args.fleet_home is not None and args.sim:
+        raise ValueError("use --fleet-demo with --sim, or --gateway with --fleet-home")
+    if args.fleet_access is not None and args.fleet_home is None:
+        raise ValueError("--fleet-access needs an explicit --fleet-home")
+    if args.http and (args.fleet_home is not None or args.fleet_demo):
+        raise ValueError("fleet tools require a single stdio principal, omit --http")
     fixtures = _fixtures(args)
     if fixtures and not args.sim:
         raise ValueError(
@@ -98,31 +100,92 @@ def _serve(args: argparse.Namespace) -> int:
         if not callable(factory):
             raise ValueError("--gateway must name a callable gateway factory")
         tokens = [read_token(path) for path in token_files]
+        fleet = None
+        if args.fleet_home is not None:
+            from neuromast.fleet.runtime import Fleet
+            from neuromast.fleet.server import Surface
+            from neuromast.mcp.attached import Attachment
+
+            with Fleet(args.fleet_home) as site:
+                site.site()
+            fleet = Attachment(Surface(args.fleet_home, args.fleet_access or "read"))
         gateway = cast("Callable[[], Gateway]", factory)()
-        return _until_closed(gateway, tokens, address, not args.no_channel)
+        return _until_closed(gateway, tokens, address, not args.no_channel, fleet)
     home: Path = args.home or default_home()
+    if (home.exists() and not home.is_dir()) or (home.parent.exists() and not home.parent.is_dir()):
+        raise ValueError("the simulator needs a directory. Choose a writable private --home")
     if not os.path.lexists(home / JOURNAL_KEY):  # the owner's setup writes it last
         if authority_socket is not None:
             raise ValueError("the owner must pair the simulator with the external authority first")
-        owner = [sys.executable, "-m", "neuromast.owner", str(home)]
+        owner = python_module("neuromast.owner", str(home))
         # Its stdout is closed: on stdio, this process's stdout is the MCP channel.
         if subprocess.run(owner, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL).returncode:
-            raise OSError("the owner's setup of the simulator failed")
+            raise OSError(
+                "the owner's setup of the simulator failed. Keep the original state and "
+                "choose a new writable directory with --home"
+            )
     token_files = token_files or [home / (ACT_TOKEN if args.act else READ_TOKEN)]
     tokens = [read_token(path) for path in token_files]
+    if args.fleet_demo:
+        from neuromast.fleet.cli import initialize_demo
+        from neuromast.fleet.server import Surface
+        from neuromast.mcp.attached import Attachment
+
+        with TemporaryDirectory(prefix="nm-fleet-") as directory:
+            initialize_demo(Path(directory), run=False)
+            demo = Attachment(Surface(Path(directory), "operate"), simulated=True)
+            gateway = Local.sim(home, fixtures, authority_socket=authority_socket)
+            return _until_closed(
+                gateway, tokens, address, not args.no_channel, demo, simulator=True
+            )
     gateway = Local.sim(home, fixtures, authority_socket=authority_socket)
-    return _until_closed(gateway, tokens, address, not args.no_channel)
+    return _until_closed(gateway, tokens, address, not args.no_channel, simulator=True)
 
 
 def _until_closed(
-    gateway: "Gateway", tokens: list[str], address: tuple[str, int] | None, push_notes: bool
+    gateway: "Gateway",
+    tokens: list[str],
+    address: tuple[str, int] | None,
+    push_notes: bool,
+    fleet: "Attachment | None" = None,
+    *,
+    simulator: bool = False,
 ) -> int:
     """Serve with the gateway's own loop beside the server, if it has one (`run`), and close
     the gateway afterwards, if it can be closed (`close`)."""
+    import asyncio
+
     loop, close = getattr(gateway, "run", None), getattr(gateway, "close", None)
     run = cast("Callable[[], Coroutine[None, None, None]] | None", loop if callable(loop) else None)
+
+    async def serve() -> None:
+        if not simulator or threading.current_thread() is not threading.main_thread():
+            await _run(gateway, tokens, address, push_notes, run, fleet)
+            return
+        # After draining, uvicorn forwards SIGTERM to the previous handler.
+        # Cancel the simulator at an async boundary so close() reaps both children.
+        owner = asyncio.current_task()
+        assert owner is not None
+        event_loop = asyncio.get_running_loop()
+        terminating = False
+
+        def terminate(signum: int, frame: object) -> None:
+            nonlocal terminating
+            if not terminating:
+                terminating = True
+                event_loop.call_soon_threadsafe(owner.cancel)
+
+        previous = signal.signal(signal.SIGTERM, terminate)
+        try:
+            await _run(gateway, tokens, address, push_notes, run, fleet)
+        except asyncio.CancelledError:
+            if not terminating:
+                raise
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+
     try:
-        asyncio.run(_run(gateway, tokens, address, push_notes, run))
+        asyncio.run(serve())
     finally:
         if callable(close):
             close()
@@ -144,6 +207,7 @@ async def _run(
     address: tuple[str, int] | None,
     push_notes: bool,
     loop: "Callable[[], Coroutine[None, None, None]] | None" = None,
+    fleet: "Attachment | None" = None,
 ) -> None:
     """Serve until the client leaves, with the gateway's loop beside the server if it has one.
 
@@ -160,7 +224,11 @@ async def _run(
     async with anyio.create_task_group() as tasks:
         if loop is not None:
             tasks.start_soon(loop)
-        if address is None:
+        if fleet is not None:
+            if address is not None or len(tokens) != 1:
+                raise ValueError("attach fleet tools to a single stdio principal")
+            await serve_stdio(gateway, tokens[0], push_notes=push_notes, fleet=fleet)
+        elif address is None:
             await serve_stdio(gateway, tokens[0], push_notes=push_notes)
         else:
             await serve_http(gateway, tokens, *address)
@@ -168,6 +236,15 @@ async def _run(
 
 
 def _pair(args: argparse.Namespace) -> int:
+    from neuromast.conformance.transport import (
+        Exchange,
+        SimLinePort,
+        Target,
+        open_target,
+        pair_simulated,
+    )
+    from neuromast.sim.port import Memory, SimPort
+
     target = Target.parse(args.target)
     if target.binding == "stdio":
         raise ValueError("stdio installations are approved in the local owner console")
@@ -218,7 +295,11 @@ def _route_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--authority-user", help="expected dedicated authority OS account")
 
 
-def _target(args: argparse.Namespace) -> ReadRoute:
+def _target(args: argparse.Namespace) -> "ReadRoute":
+    from neuromast.conformance.routes import ReadRoute
+    from neuromast.conformance.transport import Target
+    from neuromast.gateway.tcp_port import TcpEndpoint
+
     address: str = args.target
     thing: str | None = args.thing
     if address.startswith("tcp:"):
@@ -245,6 +326,8 @@ def _target(args: argparse.Namespace) -> ReadRoute:
 
 def _version(package: str) -> str | None:
     """The version of an importable package; a source tree on PYTHONPATH has no distribution."""
+    import importlib.metadata
+
     try:
         module = importlib.import_module(package)
     except ImportError:
@@ -257,6 +340,11 @@ def _version(package: str) -> str | None:
 
 
 def _doctor(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from neuromast.conformance.report import Report
+    from neuromast.conformance.routes import ReadRoute
+
     route = _target(args)
     if route.target.binding == "sim" and not route.refs:
         route = ReadRoute(route.target, None, None, ("soil_raw",))
@@ -309,7 +397,9 @@ async def _doctor_http(url: str, token_file: Path | None) -> Mapping[str, Any]:
     return cast(Mapping[str, Any], card["cameras"])
 
 
-def _doctor_route(route: ReadRoute) -> Mapping[str, Any]:
+def _doctor_route(route: "ReadRoute") -> Mapping[str, Any]:
+    from neuromast.conformance.transport import Exchange, Target, open_target
+    from neuromast.contract.canonical import digest
     from neuromast.gateway.inventory import absent, capture_diagnostic, unavailable
 
     if route.target.binding == "sim":
@@ -402,7 +492,7 @@ def _print_cameras(inventory: Mapping[str, Any], output: IO[str]) -> None:
             )
 
 
-def _authority_check(args: argparse.Namespace, report: Report) -> None:
+def _authority_check(args: argparse.Namespace, report: "Report") -> None:
     from neuromast.gateway.admission import UnixSocket
     from neuromast.gateway.local_socket import require_peer
 
@@ -442,6 +532,9 @@ def _authority_check(args: argparse.Namespace, report: Report) -> None:
 
 
 def _conformance(args: argparse.Namespace) -> int:
+    from neuromast.conformance.report import Grade, Report, rule_map_lines
+    from neuromast.conformance.vectors import VectorInputError, replay
+
     route = _target(args)
     grade = cast(Grade, args.evidence_grade)
     reference = (args.evidence_reference or "").strip() or None
@@ -492,11 +585,50 @@ def _conformance(args: argparse.Namespace) -> int:
     return int(any(check.verdict == "fail" for check in report.checks))
 
 
+_EXPECTED = (OSError, EOFError, ValueError, ImportError, NeuromastError, sqlite3.Error)
+
+
+def _causes(error: Exception) -> list[Exception]:
+    """Unwrap task group failures only when all of them are ordinary command errors."""
+    if isinstance(error, ExceptionGroup):
+        failures = cast(ExceptionGroup[Exception], error).exceptions
+        return [item for child in failures for item in _causes(child)]
+    if not isinstance(error, _EXPECTED):
+        raise error
+    return [error]
+
+
+def _diagnostic(command: str, error: Exception) -> str:
+    if isinstance(error, OSError) and error.errno == errno.EADDRINUSE:
+        return (
+            "the HTTP port is already in use. Choose a free loopback port "
+            "or use --http 127.0.0.1:0 to have the system choose one"
+        )
+    if isinstance(error, sqlite3.Error):
+        return "cannot open local state. Check permissions and integrity before retrying"
+    if isinstance(error, ImportError) and command == "serve":
+        return (
+            "cannot import the gateway or a dependency. Check --gateway MODULE:FACTORY "
+            "and install it in this Python environment"
+        )
+    return _shown(error)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Dispatch a Neuromast command and return its exit status."""
     command = sys.argv[1:] if argv is None else argv
+    if command and command[0] == "agent":
+        from neuromast.agent.cli import main as agent_main
+
+        return agent_main(command[1:])
+    if command and command[0] == "fleet":
+        from neuromast.fleet.cli import main as fleet_main
+
+        return fleet_main(command[1:])
     if command and command[0] == "sim":
-        os.execv(sys.executable, [sys.executable, "-m", "neuromast.sim.cli", *command[1:]])
+        os.execv(sys.executable, python_module("neuromast.sim.cli", *command[1:]))
+
+    from neuromast.sim.cli import add_fixtures
 
     parser = argparse.ArgumentParser(prog="neuromast", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -519,8 +651,20 @@ def main(argv: list[str] | None = None) -> int:
         help="file with an owner-issued token; repeat with --http to serve each token's grant",
     )
     serve.add_argument("--no-channel", action="store_true", help="disable Claude Code channel push")
+    attach = serve.add_mutually_exclusive_group()
+    attach.add_argument(
+        "--fleet-demo", action="store_true", help="add a temporary simulated fleet to --sim"
+    )
+    attach.add_argument("--fleet-home", type=Path, help="attach a private fleet to a stdio gateway")
+    serve.add_argument(
+        "--fleet-access",
+        choices=("read", "propose", "operate"),
+        help="maximum attached fleet access, defaults to read. Writes also need build scope",
+    )
     add_fixtures(serve)
     commands.add_parser("sim", help="start the simulated plant")
+    commands.add_parser("agent", help="connect an agent and receive resumable wake notices")
+    commands.add_parser("fleet", help="program, deploy and run a local edge fleet")
     pair = commands.add_parser("pair", help="pair a simulated plant or discover a serial candidate")
     pair.add_argument("--target", default="sim", help="sim or serial:/dev/...")
     pair.add_argument(
@@ -558,8 +702,9 @@ def main(argv: list[str] | None = None) -> int:
                 return _conformance(args)
             case _:
                 return 2
-    except (OSError, EOFError, ValueError, ImportError, NeuromastError) as error:
-        print(f"neuromast {args.command}: {_shown(error)}", file=sys.stderr)
+    except (*_EXPECTED, ExceptionGroup) as error:
+        for message in dict.fromkeys(_diagnostic(args.command, e) for e in _causes(error)):
+            print(f"neuromast {args.command}: {message}", file=sys.stderr)
         return 1
 
 

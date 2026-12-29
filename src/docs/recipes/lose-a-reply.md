@@ -52,7 +52,7 @@ Each effect in this recipe:
 |---|---|---|---|
 | Local stop that works without the network | Pole A of the stop, in series with the LED current | [Press the stop](press-the-stop.md), steps 1 to 4 | Simulated. Not yet checked on a board |
 | Safe state when the agent or model provider is lost | The device ends each pulse on its own timer. The agent keepalive is the armed window's idle time | [Lose the agent](lose-the-agent.md), steps 1 and 2 | Simulated. Not yet checked on a board; provider supervision is not built |
-| Limits enforced by the device or an independent controller | The Pico caps each pulse at a scripted 500 ms, and acts at most once per command id it still holds | Step 2 | Simulated |
+| Limits enforced by the device or an independent controller | The Pico caps each pulse at a scripted 500 ms, and acts at most once per command id it still holds | [Press the stop](press-the-stop.md), step 1 for the cap. Step 2 below for duplicate commands | Simulated |
 | Local approval before an agent-written routine runs | The owner approves a routine's exact digest at the local console. This recipe runs no routine | `tests/gateway/test_routines.py::test_mcp_runs_only_the_approved_installed_routine_bytes` | Simulated |
 
 This recipe drives one low-current indicator LED and nothing else. Never resend a command to find out what happened; read it by its id. **If anything in "What can go wrong" marked Stop happens, open the stop, unplug USB and stop.**
@@ -65,7 +65,7 @@ Every bench step below follows [bench card 04](../../examples/bench-sessions/04-
 
 <!-- nm:step actor=agent -->
 
-The simulator's lost-reply fixture drops two replies: the pulse's, and the gateway's own read by command id that follows it.
+The fixture drops the pulse reply and the gateway's subsequent read by command ID.
 
 <!-- nm:run sim -->
 <!-- include: docs/recipes/_snippets/lost-reply.sh -->
@@ -73,7 +73,9 @@ The simulator's lost-reply fixture drops two replies: the pulse's, and the gatew
 uv run python examples/stories/lost-reply/client.py
 ```
 
-Expected output (simulated; the receipt number varies and the gate masks it):
+After the first lookup the fixture advances its simulated clock by 500 ms and starts polling. That makes the unresolved state visible on the first read. A physical device could report the outcome earlier.
+
+Expected output (simulated, receipt numbers can vary)
 
 <!-- include: examples/stories/lost-reply/output.txt -->
 ```text

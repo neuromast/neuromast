@@ -114,6 +114,31 @@ def test_generated_files_are_current() -> None:
     assert done.returncode == 0, done.stderr
 
 
+def test_cli_reference_labels_simulator_inputs_and_preserves_fleet_limits() -> None:
+    page = (REFERENCE / "cli.md").read_text()
+    serve, sim = page.split("## neuromast sim\n")
+    for option in ("--soil", "--local-stop", "--lose-reply", "--tick"):
+        row = next(line for line in serve.splitlines() if line.startswith(f"| `{option}"))
+        assert "Scripted input for `--sim`." in row
+        row = next(line for line in sim.splitlines() if line.startswith(f"| `{option}"))
+        assert "Scripted input." in row
+    assert "| `--interval INTERVAL` | Seconds between cycles, 10 to 1800, default 60 |" in page
+    assert "| `--port PORT` | Loopback Ollama port, default 11434 |" in page
+    assert "| `--limit LIMIT` | Event count, 1 to 50, default 10 |" in page
+
+
+def test_tool_summaries_keep_placeholders_out_of_raw_html() -> None:
+    tools = REFERENCE / "tools"
+    for page in tools.glob("nm_*.md"):
+        summary = page.read_text().split("## Summary\n")[1].split("\n## ")[0]
+        assert not re.search(r"<\w+>", prose(summary)), page
+        if page.stem == "nm_request":
+            for token in ("<thing>/<ref>", "<thing>/<domain>", "<thing>/all"):
+                assert f"`{token}`" in summary
+        if page.stem == "nm_routine":
+            assert "`value:<name>`" in summary
+
+
 @pytest.mark.parametrize("page", PAGES, ids=IDS)
 def test_no_banned_phrase_or_latin_abbreviation(page: Path) -> None:
     text = prose(page.read_text()).lower()
@@ -330,6 +355,14 @@ def test_every_figure_is_embedded_with_its_manifest_alt_text() -> None:
         for source, item in by_image.items()
         for page in item["pages"]
     }
+    # A source-only archive ships the package README. Its diagram must
+    # still match exactly. A complete repository also requires the root
+    # copy, even if that file alone was accidentally deleted.
+    if not any((SRC.parent / name).exists() for name in ("README.md", ".github", "design")):
+        for page, source in expected.copy():
+            if page == root:
+                assert (SRC / "README.md", source) in embedded
+                expected.remove((page, source))
     assert expected <= embedded, sorted(expected - embedded)
     assert by_image.keys() == {source for _, source in embedded}
 

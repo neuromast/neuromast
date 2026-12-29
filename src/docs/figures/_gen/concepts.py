@@ -45,8 +45,8 @@ def system() -> Fig:
         "gets back a signed admission. At the bottom, devices that speak the device contract: "
         "Pico or ESP32 firmware, which enforces its own limits, receives a write with the "
         "signed admission and sends readings back; a Jetson camera worker sends inferred facts "
-        "only and has no output. Instrument adapters join the same way, and the instrument's own "
-        "controller enforces its limits. Simulated design: no board has run it.",
+        "only and cannot control actuators. Instrument adapters join the same way. Each "
+        "instrument's own controller enforces its limits. Simulated design.",
     )
     y = f.headline(title)
     scope(f, y, SIM_DESIGN + " Shown: the action path to a board.")
@@ -60,9 +60,9 @@ def system() -> Fig:
         [("th", "Agent host"), ("ts", "asks and reads; no device key")],
         shape="capsule",
     )
-    f.person(640, 106)
-    f.text(612, 118, "Owner", "th", "end")
-    f.text(612, 138, "sets limits", "ts", "end")
+    f.person(664, 106)
+    f.text(636, 118, "Owner", "th", "end")
+    f.text(636, 138, "sets limits", "ts", "end")
     # agent <-> gateway
     f.arrow([(110, 236), (110, 162)], "sense")
     f.text(118, 199, "facts, nm.note", "tn")
@@ -88,8 +88,8 @@ def system() -> Fig:
         [("th", "Authority service"), ("ts", "device keys; signs")],
         shape="double",
     )
-    f.arrow([(640, 150), (640, 242)], "out")
-    f.text(632, 184, "approves locally", "tn", "end")
+    f.arrow([(664, 150), (664, 242)], "out")
+    f.text(654, 184, "approves locally", "tn", "end")
     f.arrow([(360, 258), (510, 258)], dash=True)
     f.text(436, 246, "asks", "tn", "middle")
     f.arrow([(512, 290), (362, 290)], "out")
@@ -118,16 +118,16 @@ def system() -> Fig:
         232,
         62,
         "infra",
-        [("th", "Jetson camera worker"), ("ts", "a local model; no output")],
+        [("th", "Jetson camera worker"), ("ts", "no actuator control")],
         shape="clip",
     )
-    f.text(36, 472, "Devices · device contract: describe, read, write, stop, health", "tz")
+    f.text(36, 472, "Writes and stops apply to boards with actuator profiles.", "tz")
     notes(
         f,
         512,
         (
-            "Instrument adapters join the same way; the instrument's own controller enforces",
-            "its limits.",
+            "Instrument adapters join the same way. The instrument's own controller",
+            "enforces its limits.",
         ),
     )
     f.text(24, 560, KEY, "tr")
@@ -140,7 +140,7 @@ LANES = (90, 270, 450, 625)
 
 
 def request_lifecycle() -> Fig:
-    title = "The gateway, the authority service and the device must all allow an action"
+    title = "An ordinary write requires the gateway, authority and board to agree"
     f = Fig(
         "request-lifecycle",
         title,
@@ -152,21 +152,24 @@ def request_lifecycle() -> Fig:
         "service verifies it and signs. 5. The authority service returns the signed admission "
         "to the gateway. 6. The gateway sends the write with the signed admission to the board, "
         "which rechecks it and acts at most once. 7. The board returns the outcome. 8. The "
-        "gateway returns a receipt to the agent. Any check can refuse; the request then ends "
-        "with no effect, and the refusal names the check, the bound and the enforcer. A stop "
+        "gateway returns a receipt to the agent. A refusal ends the request "
+        "with no effect. It names the reason, enforcer and any applicable bound. A stop "
         "skips this path: an authenticated stop needs no admission. A lost reply after the "
         "write goes to recovery. Simulated only.",
     )
     y = f.headline(title)
-    scope(f, y, "Simulated · one nm_request to a Pico or ESP32 board · time runs down the page")
+    scope(f, y, "Simulated Pico or ESP32 write · An authenticated stop needs no admission.")
     top, end = 100, 606
     f.box(30, top, 120, 50, "agent", [("th", "Agent")], shape="capsule")
     f.box(210, top, 120, 50, "infra", [("th", "Gateway")], shape="square")
     f.box(375, top, 150, 50, "out", [("th", "Authority"), ("ts", "service")], shape="double")
     f.box(560, top, 130, 50, "infra", [("th", "Board"), ("ts", "firmware")], shape="clip")
-    for x in LANES:
-        f.line(x, top + 50, x, end, "zone", dash=True)
     a, g, au, b = LANES
+    for x in (a, g, b):
+        f.line(x, top + 50, x, end, "zone", dash=True)
+    # Leave space for the two gateway-to-board labels across the authority lane.
+    for start, finish in ((top + 50, 460), (486, 526), (552, end)):
+        f.line(au, start, au, finish, "zone", dash=True)
 
     def msg(y: float, x0: float, x1: float, label: str, **kw: object) -> None:
         d = 6 if x1 > x0 else -6
@@ -189,18 +192,17 @@ def request_lifecycle() -> Fig:
     check(au, 398, "verifies, signs")
     msg(440, au, g, "5 signed admission", tone="out")
     msg(486, g, b, "6 write + signed admission", tone="act", heavy=True)
-    check(b, 510, "rechecks; acts once", "left")
+    check(b, 510, "acts at most once", "left")
     msg(552, b, g, "7 outcome", tone="sense")
     msg(594, g, a, "8 receipt")
     f.mark(36, 640, "diamond", "co-l")
-    y = notes(
+    f.text(52, 640, "A refusal names the reason, enforcer and any applicable bound.", "tn")
+    notes(
         f,
-        640,
+        660,
         (
-            "     check: any one can refuse. The request then ends with no effect,",
-            "and the refusal names the check, the bound and the enforcer.",
-            "A stop skips this path: an authenticated stop needs no admission.",
-            "No reply after step 6? The gateway looks the command up first: see recovery.",
+            "After step 6 the board rechecks the admission before it can act.",
+            "No reply after step 6? The gateway looks the command up first.",
         ),
     )
     return f
@@ -380,10 +382,9 @@ def wake_path() -> Fig:
     f.arrow([(cx, 148), (cx, 186)], "sense")
     f.box(40, 188, 260, 58, "infra", [("th", "Rule fires"), ("ts", "after its hold and cooldown")])
     f.arrow([(cx, 246), (cx, 282)])
-    f.diamond(cx, 334, 240, 100, ["Eligible", "wake route?"])
+    f.diamond(cx, 334, 240, 100, ["Urgent with", "eligible route?"])
     f.arrow([(cx + 120, 334), (430, 334)])
-    f.text(360, 320, "no, or", "tc", "middle")
-    f.text(360, 350, "not urgent", "tc", "middle")
+    f.text(360, 320, "no", "tc", "middle")
     f.box(
         432,
         302,
@@ -442,16 +443,14 @@ def safety_four() -> Fig:
         "agent, which holds no key, asks the gateway; the gateway sends a write with a signed "
         "admission to the Pico firmware; the Pico drives current through the LED circuit on the "
         "bench. Above the gateway, the owner approves at the console and authority service, "
-        "which returns the signed admission. Each safety item sits under the part that "
-        "enforces it. 1 Local stop, in the LED circuit: contact A in the LED current path opens "
-        "it with no network, the only part that does not depend on firmware; contact B tells "
-        "the firmware to latch until a reset by hand. 2 Safe state, in the Pico firmware: each "
-        "pulse ends at its deadline on the Pico's own clock, so a lost agent cannot extend it. "
-        "3 Device limit, in the Pico firmware: owner-set caps on each pulse and on total "
-        "on-time; no message can raise them. 4 Local approval, at the console: an "
-        "agent-written routine runs only after the owner approves its exact digest, and each "
-        "pulse also needs a local button press. Simulated only; the limits are scripted values "
-        "in the sample, so none is shown.",
+        "which returns the signed admission. The local stop opens contact A in the LED current "
+        "path with no network or firmware. Contact B tells the firmware to latch until a reset "
+        "by hand. To reach the safe state, each pulse ends at its deadline on the Pico's own "
+        "clock, so a lost agent cannot extend it. The Pico enforces owner-set caps on each pulse "
+        "and on total on-time. No message can raise them. The owner approves the exact "
+        "digest of an agent-written routine at the local console. Each pulse requires a "
+        "separate press on the physical button wired to GP10 on the Pico. Resetting the "
+        "latch does not confirm a pulse. This simulation uses scripted limits.",
     )
     y = f.headline(title)
     scope(f, y, "Simulated · pico/led-pulse-with-stop · limits are scripted, so none is shown")
@@ -475,10 +474,10 @@ def safety_four() -> Fig:
         110,
         "out",
         [
-            ("th", "4 Local approval"),
-            ("ts", "An agent-written routine runs only after"),
-            ("ts", "the owner approves its digest here; each"),
-            ("ts", "pulse also needs a local button press."),
+            ("th", "Local approval"),
+            ("ts", "The owner approves the exact digest"),
+            ("ts", "of the agent-written routine."),
+            ("ts", "Edits require fresh approval."),
         ],
         align="start",
     )
@@ -491,7 +490,7 @@ def safety_four() -> Fig:
     f.arrow([(216, 158), (216, 252)], "out")
     f.text(208, 214, "signed admission", "tn", "end")
     f.arrow([(276, 282), (314, 282)], "act", heavy=True)
-    f.text(295, 268, "write", "tc", "middle", fg="co-t")
+    f.text(295, 242, "write", "tc", "middle", fg="co-t")
     f.box(
         316,
         254,
@@ -504,7 +503,22 @@ def safety_four() -> Fig:
     f.wire([(476, 282), (522, 282)], "co-l", heavy=True)
     f.text(499, 242, "current", "tc", "middle", fg="co-t")
     f.box(524, 254, 172, 56, "act", [("th", "LED circuit"), ("ts", "on the bench")])
-    # safety items under their enforcers
+    # Confirmation is a physical input to the Pico, separate from console approval.
+    f.arrow([(152, 350), (152, 330), (344, 330), (344, 312)], "sense")
+    f.box(
+        24,
+        350,
+        256,
+        114,
+        "sense",
+        [
+            ("th", "Button wired to Pico GP10"),
+            ("ts", "Each pulse needs a separate"),
+            ("ts", "press of the physical button."),
+            ("ts", "A reset press does not count."),
+        ],
+        align="start",
+    )
     f.box(
         300,
         350,
@@ -512,15 +526,16 @@ def safety_four() -> Fig:
         222,
         "act",
         [
-            ("th", "2 Safe state"),
+            ("th", "Safe state"),
             ("ts", "Each pulse ends at its"),
             ("ts", "deadline on the Pico's"),
-            ("ts", "clock; a lost agent"),
+            ("ts", "clock. A lost agent"),
             ("ts", "cannot extend it."),
-            ("th", "3 Device limit"),
-            ("ts", "Owner-set caps on each"),
-            ("ts", "pulse and on-time; no"),
-            ("ts", "message raises them."),
+            ("th", "Device limit"),
+            ("ts", "The owner limits each"),
+            ("ts", "pulse and total on-time."),
+            ("ts", "Messages cannot raise"),
+            ("ts", "either limit."),
         ],
         align="start",
     )
@@ -532,10 +547,10 @@ def safety_four() -> Fig:
         222,
         "act",
         [
-            ("th", "1 Local stop"),
-            ("ts", "Contact A in the LED"),
-            ("ts", "current path opens it"),
-            ("ts", "with no network:"),
+            ("th", "Local stop"),
+            ("ts", "Contact A cuts LED"),
+            ("ts", "current without a"),
+            ("ts", "network. It is"),
             *(("ts", w) for w in FIRMWARE_FREE),
             ("ts", "Contact B tells the"),
             ("ts", "firmware to latch."),
@@ -546,15 +561,15 @@ def safety_four() -> Fig:
     f.line(606, 310, 606, 350, "co-l")
     notes(
         f,
-        366,
+        502,
         (
-            "The agent holds no key:",
-            "it cannot approve, raise",
+            "The agent holds no key.",
+            "It cannot approve, raise",
             "a limit or reset the stop.",
         ),
     )
-    f.text(24, 610, "Each card sits under the part that enforces it.", "tn")
-    f.text(24, 630, "Simulated only: no board has run it.", "tn")
+    f.text(24, 610, "Each card connects a safeguard to the part that enforces it.", "tn")
+    f.text(24, 630, "Simulated only. No board has run this example.", "tn")
     return f
 
 
@@ -570,14 +585,14 @@ def edge_model_pipeline() -> Fig:
         "camera frame is cropped and masked to the owner's rectangles, a local model pinned by "
         "its digest runs on the masked crop, and it produces a typed claim such as labels, "
         "counts or scores. The normal export crosses the boundary to the gateway as an "
-        "inferred fact carrying the model digest and provenance grade. Only if a grant allows, "
-        "and only on request, a masked crop can leave through an expiring evidence handle. The "
-        "raw frame never leaves the worker's memory. An unprovenanced model may observe, but no "
-        "actor grant binds to it. Simulated design; the Jetson samples are scripted replays.",
+        "inferred fact carrying the model digest and provenance grade. The raw frame stays in "
+        "the worker's memory. Only the separate tray camera offers evidence. With a grant, "
+        "the requester can use an expiring handle to retrieve a masked crop. The edge worker "
+        "advertises no actions. Simulated design and scripted replays.",
     )
     y = f.headline(title)
-    scope(f, y, "Simulated design · the Jetson samples below are scripted replays")
-    f.zone(24, 96, 340, 376, "Jetson worker · frames in memory only")
+    scope(f, y, "Simulated design · scripted Jetson replays")
+    f.zone(24, 96, 300, 376, "Jetson worker · in memory")
     cx = 174
     f.box(48, 128, 252, 48, "infra", [("th", "Camera frame")], shape="clip")
     f.arrow([(cx, 176), (cx, 212)], "sense")
@@ -589,37 +604,46 @@ def edge_model_pipeline() -> Fig:
     f.arrow([(cx, 366), (cx, 396)], "sense")
     f.box(48, 398, 252, 58, "sense", [("th", "Typed claim"), ("ts", "labels, counts or scores")])
     # the default export
-    f.arrow([(300, 427), (468, 427)], "sense")
-    f.text(384, 395, "inferred fact,", "tc", "middle", fg="te-t")
-    f.text(384, 413, "digest, grade", "tc", "middle", fg="te-t")
+    f.arrow([(300, 427), (494, 427)], "sense")
+    f.text(410, 393, "Inferred fact", "tc", "middle", fg="te-t")
+    f.text(410, 413, "digest and grade", "tc", "middle", fg="te-t")
     f.box(
-        470,
+        496,
         396,
-        226,
+        200,
         62,
         "infra",
-        [("th", "Gateway"), ("ts", "records an inferred fact")],
+        [("th", "Gateway"), ("ts", "records the claim")],
         shape="square",
         heavy=True,
     )
-    # the optional crop
-    f.arrow([(300, 243), (468, 243)], "out", dash=True)
-    f.text(384, 213, "masked crop,", "tn", "middle")
-    f.text(384, 231, "on request only", "tn", "middle")
+    # This is a different worker. No path leads out of the Jetson's frame buffer.
+    f.zone(348, 96, 348, 246, "Separate tray camera only")
     f.box(
-        470,
-        212,
-        226,
-        62,
+        372,
+        136,
+        300,
+        58,
         "out",
-        [("th", "Evidence handle"), ("ts", "expiring; if a grant allows")],
+        [("th", "Evidence handle"), ("ts", "expires after capture")],
+    )
+    f.arrow([(406, 194), (406, 260)], "out", dash=True)
+    f.text(422, 216, "Request with a valid grant", "tn")
+    f.text(422, 236, "and an unexpired handle", "tn")
+    f.box(
+        372,
+        262,
+        300,
+        58,
+        "out",
+        [("th", "Masked crop"), ("ts", "sent to the requester")],
     )
     notes(
         f,
         500,
         (
             "The raw frame never leaves the worker's memory.",
-            "An unprovenanced model may observe, but no actor grant binds to it.",
+            "The edge worker offers no actions and refuses writes.",
         ),
     )
     return f

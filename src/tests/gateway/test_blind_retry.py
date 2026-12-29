@@ -49,8 +49,18 @@ def test_a_blind_note_waits_for_the_reserve_and_is_sent_once(tmp_path: Path) -> 
         notes += rig.gateway.tick()
     assert [(n["kind"], n.get("rule")) for n in notes] == [
         ("blind", "rule:one"),
+        ("summary", None),
         ("blind", "rule:two"),
+        ("summary", None),
+        ("summary", None),
     ]
-    first, second = (rig.journal.last("note", n["id"]) for n in notes)
+    first, day_one, second, day_two, day_three = (rig.journal.last("note", n["id"]) for n in notes)
     assert first is not None and second is not None
     assert second.at - first.at >= 24 * 3_600_000  # the reserve is one note a day
+    assert rig.journal.count("reserve") == 2
+    assert day_one is not None and day_two is not None and day_three is not None
+    assert day_three.at - day_two.at == day_two.at - day_one.at == 24 * 3_600_000
+    for status in (day_one, day_two, day_three):
+        assert status.body["note"]["origin"] == "schedule"
+        states = {f["fact"]: f["state"] for f in status.body["note"]["facts"]}
+        assert states["soil_raw"] == "unknown"

@@ -25,7 +25,7 @@ The Enviro+ sensors sit on the Pico header in this scripted wiring plan. This sa
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../figures/wiring-pico-enviro-monitor-dark.svg">
-  <img src="../figures/wiring-pico-enviro-monitor-light.svg" alt="The Enviro+ plugs straight onto the Pico header: five pins, no outputs: candidate wiring for the pico/enviro-monitor sample, a schematic of the Raspberry Pi Pico's 5 used pins (GP4, GP5, GP12, 3V3 OUT and GND) and their parts." width="720">
+  <img src="../figures/wiring-pico-enviro-monitor-light.svg" alt="The Enviro+ uses five Pico pins with no actuator commands: candidate wiring for the pico/enviro-monitor sample, a schematic of the Raspberry Pi Pico's 5 used pins (GP4, GP5, GP12, 3V3 OUT and GND) and their parts." width="720">
 </picture>
 
 ## Watch a soil reading

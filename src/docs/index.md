@@ -2,7 +2,7 @@
 
 Neuromast lets an AI agent set up sensors and local models, watch for changes in the physical world and operate equipment within limits you set.
 
-Start with a simulated plant on your own machine. Read its sensors, replay a watch and see how the running gateway decides when to notify your agent. Then try a board profile or a local camera model.
+[Program an edge fleet](guides/edge-fleet.md) to combine a Pico, an ESP32 and a local model. Try the complete loop with simulated inputs on your laptop, then use a Jetson or another Linux host. For one sensor and a watch, start with the simulated plant.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/system-dark.svg">
@@ -28,6 +28,12 @@ Then pick a kind of page below: tutorials to learn by doing, guides for a task, 
 
 ## Do a task
 
+- [Program an edge fleet](guides/edge-fleet.md)
+- [Set up a site without writing JSON](guides/commission-a-site.md)
+- [Operate a site and recover a lost reply](guides/operate-a-site.md)
+- [Look up fleet tools and access levels](reference/fleet.md)
+- [Check what an agent can change](concepts/program-revisions.md)
+- [Use a Raspberry Pi Zero 2 W](guides/pi-zero-2w.md)
 - [Connect a Codex agent](guides/connect-codex.md)
 - [Connect Claude Code](guides/connect-claude-code.md)
 - [Connect another MCP client](guides/connect-any-mcp-client.md)

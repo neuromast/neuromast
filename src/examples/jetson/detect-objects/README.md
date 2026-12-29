@@ -11,10 +11,10 @@ A stale source or a dark or flat covered crop produces `unknown`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../docs/figures/pipeline-jetson-detect-objects-dark.svg">
-  <img src="../../../docs/figures/pipeline-jetson-detect-objects-light.svg" alt="Only typed counts for allowed labels leave the Jetson; the frame never does: the detect-objects pipeline on the Jetson runs the local model Roboflow/rf-detr-nano (Apache-2.0, provenanced) and sends only counts and confidence for its allowed labels, recorded in the gateway as an inferred fact." width="720">
+  <img src="../../../docs/figures/pipeline-jetson-detect-objects-light.svg" alt="The Jetson reports counts and confidence while keeping images local. The Jetson runs Roboflow/rf-detr-nano on the masked crop. The gateway receives counts and confidence for its allowed labels, or unknown if the crop is unusable." width="720">
 </picture>
 
-*Only typed counts for allowed labels leave the Jetson; the frame never does. The model is Roboflow/rf-detr-nano under Apache-2.0. The gate replays recorded outputs (scripted); no timing is shown.*
+*The Jetson reports counts and confidence while keeping images local. The scripted replay uses recorded outputs from Roboflow/rf-detr-nano under Apache-2.0. No timing is shown.*
 
 Use the Neuromast gateway and an Orin Nano Super for the real run. The input
 is the public Chelsea photograph, licensed CC0. The replay uses recorded

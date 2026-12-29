@@ -234,3 +234,34 @@ def test_the_poll_route_pages_and_filters_by_kind(tmp_path: Path) -> None:
     assert [n["id"] for n in rest["notes"]] == [wakes[1]["id"]] and rest["more"] is False
     blind: Any = rig.gateway.notes(AGENT, "j0", kinds=("blind",))
     assert blind["notes"] == []
+
+
+def test_poll_stops_after_one_extra_visible_note_and_only_logs_the_page(tmp_path: Path) -> None:
+    from unittest.mock import patch
+
+    from neuromast.gateway.attention import as_note
+
+    rig = Rig(tmp_path)
+    for n in range(1, 9):
+        identifier = f"occ:test-{n}"
+        note = {
+            "kind": "summary" if n != 5 else "wake",
+            "origin": "schedule",
+            "at": "2026-11-22T19:00:01Z",
+            "id": identifier,
+            "subject": "bench" if n in (2, 7) else "basil",
+            "objective": "obj:other" if n == 4 else "obj:basil",
+        }
+        envelope = {"note": note, "route": "route:other" if n in (1, 8) else ROUTE}
+        rig.journal.append("note", envelope, key=identifier)
+    with patch("neuromast.gateway.gateway.as_note", wraps=as_note) as converted:
+        first: Any = rig.gateway.notes(AGENT, "j0", ("summary",), "obj:basil", 1)
+        assert converted.call_count == 6
+    assert [n["id"] for n in first["notes"]] == ["occ:test-3"]
+    assert first["more"] and first["cursor"] == first["notes"][0]["cursor"]
+    final: Any = rig.gateway.notes(AGENT, first["cursor"], ("summary",), "obj:basil", 1)
+    assert [n["id"] for n in final["notes"]] == ["occ:test-6"]
+    assert not final["more"] and final["cursor"] == f"j{rig.journal.head()}"
+    retrieved = rig.journal.entries(kinds=("retrieval",), key=AGENT)
+    assert [entry.body["notes"] for entry in retrieved] == [["occ:test-3"], ["occ:test-6"]]
+    assert rig.journal.verify()

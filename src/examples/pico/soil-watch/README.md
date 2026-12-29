@@ -16,7 +16,7 @@ MCP returns one simulated wake. The next simulated dry episode collapses against
   <img src="../../../docs/figures/wiring-pico-soil-watch-light.svg" alt="The soil signal's pull-down stays on the Pico side of the probe connector: candidate wiring for the pico/soil-watch sample, a schematic of the Raspberry Pi Pico's 4 used pins (GP28, GP10, 3V3 OUT and GND) and their parts." width="720">
 </picture>
 
-*The soil signal's pull-down stays on the Pico side of the probe connector. Candidate wiring, unverified: check against a photograph of your board. Generated from wiring.json; pins and voltages are scripted and none has been checked on a board.*
+*The soil signal's pull-down stays on the Pico side of the probe connector. Candidate wiring, unverified: check against a photograph of your board. Pins and voltages are scripted in wiring.json. This circuit awaits bench verification.*
 
 Use the PicoBricks soil probe and a Pico or PicoBricks carrier, a USB data
 cable and a board-side pull-down. Choose the pull-down by measuring the

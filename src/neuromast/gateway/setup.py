@@ -121,11 +121,16 @@ class Commissioning:
                 },
             )
 
-    def _status(self, thing: str, link: Link, grant: Grant) -> dict[str, object]:
-        refs = _visible_refs(link, grant)
-        cal = [
-            {"ref": ref, "cal": self.state.calibration(f"{thing}/{ref}") or "none"} for ref in refs
+    def calibrations(self, thing: str, link: Link, grant: Grant) -> list[dict[str, str]]:
+        """The same grant-filtered readback for setup and read-only discovery."""
+        return [
+            {"ref": ref, "cal": self.state.calibration(f"{thing}/{ref}") or "none"}
+            for ref in _visible_refs(link, grant)
         ]
+
+    def _status(self, thing: str, link: Link, grant: Grant) -> dict[str, object]:
+        cal = self.calibrations(thing, link, grant)
+        refs = {item["ref"] for item in cal}
         stop_tested = bool(_domains(link)) and self._passed(thing, link, "stop_seen")
         state, next_step = "paired", "check wiring"
         if self._passed(thing, link, "wiring"):
@@ -295,7 +300,7 @@ class Commissioning:
             repeat = cast(int, params.get("repeat", MIN_SAMPLES))
             return self._point(thing, link, ref, source, label, repeat, points, boundary)
         cal = self.state.calibration(source)
-        suspended = self._suspensions(source, cal)
+        suspended = self.calibration_suspensions(source, cal)
         if action == "calibrate_commit":
             return self._commit(ref, source, points, cutoff, suspended)
         if action == "probe_replaced":
@@ -430,9 +435,8 @@ class Commissioning:
         )
         return reply | {"committed": True, "cal": cal}
 
-    def _suspensions(self, source: str, cal: str | None) -> list[Record]:
-        if cal is None:
-            return []
+    def calibration_suspensions(self, source: str, cal: str | None) -> list[Record]:
+        """Suspend affected acting rules even when installing the first fit."""
         affected = self.state.calibration_dependents(source, cal) | {source}
         rules = {e.key: e.body for e in self.journal.entries(kinds=("rule",))}
         return [
@@ -441,7 +445,7 @@ class Commissioning:
             # A rule still waiting at the console was reviewed on the old calibration too.
             if rule["state"] in ("armed", "paused", "proposed", "tested")
             and (
-                any(item.get("cal") == cal for item in rule["inputs"])
+                (cal is not None and any(item.get("cal") == cal for item in rule["inputs"]))
                 or (
                     "then" in rule["effect"]
                     and any(

@@ -8,10 +8,10 @@ Before opening any camera or reading a frame, the owner sets a specific purpose,
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../figures/edge-model-pipeline-dark.svg">
-  <img src="../figures/edge-model-pipeline-light.svg" alt="The raw frame stays on the Jetson; the gateway receives a typed inference: inside the worker a frame is cropped and masked, a pinned local model runs, and only a typed claim crosses to the gateway as an inferred fact with digest and grade, with a masked crop leaving only on request through an expiring handle a grant allows.">
+  <img src="../figures/edge-model-pipeline-light.svg" alt="The raw frame stays on the Jetson; the gateway receives a typed inference. The worker runs a pinned model on a masked crop and sends only the claim with its digest and grade. A separate tray camera can return a masked crop on request with a valid grant and an unexpired evidence handle.">
 </picture>
 
-The general privacy boundary for an edge model. Each Jetson sample below has its own view. Simulated design.
+The edge worker keeps frames local. Only the separate tray camera offers evidence. Simulated design.
 
 The worker crops and masks before inference. The edge worker emits typed claims and keeps frames local. For the separate tray camera, an evidence grant can allow retrieval of a masked crop by an expiring handle. [Camera and model controls](../safety.md#cameras-and-models)
 
@@ -19,7 +19,7 @@ The worker crops and masks before inference. The edge worker emits typed claims 
 
 In the [model manifest](../../examples/jetson/detect-objects/model.json), record the model ID, pinned source, weights digest, licence, provenance grade, input format and runtime. Check the licence for your intended use. The [worker configuration](../../examples/jetson/detect-objects/worker.json) names the scenario and model manifest.
 
-A `provenanced` result identifies the pinned model and its metadata. Read the grade with the claim. An `unprovenanced` model may observe and feed a notification rule with local digest approval. It cannot back an actor grant. The sample exports no actions and rejects writes.
+A `provenanced` result identifies the pinned model and its metadata. Read the grade with the claim. The draft bars an actor grant from binding to an `unprovenanced` model. This worker reports the grade, exports no actions and rejects writes. A notification rule that uses an inferred result needs [local approval of its digest](arm-a-trigger.md#choose-the-input-and-route).
 
 ## Read the recorded result
 

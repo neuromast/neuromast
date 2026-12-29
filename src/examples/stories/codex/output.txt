@@ -7,4 +7,4 @@ tools: nm_describe nm_observe
 fact: soil_raw (no unit) fresh simulated
 fact: button (no unit) fresh simulated
 write: stop lamp refused: denied scope
-Refused by gateway: your grant does not allow this. Next: this needs scope act or stop; your grant holds observe. This server runs the simulator: serve with --act for the act grant.
+Refused by gateway: your grant does not allow this. Use the local stop immediately. Next: this needs scope act or stop; your grant holds observe. This server runs the simulator: serve with --act for the act grant.

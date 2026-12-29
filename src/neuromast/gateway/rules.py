@@ -1,11 +1,12 @@
 """Rules: the closed grammar, its timing at the one executor (SP-12), replay and arming checks."""
 
 import operator
+import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal, TypeAlias
+from typing import Any, Literal, TypeAlias, cast
 
-from .records import EVIDENCE_ORDER, Fact, Grant, Input, Rule, errors
+from .records import EVIDENCE_ORDER, Fact, Grant, Input, Rule, errors, record_digest
 from .times import DAY_MS, HOUR_MS, parse_duration, parse_iso
 
 Step: TypeAlias = Literal["fire", "suppress"] | None
@@ -172,6 +173,42 @@ class Timing:
         return None
 
 
+def requires_replay(rule: Mapping[str, Any], action: Mapping[str, Any] | None) -> bool:
+    """Section 7.3. A standing approval cannot assume future towards_if readings."""
+    then = rule["effect"].get("then")
+    if then is None or not any(i["kind"] == "measured" for i in rule["inputs"]):
+        return False
+    op = then.get("args", {}).get("op")
+    site: Mapping[str, Any] = action.get("nm:site", {}) if action else {}
+    return not (
+        action
+        and action.get("nm:type") == "run"
+        and isinstance(op, str)
+        and op in site.get("qual", {})
+        and site.get("direction", {}).get(op) == "towards"
+    )
+
+
+def passed_replay(review: Mapping[str, Any]) -> bool:
+    """Check an inhibited report and its gateway journal reference at review and use."""
+    raw, rev, entry = review.get("replay"), review.get("replay_rev"), review.get("replay_entry")
+    if type(rev) is not int or not 0 < rev < 2**63 or not isinstance(raw, dict):
+        return False
+    if not isinstance(entry, str) or not re.fullmatch("sha256:[0-9a-f]{64}", entry):
+        return False
+    if "record" in review and review.get("subject_digest") != record_digest(review["record"]):
+        return False
+    report = cast(dict[str, Any], raw)
+    return (
+        not errors(report, "tools/nm_routine.result.json#/properties/replay")
+        and report["samples"] > 0
+        and report["outputs_inhibited"] is True
+        and report["passed"] is True
+        and report["would_exceed_budget"] is False
+        and parse_iso(report["from"]) <= parse_iso(report["until"])
+    )
+
+
 @dataclass
 class Replay:
     """A rule run over history before it may arm."""
@@ -183,6 +220,7 @@ class Replay:
     suppressed: int = 0
     collapsed: int = 0
     fires: list[int] = field(default_factory=list[int])
+    usable_inputs: set[str] = field(default_factory=set[str])
 
 
 def replay(
@@ -195,12 +233,15 @@ def replay(
 ) -> Replay:
     """Step a rule through its inputs' facts in `[start_ms, end_ms]`; count what wakes would cut."""
     timing = Timing.of(rule)
-    events = sorted(
+    by_name = {item["id"]: item for item in rule["inputs"]}
+    unordered = (
         (parse_iso(fact["observed"]), item["id"], fact)
         for item in rule["inputs"]
         for fact in history.get(item["ref"], ())
         if start_ms <= parse_iso(fact["observed"]) <= end_ms
     )
+    # An invalidation and a replacement can share a timestamp. Preserve journal order.
+    events = sorted(unordered, key=lambda event: event[:2])
     latest: dict[str, Fact] = {}
     result = Replay(start_ms, end_ms, samples=len(events))
     condition = rule.get("condition")
@@ -223,6 +264,8 @@ def replay(
             if due is not None and due < at:
                 advance(due)
         latest[name] = fact
+        if usable(by_name[name], fact, at):
+            result.usable_inputs.add(name)
         advance(at)
     due = timing.due()
     if due is not None and due <= end_ms:

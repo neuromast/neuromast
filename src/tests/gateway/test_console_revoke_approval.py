@@ -6,7 +6,7 @@ import pytest
 
 from neuromast.gateway.console import Refused
 
-from .rig import AGENT, LAMP, record
+from .rig import AGENT, LAMP, record, rehearse
 from .test_authority import challenge, rule_begin
 from .test_console import _owner_action, ready  # pyright: ignore[reportPrivateUsage]
 
@@ -40,6 +40,6 @@ def test_an_unknown_approval_is_refused(tmp_path: Path) -> None:
 def test_agent_written_approval_text_is_escaped_on_the_page(tmp_path: Path) -> None:
     rig, console, owner, _ = ready(tmp_path)
     rule = record("rule-acting.json") | {"id": "rule:<b>x</b>"}
-    pending = rig.authority.ask("rule", "act", AGENT, LAMP, rule)
+    pending = rehearse(rig, rule)
     console.approve(pending, owner.get(console.approval_options(pending)))
     assert "rule:&lt;b&gt;x&lt;/b&gt;" in console.page() and "<b>x</b>" not in console.page()

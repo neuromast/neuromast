@@ -16,7 +16,11 @@ A fact's kind is separate from the run mode of the result that produced it. For 
 
 Use `observed` to calculate sample age. Use `valid_until` and `state` to check whether the value is current. `produced` marks when the producer made the fact. A delayed sample keeps its original observation time.
 
-An unplugged probe is `unknown`, with a null value and `why: open_circuit`. A lost link can yield `no_response`. A different calibration can invalidate a derived fact. If present, `last_valid` describes a historical value. See the recovery steps for each case. [Recover from a lost link](../guides/recover-from-a-lost-link.md)
+A `changes` cursor advances through journal entries. The clock can pass `valid_until` without adding a journal entry. Expire cached values at that deadline even when the changes list is empty. For a current view after a gap or a clock correction, request a new `snapshot`. A later reading cannot fill in a missing period.
+
+A gateway that sees its wall clock move backward marks earlier readings stale and refuses their evidence handles. Wait for a new measurement. A device with a fast clock is a different case. The response to a new read establishes the latest possible sample time for that session. The gateway shifts the batch earlier together so queued frames keep their relative age. Unsolicited reports cannot set this timing or shorten an output lease. [Clock tests](../../tests/gateway/test_clock_freshness.py)
+
+In the simulated plant an unplugged probe is `unknown`, with a null value and `why: open_circuit`. On hardware, verify the open band first. An open socket produced a fresh count in the [Pico H RAM trial](../status.md#first-real-board-session). A lost link can yield `no_response`. A different calibration can invalidate a derived fact. If present, `last_valid` describes a historical value. See the recovery steps for each case. [Recover from a lost link](../guides/recover-from-a-lost-link.md)
 
 ## Read model provenance
 

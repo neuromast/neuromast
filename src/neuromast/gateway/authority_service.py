@@ -4,9 +4,12 @@ import argparse
 import json
 import os
 import pwd
+import select
 import signal
 import ssl
+import stat
 import sys
+from contextlib import suppress
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -18,6 +21,15 @@ from .times import system_clock
 
 if TYPE_CHECKING:
     from .authority import Service
+
+
+def _serve_child(server: SocketServer) -> None:
+    """Monitor the private pipe alongside the listener, with EOF ahead of new requests."""
+    # The pipe never carries data. Readability, including an unexpected write,
+    # ends this child. Bound the second readiness wait inside handle_request().
+    server.timeout = 0.25
+    while 0 not in select.select([0, server.fileno()], [], [])[0]:
+        server.handle_request()
 
 
 def run(service_type: type["Service"]) -> None:
@@ -39,6 +51,7 @@ def run(service_type: type["Service"]) -> None:
         help="record the owner's override for one driver.json digest on a stale index (DC-21)",
     )
     parser.add_argument("--gateway-uid", type=int)
+    parser.add_argument("--parent-pipe", choices=("temporary", "provided"), help=argparse.SUPPRESS)
     parser.add_argument("--run-as", help="drop launcher privileges to this dedicated OS account")
     parser.add_argument("--agent-uid", type=int, action="append", default=[])
     parser.add_argument("--adapters", type=Path, help="owner-local adapter launch settings")
@@ -55,6 +68,13 @@ def run(service_type: type["Service"]) -> None:
     )
     if not owner_command and (args.socket is None or args.gateway_uid is None):
         parser.error("serving requires --socket and --gateway-uid")
+    if args.parent_pipe is not None and (
+        owner_command
+        or args.run_as is not None
+        or args.gateway_uid != os.geteuid()
+        or not stat.S_ISFIFO(os.fstat(0).st_mode)
+    ):
+        parser.error("a shared-account authority child requires its gateway's private pipe")
     if args.run_as is not None:
         identity = pwd.getpwnam(args.run_as)
         if os.geteuid() != 0 or identity.pw_uid in (0, args.gateway_uid):
@@ -134,7 +154,10 @@ def run(service_type: type["Service"]) -> None:
             try:
                 if tls is not None and args.console_port is not None:
                     console_server = _console(service, args.db, args.console_port, tls)
-                server.serve_forever()
+                if args.parent_pipe is None:
+                    server.serve_forever()
+                else:
+                    _serve_child(server)
             except KeyboardInterrupt:
                 pass
             finally:
@@ -142,6 +165,13 @@ def run(service_type: type["Service"]) -> None:
                     console_server.shutdown()
                     console_server.server_close()
                 args.socket.unlink(missing_ok=True)
+                if args.parent_pipe == "temporary":
+                    # A killed parent cannot clean its TemporaryDirectory. Never
+                    # recursively remove contents or touch a caller's directory.
+                    folder = args.socket.parent
+                    if folder.parent == Path("/tmp") and folder.name.startswith("nm-"):
+                        with suppress(OSError):
+                            folder.rmdir()
     finally:
         service.close()
 

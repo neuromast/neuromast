@@ -34,8 +34,10 @@ CASES: list[tuple[dict[str, Any], str]] = [
     ),
     (
         {"reason": "unsupported", "field": "cmd", "retry": "never"},
-        "Refused by gateway: no request or dry run with this cmd is recorded. Next: check that "
-        "the cmd is the one you sent; a call refused for its scope is not recorded.",
+        "Refused by gateway: this lookup found no receipt for the cmd. Next: if this was a "
+        "stop, use the local stop immediately. Check the original cmd and gateway. An early "
+        "scope check can reject a request before logging. A stop refusal can have a receipt. "
+        "Do not resend an uncertain request.",
     ),
     (
         {"reason": "busy", "retry": "later", "retry_after_ms": 2000},
@@ -116,13 +118,95 @@ def test_a_scope_refusal_names_serving_with_act_only_when_that_would_lift_it() -
     assert "serve with --act" in getattr(result.content[1], "text", "")
 
 
+def test_a_gateway_omitting_the_required_scope_cannot_establish_the_current_grant() -> None:
+    said = explain({"reason": "denied", "field": "scope", "enforcer": "gateway", "retry": "never"})
+    assert "check the target" in said and "holds no scope" not in said
+
+
+def test_a_blind_watch_names_the_model_and_the_read_to_make_after_waiting() -> None:
+    data: dict[str, Any] = {
+        "reason": "prereq",
+        "field": "health",
+        "enforcer": "gateway",
+        "retry": "later",
+        "retry_after_ms": 1000,
+    }
+    said = explain(data, action="arm")
+    assert "model failure" in said and "1000 ms" in said and "nm_observe mode=snapshot" in said
+    assert "observe permission" in said and "owner" in said
+
+
+def test_a_tuning_bound_does_not_recommend_an_output_request() -> None:
+    said = explain(
+        {
+            "reason": "out_of_range",
+            "field": "hold_ms",
+            "value": 900,
+            "bound": {"min": 1000, "max": 10000},
+            "enforcer": "gateway",
+            "retry": "never",
+        },
+        action="retune",
+    )
+    assert "nm_routine action=status" in said and "cmd" not in said
+    assert "900" in said and "1000" in said
+
+
 def test_a_refused_result_is_an_error_whose_first_block_is_the_json() -> None:
     result = tool_result(record("request-refused"))
     assert result.is_error and result.structured_content == record("request-refused")
     assert len(result.content) == 2
 
 
+def test_incomplete_command_history_does_not_prove_the_action_never_happened() -> None:
+    result = tool_result(
+        {
+            "mode": "command",
+            "journal_rev": 42,
+            "gap": True,
+            "command": {
+                "cmd": "older",
+                "receipt": "rcpt:none",
+                "journal_rev": 42,
+                "state": "unknown",
+            },
+        }
+    )
+    assert not result.is_error and result.structured_content
+    assert result.structured_content["command"]["state"] == "unknown"
+    guidance = getattr(result.content[1], "text", "")
+    assert "Do not send cmd older again" in guidance
+    assert "retained history" in guidance and "owner" in guidance
+
+
 def test_no_tool_offers_an_approval_action() -> None:
     for spec in TOOLS:
         actions = spec.input_schema.get("properties", {}).get("action", {}).get("enum", [])
         assert not [action for action in actions if action.startswith("approv")]
+
+
+@pytest.mark.parametrize(
+    ("reason", "retry"),
+    [
+        ("expired", "new_admission"),
+        ("expired", "never"),
+        ("command_conflict", "never"),
+        ("stale_revision", "new_admission"),
+        ("out_of_range", "never"),
+    ],
+)
+def test_renewal_requires_the_existing_live_hold_identifier(reason: str, retry: str) -> None:
+    said = explain(
+        {"reason": reason, "retry": retry, "enforcer": "device", "field": "cmd"},
+        action="renew",
+    )
+    assert "new cmd" not in said
+    assert "original cmd" in said and "nm_observe mode=command" in said
+    assert "Do not assume its deadline was extended" in said
+
+
+def test_a_lost_renewal_reply_does_not_promise_an_extended_hold() -> None:
+    response = tool_result({"state": "unknown", "cmd": "lamp-2"}, action="renew")
+    text = getattr(response.content[1], "text", "")
+    assert "Do not send cmd lamp-2 again" in text
+    assert "nm_observe mode=command" in text and "running hold alone" in text

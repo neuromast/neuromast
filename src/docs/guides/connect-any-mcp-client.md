@@ -2,7 +2,28 @@
 
 Read a fresh simulated fact from a generic MCP client over stdio or loopback HTTP.
 
-**Status.** Simulated and read-only. Complete the install in the [quickstart](../quickstart.md#read-the-first-facts). Run these commands from `src/`. Choose stdio when your client can start a child process. Choose HTTP when your client connects to a local URL.
+**Status.** The first connection uses the simulator’s read grant. The optional two-client exercise adds a simulated act grant. Complete the install in the [quickstart](../quickstart.md#read-the-first-facts). Run these commands from `src/`. Choose stdio when your client can start a child process. Choose HTTP when your client connects to a local URL.
+
+For programming sensor boards or deploying local models, [connect a fleet](operate-a-site.md#choose-the-connection). You can attach its tools to one gateway stdio process. HTTP serves gateway tools only.
+
+## Choose an agent profile
+
+Try `uv run neuromast agent demo codex`. It deploys a simulated program, reopens an undelivered wake and tests the generated command over local MCP. Expect `health` to read `healthy` and `wake_replayed`, `accepted` and `sampling_stopped` to be true. The host app stays closed.
+
+Print a profile with `uv run neuromast agent setup codex`. Replace `codex` with the profile you need. The output includes settings, first calls, instructions and wake requirements. Use `--format config` to print just the settings. Review the command and arguments before merging them. Setup leaves your client files alone.
+
+| Profile | Connection to review | What can wake a turn |
+|---|---|---|
+| `codex` | [Codex TOML](connect-codex.md) | A running host or owner bridge must request the turn |
+| `claude-code` | [Claude Code](connect-claude-code.md) registration arguments and stdio settings | An open session with channel support and an authorized gateway route, or a bridge |
+| `claude`, `claude-duet`, `duet`, `grokbot`, `muse`, `openclaw`, `mcp` | Generic stdio command and arguments for a compatible client | A compatible host must consume the inbox or check changes on its next turn |
+| `dots` | Supply `--url https://edge.example/mcp` with your own authenticated remote endpoint | Owner-registered webhook and live MCP Events subscription on an eligible route |
+
+Generic profiles describe the transport. Verify your host supports it. The Dots example checks address syntax only. The local server provides loopback HTTP. Keep it private. A remote deployment needs separate authentication and a compatible bridge. Never put a token in the URL. A remote MCP address and a webhook receiver have different roles.
+
+By default a local profile reads the simulated plant. The default simulator has no wake route. For an existing fleet, append `--home PATH` to setup. Run `uv run neuromast agent check codex --home PATH` to test the read-only fleet connection. This opens the fleet ledger and may apply a migration. [Review upgrades first](operate-a-site.md#upgrade-an-existing-site).
+
+After reconnecting, compare the host's tools and access with the profile. Run its `first_read` calls in order. Check freshness and confirm simulated flags before relying on a value. [Set up wake delivery](operate-a-site.md#wake-an-agent)
 
 ## Use stdio
 
@@ -52,7 +73,7 @@ One gateway owns the device, and one HTTP server can serve several clients. Give
 - **Grants stay apart.** A request is routed by its token. The read client's `tools/list` shows only its two tools. Its `nm_request` is refused with `field` `scope`. A session ID works only with the token that opened it.
 - **Every receipt names its caller.** A receipt in `nm_observe` `mode` `log` carries the `principal` that asked for it, so one client can tell another's pulse from its own.
 - **Disconnects stay apart.** When one client leaves, the other's session carries on. Liveness belongs to each principal, so one client's reads never keep another's armed window open (SP-24).
-- **One gateway per home.** Don't start a second `neuromast serve` on the same home or device. Add the second token to the server that is already running instead.
+- **One gateway per home.** The server reads its token list at startup. To add a client, stop the simulator, then restart it with both `--token-file` arguments and reconnect the clients. Never start two gateways on the same home or device.
 - **Stdio serves one principal.** Repeat `--token-file` only with `--http`.
 
 The [two-clients story](../../examples/stories/two-clients/README.md) runs both clients against one simulated board.

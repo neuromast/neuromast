@@ -18,7 +18,7 @@ claude mcp add neuromast -- uv run --directory "$PWD" neuromast serve --sim
 
 ## Check the command
 
-The [claude-code story](../../examples/stories/claude-code/README.md) starts the same server command and reads the site card. It does not run Claude Code.
+From `src/`, run `uv run python examples/stories/claude-code/client.py`. The [story](../../examples/stories/claude-code/README.md) starts the same server command and reads the site card without running Claude Code.
 
 Expected simulated output on stdout:
 
@@ -60,7 +60,7 @@ Correct the flag to `--sim` in the registration. Then rerun the [stdio check](co
 
 ## Handle notes from the server
 
-Notes arrive in Claude Code as channel messages from the source `neuromast`. A note is data and grants nothing. Call `nm_observe` with `mode` `changes` from its cursor before you act. Add `--no-channel` to turn channel messages off. The channel is tested against a scripted session, not against Claude Code itself (scripted).
+The server can send notes as channel messages from `neuromast`. Delivery depends on the host’s channel support and settings. A note is data and grants nothing. Call `nm_observe` with `mode` `changes` from its cursor before you act. Add `--no-channel` to turn channel messages off. The channel is tested against a scripted session, not against Claude Code itself (scripted).
 
 ## Serve over HTTP instead
 

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "window_box",
+  "interval_s": 30,
+  "steps": {
+    "raw": {"op": "read", "device": "pot", "channel": "soil"},
+    "warmth": {"op": "read", "device": "room", "channel": "temperature"},
+    "dry_index": {"op": "scale", "source": "raw", "factor": 0.01, "offset": -180, "unit": "%"},
+    "advice": {
+      "op": "classify",
+      "device": "edge",
+      "inputs": ["dry_index", "warmth"],
+      "weights": [1, 0.5],
+      "bias": -100,
+      "positive": "inspect_pot",
+      "negative": "no_change"
+    }
+  }
+}

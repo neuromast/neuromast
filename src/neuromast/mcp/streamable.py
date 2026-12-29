@@ -12,8 +12,13 @@ import hmac
 import ipaddress
 import socket
 import sys
-from collections.abc import Callable, Generator, Mapping, Sequence
-from contextlib import AbstractAsyncContextManager, AsyncExitStack, contextmanager
+from collections.abc import AsyncGenerator, Callable, Generator, Mapping, Sequence
+from contextlib import (
+    AbstractAsyncContextManager,
+    AsyncExitStack,
+    asynccontextmanager,
+    contextmanager,
+)
 
 import anyio
 import uvicorn
@@ -28,7 +33,33 @@ from .webhook import Clock, Webhooks, https_post
 PATH = "/mcp"
 
 
-class _ManagedServer(uvicorn.Server):
+class _LoopbackServer(uvicorn.Server):
+    def __init__(self, config: uvicorn.Config, announce: Callable[[], None]) -> None:
+        super().__init__(config)
+        self.announce = announce
+
+    async def startup(self, sockets: list[socket.socket] | None = None) -> None:
+        try:
+            await super().startup(sockets)
+        except SystemExit as error:
+            # Uvicorn exits its CLI on lifespan failure. An embedded caller owns its process.
+            raise OSError("Streamable HTTP application failed to start") from error
+
+    async def main_loop(self) -> None:
+        # Uvicorn enters the loop only after the ASGI lifespan has started and the
+        # listening socket has been attached to the event loop.
+        try:
+            self.announce()
+            await super().main_loop()
+        except BaseException:
+            # Uvicorn normally shuts down after the loop returns. A cancelled host
+            # or a failed readiness callback takes the exceptional path instead.
+            with anyio.move_on_after(6, shield=True):
+                await self.shutdown()
+            raise
+
+
+class _ManagedServer(_LoopbackServer):
     @contextmanager
     def capture_signals(self) -> Generator[None]:
         # When the caller supplies a stop event, it manages shutdown and the trace footer.
@@ -170,6 +201,33 @@ async def serve_http(
         tasks.cancel_scope.cancel()
 
 
+@asynccontextmanager
+async def _owned_lifespan(app: ASGIApp) -> AsyncGenerator[ASGIApp]:
+    """Uvicorn starts the ASGI lifespan in a separate task outside our cancel scope."""
+    lifetime = anyio.CancelScope()
+    closed = anyio.Event()
+
+    async def tracked(scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "lifespan":
+            await app(scope, receive, send)
+            return
+        try:
+            with lifetime:
+                await app(scope, receive, send)
+        finally:
+            closed.set()
+
+    try:
+        yield tracked
+    finally:
+        # Normal shutdown sends lifespan.shutdown first. An interrupted startup
+        # never reaches that path, so release its pending context managers here.
+        if not closed.is_set():
+            lifetime.cancel()
+            with anyio.move_on_after(1, shield=True):
+                await closed.wait()
+
+
 async def listen(
     app: ASGIApp,
     host: str,
@@ -178,29 +236,40 @@ async def listen(
     ready: Callable[[int], None] | None = None,
     stop: anyio.Event | None = None,
 ) -> None:
-    """Run a loopback ASGI application with an optional programmatic shutdown."""
+    """Announce a loopback listener after ASGI startup. A stop event owns shutdown."""
     if not loopback(host):
         raise ValueError("serve HTTP on a loopback address")
     family = socket.AF_INET6 if ":" in host.strip("[]") else socket.AF_INET
     with socket.socket(family, socket.SOCK_STREAM) as listener:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         listener.bind((host.strip("[]"), port))
-        listener.listen()
         bound: int = listener.getsockname()[1]
-        print(f"neuromast serve: Streamable HTTP on http://{host}:{bound}{PATH}", file=sys.stderr)
-        if ready is not None:
-            ready(bound)
-        config = uvicorn.Config(
-            app, log_level="warning", lifespan="on", ws="none", timeout_graceful_shutdown=5
-        )
-        server = _ManagedServer(config) if stop is not None else uvicorn.Server(config)
 
-        async def stop_when_set(event: anyio.Event) -> None:
-            await event.wait()
-            server.should_exit = True
+        def announce() -> None:
+            address = f"[{host.strip('[]')}]" if family == socket.AF_INET6 else host
+            url = f"http://{address}:{bound}{PATH}"
+            print(f"neuromast serve: Streamable HTTP on {url}", file=sys.stderr)
+            if ready is not None:
+                ready(bound)
 
-        async with anyio.create_task_group() as tasks:
-            if stop is not None:
+        async with _owned_lifespan(app) as tracked:
+            config = uvicorn.Config(
+                tracked, log_level="warning", lifespan="on", ws="none", timeout_graceful_shutdown=5
+            )
+            if stop is None:
+                await _LoopbackServer(config, announce).serve(sockets=[listener])
+                return
+            server = _ManagedServer(config, announce)
+            serving = anyio.CancelScope()
+
+            async def stop_when_set(event: anyio.Event) -> None:
+                await event.wait()
+                server.should_exit = True
+                if not server.started:
+                    serving.cancel()
+
+            async with anyio.create_task_group() as tasks:
                 tasks.start_soon(stop_when_set, stop)
-            await server.serve(sockets=[listener])
-            tasks.cancel_scope.cancel()
+                with serving:
+                    await server.serve(sockets=[listener])
+                tasks.cancel_scope.cancel()

@@ -15,11 +15,12 @@ from .driver_host import DriverHost, Link, SerialSession
 from .evidence import EvidenceStore
 from .executor import Executor, as_receipt, monotonic_ms
 from .holds import hold_cost
-from .inventory import attention_lines, inventory
-from .journal import Entry, Journal
+from .inventory import add_recipe, attention_lines, inventory
+from .journal import UNVERIFIED, Entry, Journal
 from .records import (
     Fact,
     Grant,
+    Input,
     Note,
     NoteFact,
     Objective,
@@ -39,6 +40,7 @@ from .rules import (
     holds,
     input_units,
     replay,
+    requires_replay,
     unit_conflict,
 )
 from .setup import Commissioning
@@ -70,6 +72,8 @@ class Gateway:
         self.authority = authority
         self.clock = clock
         self.site = site
+        # No fact, objective or command from disk may enter a projection before this check.
+        journal.check(force=True)
         self.state = WorldState(journal, clock)
         self.drivers.on_loss = self._link_unavailable
         for link in self.drivers.links.values():
@@ -78,7 +82,7 @@ class Gateway:
         self.commissioning = Commissioning(journal, drivers, self.state)
         self.artifacts = Artifacts(journal, drivers, authority)
         self.attention = Attention(journal, clock, authority.routes)
-        self.evidence_store = EvidenceStore(drivers, clock)
+        self.evidence_store = EvidenceStore(drivers, clock, self.state.observations)
         self.executor = Executor(journal, drivers, authority, clock, monotonic, self.state.latest)
         self._timing: dict[str, Timing] = {}
         # The latest objective and rule record by id, as a scan of the journal gives them, and
@@ -90,7 +94,8 @@ class Gateway:
         self._read_at: dict[str, int] = {}
         self._recovered = False
         self._runs: dict[str, Run] = {}
-        self.executor.prepare_recovery()
+        if not journal.quarantined:
+            self.executor.prepare_recovery()
         self._closed_runs: set[str] = set()
         self._stop_grants: dict[str, Grant] = {}
         # The last grant revision each principal held, to name a scope change on the card.
@@ -130,9 +135,18 @@ class Gateway:
 
     def describe(self, principal: str, params: Mapping[str, Any]) -> Mapping[str, object]:
         """`nm_describe`: the first-connection card, and one record when asked for."""
-        grant = self._grant(principal, "observe")
-        rev = self.journal.head()
+        grant = self._grant(principal, "observe", diagnostic=True)
         links = list(self.drivers.links.values())
+        if not self.journal.check():
+            return {
+                "site": self.site,
+                "journal_rev": 0,
+                "simulated": any(link.simulated for link in links),
+                "things": [_thing_line(link) for link in links],
+                "scopes": grant["scopes"],
+                "next": f"{UNVERIFIED} Only authorized stops remain available.",
+            }
+        rev = self.journal.head()
         card: dict[str, Any] = {
             "site": self.site,
             "journal_rev": rev,
@@ -151,11 +165,24 @@ class Gateway:
         }
         changed = [*filter(None, [self._grant_changes.get(principal)])]
         changed += attention_lines(card["cameras"])
+        if self.journal.retained_only:
+            changed.append(
+                "Earlier commands cannot be verified after retention. New actions are blocked. "
+                "For current readings use nm_observe in snapshot mode. Keep the gap unknown. "
+                "Ask the owner to restore verified history. Authorized stops remain available."
+            )
+        for effect in () if self.journal.retained_only else grant["effects"]:
+            key, target = effect["budget_key"], effect["target"]
+            if key in self.executor.recovering:
+                changed.append(f"Recovering {target}. Check the last command and device health.")
+            elif key in self.executor.awaiting_supervision:
+                changed.append(f"A new start on {target} needs local supervision after recovery.")
         card["next"] = " ".join(changed) if changed else "none"
         what, ident = params.get("what"), params.get("id")
         if what == "thing" and ident in self.drivers.links:
             link = self.drivers.links[cast(str, ident)]
             card["thing"] = link.description
+            card["cal"] = self.commissioning.calibrations(str(ident), link, grant)
             card["thing_state"] = {
                 "health": link.health,
                 "boot": link.session.boot,
@@ -173,6 +200,8 @@ class Gateway:
         ):
             card["objective"] = objective
             card["rules"] = [r for r in self._rules().values() if r.get("objective") == ident]
+        elif what in ("recipes", "recipe"):
+            add_recipe(card, listing=what == "recipes", identity=ident)
         elif what == "routes":
             card["routes"] = [
                 r for r in self.authority.routes() if r["id"] in grant["attention"]["routes"]
@@ -214,6 +243,19 @@ class Gateway:
             return {"mode": mode, "journal_rev": rev, "points": points}
         if mode == "command":
             view = self._command_view(params["cmd"])
+            if view is None and self.journal.retained_only:
+                # Its original receipt may have been in the missing prefix.
+                return {
+                    "mode": mode,
+                    "journal_rev": rev,
+                    "gap": True,
+                    "command": {
+                        "cmd": params["cmd"],
+                        "state": "unknown",
+                        "receipt": "rcpt:none",
+                        "journal_rev": rev,
+                    },
+                }
             if view is None:
                 data = refusal("unsupported", "never", field="cmd")
                 view = {
@@ -271,6 +313,8 @@ class Gateway:
         or dry run is the caller's own, or on a thing that serves one of the grant's subjects.
         """
         if entry.kind == "note":
+            if "status" in entry.body and not self.attention.status_visible(grant, entry):
+                return False
             note = entry.body["note"]
             named = {note.get("subject"), *(f["subject"] for f in note.get("facts", ()))}
             return entry.body["route"] in grant["attention"]["routes"] and (
@@ -295,6 +339,8 @@ class Gateway:
 
     def evidence(self, principal: str, params: Mapping[str, object]) -> Mapping[str, object]:
         """Release verified masked bytes only to the principal the handle names."""
+        if not self.journal.check():
+            raise OSError(UNVERIFIED)
         handle = str(params.get("handle", ""))
         store = self.evidence_store
         key = store.handles.get(handle)
@@ -657,6 +703,8 @@ class Gateway:
         occurrence: str | None = None,
     ) -> dict[str, Any]:
         cmd = str(params["cmd"])
+        if blocked := self.executor.journal_refusal(cmd):
+            return blocked
         ident = f"routine:{str(params['routine']).removeprefix('artifact:')}"
         recorded = self.journal.last("routine_run", cmd)
         request = dict(params) | {"principal": principal}
@@ -930,6 +978,8 @@ class Gateway:
                     self.drivers.call(
                         thing, "stop", {"scope": domain, "cmd": step_cmd(run.cmd, 16 + index)}
                     )
+        if self.journal.quarantined:
+            return  # the device stop above is independent of recording the outcome
         try:
             if run.waiting is not None:
                 self.executor.settle_command_boot(run.waiting)
@@ -959,12 +1009,26 @@ class Gateway:
             return self._refused("propose", {}, refusal("denied", "never", field="id"))
         if target not in [e["target"] for e in grant["effects"]]:
             return self._refused("propose", {}, refusal("denied", "after_owner", field="target"))
+        inputs: list[Input] = []
+        for item in proposal["inputs"]:
+            pinned = self.state.pin_calibration(item)
+            if pinned is None:
+                return self._refused("propose", {}, refusal("prereq", "never", field="cal"))
+            inputs.append(pinned)
         revision = self._revision(proposal["id"])
-        rule = self._save(proposal | {"revision": revision, "state": "proposed"})
+        rule = self._save(proposal | {"inputs": inputs, "revision": revision, "state": "proposed"})
+        if prior is not None and prior["digest"] != rule["digest"]:
+            # A changed measurement cannot continue the old condition's hold. _rule_timing
+            # still restores the last firing from the journal for the cooldown check.
+            self._timing.pop(rule["id"], None)
+            self._usable.pop(rule["id"], None)
         self.authority.ask("rule", "act", principal, target, rule)
         asked = {"principal": principal, "digest": rule["digest"]}
         self.journal.append("asked", asked, key=rule["id"])
-        self.attention.approval_needed(rule["id"], f"Approve act rule {rule['id']}", grant["route"])
+        message = f"Approve act rule {rule['id']}"
+        if requires_replay(rule, self._rule_action(target)):
+            message = f"Run nm_routine test for {rule['id']} before console approval"
+        self.attention.approval_needed(rule["id"], message, grant["route"])
         result = {"action": "propose", "journal_rev": self.journal.head(), "id": rule["id"]}
         return result | {
             "digest": rule["digest"],
@@ -997,7 +1061,8 @@ class Gateway:
     ) -> Mapping[str, object]:
         """Calibrate a raw ref; built facts become unknown and rules on the old one suspend."""
         self._grant(principal, "setup")
-        cal = self.state.calibrate(ref, points)
+        suspended = self.commissioning.calibration_suspensions(ref, self.state.calibration(ref))
+        cal, _ = self.state.commit_calibration(ref, points, records=suspended)
         return {"cal": cal, "journal_rev": self.journal.head()}
 
     def setup(self, principal: str, params: Mapping[str, object]) -> Mapping[str, object]:
@@ -1078,13 +1143,17 @@ class Gateway:
         after = self._after({"cursor": cursor})
         start = self.journal.floor() - 1 if after is None else after
         found: list[tuple[int, Note]] = []
-        for entry in self.journal.entries(start, rev, kinds=("note",)):
-            note = as_note(entry)
-            wanted = not kinds or note["kind"] in kinds
-            if objective is not None and note.get("objective") != objective:
-                wanted = False
-            if wanted and self._sees(principal, grant, entry):  # its route and every subject
-                found.append((entry.rev, note))
+        with self.journal.note_entries(start, rev) as entries:
+            for entry in entries:
+                note = as_note(entry)
+                wanted = not kinds or note["kind"] in kinds
+                if objective is not None and note.get("objective") != objective:
+                    wanted = False
+                if wanted and self._sees(principal, grant, entry):  # its route and every subject
+                    found.append((entry.rev, note))
+                    # One more visible note proves there is a next page. Hidden notes never count.
+                    if len(found) == limit + 1:
+                        break
         page = found[:limit]
         if page:
             ids = [note["id"] for _, note in page]
@@ -1098,13 +1167,17 @@ class Gateway:
             "gap": after is None,
         }
 
-    def deliverable(self, principal: str, note_id: str) -> bool:
+    def deliverable(self, principal: str, note_id: str, webhook_route: str | None = None) -> bool:
         """Recheck before each delivery attempt: a live grant, the route and every subject the
         note names, and purchase isolation."""
+        if not self.journal.check():
+            return False
         grant = self.grant(principal)
         entry = self.journal.last("note", note_id)
         if grant is None or entry is None or not self._sees(principal, grant, entry):
             return False
+        if "status" in entry.body:
+            return self.attention.status_deliverable(grant, entry, webhook_route)
         origin = entry.body["note"]["origin"]
         if entry.body["note"]["kind"] == "wake":
             route = self.attention.route(entry.body["route"])
@@ -1128,6 +1201,10 @@ class Gateway:
     def tick(self) -> list[Note]:
         """Read what is due, take events, build facts, evaluate armed rules, end collapses."""
         try:
+            if not self.journal.check():
+                for run in list(self._runs.values()):
+                    self._lose_routine(run)
+                return []
             return self._tick()
         except OSError:
             # An authority RPC can fail at any point in the tick. Release every routine
@@ -1157,7 +1234,7 @@ class Gateway:
                 default=1,
             )
             last = self._read_at.get(thing)
-            if last is None or now - last >= period:
+            if last is None or now < last or now - last >= period:
                 self._read_at[thing] = now
                 self._ingest(thing, link, self.drivers.call(thing, "read", {"refs": list(props)}))
                 if link.lost and link.auto_reconnect:
@@ -1199,6 +1276,7 @@ class Gateway:
         elif self.executor.reconcile:  # a receipt storage refused while serving
             self.executor.recover(self._refresh_grants())
         self.executor.settle_commands(reconnected)
+        self.executor.finish_recovery()
         invalidated = self.artifacts.tick(self.state)
         for objective in self._objectives().values():  # `expires` ends a job (5.3)
             if objective["state"] in ("active", "paused") and _past(objective["expires"], now):
@@ -1217,6 +1295,16 @@ class Gateway:
             if rule["state"] in ("armed", "paused", "tested", "proposed") and (
                 any((i["ref"], i["producer"]) in invalidated for i in rule["inputs"])
                 or self._model_blind(rule)
+                or (
+                    rule["state"] == "armed"
+                    and "then" in rule["effect"]
+                    and not _past(rule["expires"], now)
+                    and not self._reviewed_replay(rule, rule.get("approval", ""))
+                )
+                or (
+                    (rule["state"] == "armed" or "then" in rule["effect"])
+                    and self._calibration_changed(rule)
+                )
             ):
                 self._save(dict(rule) | {"state": "suspended"})
                 self._timing.pop(rule["id"], None)
@@ -1231,9 +1319,13 @@ class Gateway:
             if rule["state"] == "armed" and grant is not None:
                 notes += self._evaluate(rule, grant, now)
         self._step_routines(grants)
-        return notes + self.attention.close_collapses(list(grants.values()))
+        current = list(grants.values())
+        notes += self.attention.close_collapses(current)
+        return notes + self.attention.scheduled_status(current, self.state.latest)
 
     def _link_unavailable(self, link: Link, *, known_only: bool = True) -> bool:
+        if self.journal.quarantined:
+            return False
         try:
             self.state.link_unavailable(link.description, link.simulated, known_only=known_only)
         except sqlite3.Error:
@@ -1263,13 +1355,15 @@ class Gateway:
             was_lost = link.lost
             if not self.drivers.confirm_read(link):
                 return
-            observed = self.drivers.observed_ms(thing, int(cast(int, sample["tick"])))
+            observed = self.drivers.sample_ms(
+                thing, cast(int, sample["tick"]), solicited=reply.id != 0
+            )
             facts = self.state.ingest(
                 link.description,
                 sample,
                 observed,
                 link.simulated,
-                lambda tick: self.drivers.observed_ms(thing, tick),
+                lambda tick: self.drivers.sample_ms(thing, tick),
                 after_ms=link.fresh_after_ms,
                 # A solicited scalar sample happens after the handshake even if both
                 # operations share one tick. Independently timestamped frames must be newer.
@@ -1282,7 +1376,7 @@ class Gateway:
             for fact in facts:
                 if fact["fact"] in captures and fact["value"] is not None:
                     capture = captures[fact["fact"]]
-                    frame = self.drivers.observed_ms(thing, capture["frame"])
+                    frame = self.drivers.sample_ms(thing, capture["frame"])
                     self.evidence_store.remember(
                         fact,
                         capture,
@@ -1303,9 +1397,6 @@ class Gateway:
         """Step one armed rule; a firing becomes a note, or, for an acting rule, a request."""
         if parse_iso(rule["expires"]) <= now:
             self._save(dict(rule) | {"state": "expired"})
-            return []
-        if self._calibration_changed(rule):
-            self._save(dict(rule) | {"state": "suspended"})
             return []
         subject = grant["subjects"][0] if grant["subjects"] else None
         if "schedule" in rule:
@@ -1333,6 +1424,9 @@ class Gateway:
         return [n for n in (blind, note) if n is not None]
 
     def _calibration_changed(self, rule: Rule) -> bool:
+        if "then" in rule["effect"]:
+            # Also catches pre-upgrade records with no pin on a now-calibrated input.
+            return any(self.state.pin_calibration(item) != item for item in rule["inputs"])
         return any(
             "cal" in item and self.state.calibration_changed(item["ref"], item["cal"])
             for item in rule["inputs"]
@@ -1535,15 +1629,40 @@ class Gateway:
         then = rule["effect"].get("then")
         if then is not None:  # outputs inhibited: a replay only counts what would have started
             limit = then["max_starts_per_day"]
+            action = self._rule_action(then["target"])
+            if action and "args" in then:
+                try:
+                    cost = hold_cost(action, then["args"], action["nm:limits"]["max_window_ms"])
+                except (TypeError, ValueError, OverflowError):
+                    return self._refused("test", params, refusal("denied", "never", field="args"))
+                if cost > 0 and "on_ms_per_day" in then["max_total"]:
+                    limit = min(limit, then["max_total"]["on_ms_per_day"] // cost)
             ran = replay(rule, history, start, now, lambda at: False, (limit, limit))
-            passed = ran.samples > 0 and ran.collapsed == 0
+            missing = [
+                item["id"]
+                for item in rule["inputs"]
+                if item["kind"] == "measured" and item["id"] not in ran.usable_inputs
+            ]
+            passed = ran.samples > 0 and ran.collapsed == 0 and not missing
             verdict = {"from": iso(ran.start_ms), "until": iso(ran.end_ms), "samples": ran.samples}
             verdict |= {"fired": ran.fired, "would_exceed_budget": ran.collapsed > 0}
             verdict |= {"outputs_inhibited": True, "passed": passed}
-            self.authority.ask(
-                "rule", "act", grant["principal"], then["target"], rule, replay=verdict
+            if missing:
+                verdict["reasons"] = [f"No usable measured sample for {name}" for name in missing]
+            entry = self.journal.append(
+                "acting_replay", {"digest": record_digest(rule), "replay": verdict}, key=rule["id"]
             )
-            result = {"action": "test", "journal_rev": self.journal.head(), "id": rule["id"]}
+            self.authority.ask(
+                "rule",
+                "act",
+                grant["principal"],
+                then["target"],
+                rule,
+                replay=verdict,
+                replay_rev=entry.rev,
+                replay_entry=entry.digest,
+            )
+            result = {"action": "test", "journal_rev": entry.rev, "id": rule["id"]}
             return result | {"digest": rule["digest"], "state": rule["state"], "replay": verdict}
         attention = grant["attention"]
         wakes = (attention["wakes_per_hour"], attention["wakes_per_day"])
@@ -1604,7 +1723,9 @@ class Gateway:
         if (bad_unit := unit_conflict(rule, self.state.latest)) is not None:
             return self._refused(action, params, refusal("bad_unit", "never", **bad_unit))
         if self._model_blind(rule):
-            return self._refused(action, params, refusal("prereq", "later", field="health"))
+            return self._refused(
+                action, params, refusal("prereq", "later", field="health", retry_after_ms=1000)
+            )
         tested = self.journal.last("replay", rule["id"])
         if tested is None or tested.body["digest"] != digest or not tested.body["passed"]:
             return self._refused(action, params, refusal("prereq", "never", field="replay"))
@@ -1666,17 +1787,46 @@ class Gateway:
         timing.hold_ms, timing.cooldown_ms = fresh.hold_ms, fresh.cooldown_ms
         timing.after_clear_ms = fresh.after_clear_ms
 
-    def _approval(self, rule: Rule, scope: str) -> str | None:
+    def _rule_action(self, target: str) -> Mapping[str, Any] | None:
+        thing, _, ref = target.rpartition("/")
+        link = self.drivers.links.get(thing)
+        return link.description["actions"].get(ref) if link else None
+
+    def _reviewed_replay(self, rule: Rule, approval: str) -> bool:
+        """Bind the approval to this gateway's exact, verified journal entry, also on restart."""
+        then = rule["effect"].get("then")
+        if not then or not requires_replay(rule, self._rule_action(then["target"])):
+            return True
+        review = self.authority.rule_replay(approval)
+        if not review or review["subject_digest"] != record_digest(rule):
+            return False
+        rev = review["replay_rev"]
+        entries = self.journal.entries(rev - 1, rev, ("acting_replay",), rule["id"])
+        return (
+            bool(entries)
+            and entries[0].digest == review["replay_entry"]
+            and entries[0].body
+            == {
+                "digest": review["subject_digest"],
+                "replay": review["replay"],
+            }
+        )
+
+    def _approval(
+        self, rule: Rule, scope: str, approvals: Sequence[dict[str, Any]] | None = None
+    ) -> str | None:
         """A live console approval of exactly this rule's digest."""
         now = self.clock()
-        for approval in self.authority.approvals():
+        for approval in self.authority.approvals() if approvals is None else approvals:
             if (
                 approval["kind"] == "rule"
                 and approval["scope"] == scope
+                and approval.get("principal") == rule["author"]
                 and approval["subject"] == rule["id"]
                 and approval["subject_digest"] == record_digest(rule)
                 and "revoked" not in approval
                 and not _past(approval["expires"], now)
+                and (scope != "act" or self._reviewed_replay(rule, approval["id"]))
             ):
                 return str(approval["id"])
         return None
@@ -1764,13 +1914,17 @@ class Gateway:
         ]
         return [f for f in facts if key is not None or f["producer"] == ref]
 
-    def _grant(self, principal: str, scope: Scope, *, call: bool = True) -> Grant:
+    def _grant(
+        self, principal: str, scope: Scope, *, call: bool = True, diagnostic: bool = False
+    ) -> Grant:
         """The live grant a read needs; `call` records an authenticated tool call (liveness)."""
         if call:
             self.authority.seen(principal)
         grant = self.grant(principal)
         if grant is None or scope not in grant["scopes"]:
             raise ScopeError(f"{principal} holds no live grant with scope {scope}")
+        if not diagnostic and not self.journal.check():
+            raise OSError(UNVERIFIED)
         return grant
 
     def _after(self, params: Mapping[str, Any]) -> int | None:
@@ -1788,13 +1942,15 @@ class Gateway:
 
     def _left(self, grant: Grant) -> dict[str, Any]:
         effects: list[dict[str, Any]] = []
-        keys = sorted({effect["budget_key"] for effect in grant["effects"]})
+        # A narrower grant may retain its configured limits without permission to start.
+        allowed = grant["effects"] if "act" in grant["scopes"] else []
+        keys = sorted({effect["budget_key"] for effect in allowed})
         starts_by_key: dict[str, int] = {}
         if keys:
             starts_by_key = self.authority.transport.call(
                 {"op": "output_starts", "budget_keys": keys}
             )["starts"]
-        for effect in grant["effects"]:
+        for effect in allowed:
             starts = starts_by_key[effect["budget_key"]]
             line: dict[str, Any] = {
                 "target": effect["target"],
@@ -1807,26 +1963,32 @@ class Gateway:
 
     def _pending(self, principal: str) -> list[dict[str, str]]:
         """What this principal asked the console for that has not been approved yet."""
-        approved = {a["subject_digest"] for a in self.authority.approvals()}
-        rules = self._rules() | {
-            str(e.key): e.body for e in self.journal.entries(kinds=("routine",))
+        approvals = self.authority.approvals()
+        approved = {a["subject_digest"] for a in approvals}
+        rules = self._rules()
+        records = rules | {str(e.key): e.body for e in self.journal.entries(kinds=("routine",))}
+        asked = {
+            str(e.key): e.body["digest"]
+            for e in self.journal.entries(kinds=("asked",))
+            if e.body["principal"] == principal
         }
-        waiting: dict[str, dict[str, str]] = {}
-        for entry in self.journal.entries(kinds=("asked",)):
-            rule = rules.get(cast(str, entry.key))
-            digest = entry.body["digest"]
-            if (
-                entry.body["principal"] == principal
-                and digest not in approved
-                and rule
-                and rule["digest"] == digest
-            ):
-                waiting[cast(str, entry.key)] = {
-                    "kind": "routine" if str(entry.key).startswith("routine:") else "rule",
-                    "subject": cast(str, entry.key),
-                    "where": "console",
-                }
-        return list(waiting.values())
+        waiting: list[dict[str, str]] = []
+        for ident, identity in asked.items():
+            record = records.get(ident)
+            if not record or record["digest"] != identity:
+                continue
+            rule = rules.get(ident)
+            if rule and "then" in rule["effect"]:
+                # A legacy approval with no rehearsal must not hide the new review.
+                if rule["state"] not in ("proposed", "tested") or self._approval(
+                    rule, "act", approvals
+                ):
+                    continue
+            elif identity in approved:
+                continue
+            kind = "routine" if ident.startswith("routine:") else "rule"
+            waiting.append({"kind": kind, "subject": ident, "where": "console"})
+        return waiting
 
     def _subject_line(self, subject: str) -> str:
         facts = self.state.snapshot(subject=subject)
@@ -1872,8 +2034,13 @@ def grant_change(old: Grant, new: Grant) -> str:
             refused = f", so {' and '.join(lost)} {'is' if len(lost) == 1 else 'are'} refused"
         words += (
             f" It no longer includes the {' and '.join(removed)} scope{'s' * (len(removed) > 1)}"
-            f"{refused}. Ask the owner; only the console can change this."
+            f"{refused}."
         )
+        if "act" in removed and "stop" in after:
+            words += " Only action stop remains available on nm_request."
+        if "stop" in removed and "act" in after:
+            words += " The act scope still allows nm_request action stop."
+        words += " Ask the owner; only the console can change this."
     if added:
         words += f" It now includes {' and '.join(added)}."
     if not removed and not added:

@@ -4,6 +4,17 @@ Neuromast lets an AI agent set up sensors and local models, watch for changes in
 
 The gateway keeps a history of readings and checks your watches between model calls while it is running. Start with the simulated plant or connect an MCP client over stdio. The Pico H sensor driver has also run from RAM. [Hardware status](docs/status.md)
 
+## Program an edge fleet
+
+After installation, run `uv run python examples/fleet/agent.py` for a local MCP session with a simulated Pico and ESP32. It deploys a small classifier, reads its result and stops. Use `uv run neuromast fleet demo` to inspect the JSON facts. [Switch to dedicated boards, a Jetson or another Linux host](docs/guides/edge-fleet.md) · [Use a Raspberry Pi Zero 2 W](docs/guides/pi-zero-2w.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/edge-system-dark.svg">
+  <img src="docs/figures/edge-system-light.svg" alt="Two sensor boards feed one local model. A Raspberry Pi Zero 2 W turns Pico readings into a dry index. A Jetson pulls that index over SSH, combines it with ESP32 temperature and runs a local model for advice.">
+</picture>
+
+On a Linux host, [set up a site](docs/guides/commission-a-site.md) from its current readings. Use [the operating guide](docs/guides/operate-a-site.md) to work with both servers on one connection, check a receipt or recover from a lost reply. The [fleet tool reference](docs/reference/fleet.md) lists access requirements.
+
 ## Install
 
 Run the commands from `src/`, the folder with `pyproject.toml`. Install uv and Python 3.11 or later. The first sync may download dependencies. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
@@ -27,6 +38,8 @@ producer: urn:nm:thing:<id>/soil_raw
 The script closes the server and removes its temporary simulator home. [Full quickstart](docs/quickstart.md)
 
 ## Connect an MCP client
+
+Run `uv run neuromast agent demo` to try a lost wake and a reconnect on a temporary simulated fleet. Print read-only settings with `uv run neuromast agent setup codex`. [Choose a host](docs/guides/connect-any-mcp-client.md#choose-an-agent-profile) · [Deliver and confirm a wake](docs/guides/operate-a-site.md#wake-an-agent)
 
 Register the read-only simulator with your preferred host. [Connect Claude Code](docs/guides/connect-claude-code.md) · [Connect a Codex agent](docs/guides/connect-codex.md) · [Connect another MCP client](docs/guides/connect-any-mcp-client.md)
 
@@ -56,7 +69,7 @@ Run project scripts from this directory. For the firmware checks, add the MicroP
 | `scripts/test` | Run pytest with optional arguments. |
 | `scripts/format` and `scripts/lint` | Format or lint the source. |
 | `scripts/generate` | Regenerate the package data and reference. |
-| `site/prepare.py` | Stage these docs as a searchable website; [Build the docs site](../CONTRIBUTING.md#build-the-docs-site). |
+| `site/prepare.py` | Build the searchable site from `site/` with `uv sync --locked`, `uv run python prepare.py`, `uv run zensical build -f .build/zensical.toml --clean` and `uv run python verify_site.py`. |
 
 [CLI reference](docs/reference/cli.md)
 

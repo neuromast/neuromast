@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "zero_health",
+  "interval_s": 60,
+  "max_age_s": 120,
+  "steps": {
+    "memory": {"op": "read", "device": "pi", "channel": "memory_available_mib"},
+    "cpu": {"op": "read", "device": "pi", "channel": "cpu_temperature_c"},
+    "uptime": {"op": "read", "device": "pi", "channel": "uptime_s"},
+    "low_memory": {"op": "threshold", "source": "memory", "test": "below", "value": 64}
+  }
+}

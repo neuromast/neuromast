@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 948" width="720" height="948" role="img" aria-labelledby="wiring-pico-light-loop-title wiring-pico-light-loop-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="wiring-pico-light-loop-title">GP26 measures the light while contact A can cut LED current</title>
+<desc id="wiring-pico-light-loop-desc">GP26 measures the light while contact A can cut LED current. Candidate wiring, unverified: check against a photograph of your board. A schematic for the pico/light-loop sample: the Raspberry Pi Pico on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line marks the load or cutoff path. Thin lines carry signals, supply or return. GP15, output, 3.3 V. Current-limit resistor, LED anode to cathode, NC stop contact A, GND in series. GP16, input, 3.3 V. 3V3 through NC stop contact B, with input pull-down. GP10, input, 3.3 V. 3V3 through normally open local button, with input pull-down. GP26, input, 3.3 V. Light sensor output facing the LED, inside the same enclosure. 3V3 OUT, power, 3.3 V. Stop sense, local button and light sensor supply. GND, ground, 0 V. LED return via stop contact A, sensor return and common return. Stop contact A is in series with the LED current, the only part that does not depend on firmware; stop contact B, a separate pole of the same latching stop, only tells the firmware to latch. The witness uses its own powered board. A second sensor faces the same LED. It has no wire to this Pico and no data route to the agent. Contact A carries the LED current. Contact B tells the firmware to latch until the owner resets it by hand. Safe state, device limits and local approval: see the four safety items. Pins and voltages are scripted, from examples/pico/light-loop/wiring.json. None has been checked on a board.</desc>
+<rect width="720" height="948" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">GP26 measures the light while</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#1F1E1D">contact A can cut LED current</text>
+<rect x="24" y="82" width="672" height="34" rx="8" fill="#FBEAF0" stroke="#993556" stroke-width="1.25"/>
+<text x="360" y="104.6" font-size="16" font-weight="600" text-anchor="middle" fill="#72243E">Candidate wiring, unverified: check against a photograph of your board</text>
+<rect x="24" y="134" width="144" height="532" fill="#F1EFE8" stroke="#7A7972" stroke-width="1"/>
+<text x="96" y="159.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Raspberry Pi</text>
+<text x="96" y="179.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Pico</text>
+<text x="96" y="198.2" font-size="12" text-anchor="middle" fill="#5F5E5A">pins used</text>
+<text x="160" y="240.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GP15</text>
+<text x="176" y="228.2" font-size="12" fill="#5F5E5A">output · 3.3 V</text>
+<path d="M168 236 L530 236" fill="none" stroke="#C4501F" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="168" cy="236" r="4.5" fill="#C4501F"/>
+<rect x="284" y="230" width="32" height="12" fill="#FFFFFF" stroke="#C4501F" stroke-width="2"/>
+<text x="300" y="212.9" font-size="14" text-anchor="middle" fill="#5F5E5A">resistor</text>
+<path d="M371 226 L389 236 L371 246 Z" fill="#C4501F"/>
+<path d="M390 225 V247" stroke="#C4501F" stroke-width="2" fill="none"/>
+<path d="M381 223 l6 -7 m-4 0 h4 v4" stroke="#C4501F" stroke-width="1.5" fill="none"/>
+<path d="M388 223 l6 -7 m-4 0 h4 v4" stroke="#C4501F" stroke-width="1.5" fill="none"/>
+<text x="380" y="212.9" font-size="14" text-anchor="middle" fill="#5F5E5A">LED</text>
+<rect x="446" y="233" width="28" height="6" fill="#FFFFFF"/>
+<path class="closed-contact" d="M446 236 v-8 h28 v8" stroke="#C4501F" stroke-width="3" fill="none"/>
+<circle cx="446" cy="236" r="4" fill="#C4501F"/>
+<circle cx="474" cy="236" r="4" fill="#C4501F"/>
+<text x="460" y="212.9" font-size="14" text-anchor="middle" fill="#5F5E5A">contact A, NC</text>
+<path d="M530 236 V244 M519 244 H541 M523 249 H537 M527 254 H533" stroke="#C4501F" stroke-width="2" fill="none"/>
+<text x="160" y="336.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GP16</text>
+<text x="176" y="324.2" font-size="12" fill="#5F5E5A">input · 3.3 V</text>
+<text x="176" y="350.2" font-size="12" fill="#5F5E5A">internal pull-down</text>
+<path d="M168 332 L500 332" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="332" r="4.5" fill="#16805F"/>
+<rect x="446" y="329" width="28" height="6" fill="#FFFFFF"/>
+<path class="closed-contact" d="M446 332 v-8 h28 v8" stroke="#7A7972" stroke-width="3" fill="none"/>
+<circle cx="446" cy="332" r="4" fill="#7A7972"/>
+<circle cx="474" cy="332" r="4" fill="#7A7972"/>
+<text x="460" y="358.9" font-size="14" text-anchor="middle" fill="#5F5E5A">contact B, NC:</text>
+<text x="460" y="376.9" font-size="14" text-anchor="middle" fill="#5F5E5A">sense only</text>
+<text x="506" y="336.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#1F1E1D">3V3</text>
+<text x="160" y="424.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GP10</text>
+<text x="176" y="412.2" font-size="12" fill="#5F5E5A">input · 3.3 V</text>
+<text x="176" y="438.2" font-size="12" fill="#5F5E5A">internal pull-down</text>
+<path d="M168 420 L500 420" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="420" r="4.5" fill="#16805F"/>
+<rect x="446" y="417" width="28" height="6" fill="#FFFFFF"/>
+<path d="M444 411 H476 M460 411 V403" stroke="#7A7972" stroke-width="2" fill="none"/>
+<circle cx="446" cy="420" r="4" fill="#7A7972"/>
+<circle cx="474" cy="420" r="4" fill="#7A7972"/>
+<text x="460" y="446.9" font-size="14" text-anchor="middle" fill="#5F5E5A">local button, NO</text>
+<text x="460" y="464.9" font-size="14" text-anchor="middle" fill="#5F5E5A">clear the boot latch</text>
+<text x="506" y="424.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#1F1E1D">3V3</text>
+<text x="160" y="516.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GP26</text>
+<text x="176" y="504.2" font-size="12" fill="#5F5E5A">input · 3.3 V</text>
+<path d="M168 512 L350 512" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="512" r="4.5" fill="#16805F"/>
+<rect x="350" y="483" width="220" height="58" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="460" y="507.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Local feedback</text>
+<text x="460" y="526.9" font-size="14" text-anchor="middle" fill="#5F5E5A">Light sensor on this Pico</text>
+<text x="160" y="580.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">3V3 OUT</text>
+<text x="176" y="568.2" font-size="12" fill="#5F5E5A">power out · 3.3 V</text>
+<path d="M168 576 L500 576" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="576" r="4.5" fill="#7A7972"/>
+<text x="506" y="580.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#1F1E1D">3V3</text>
+<text x="160" y="636.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GND</text>
+<text x="176" y="624.2" font-size="12" fill="#5F5E5A">ground · 0 V</text>
+<path d="M168 632 L530 632" fill="none" stroke="#7A7972" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="632" r="4.5" fill="#7A7972"/>
+<path d="M530 632 V640 M519 640 H541 M523 645 H537 M527 650 H533" stroke="#7A7972" stroke-width="2" fill="none"/>
+<text x="530" y="672.9" font-size="14" text-anchor="middle" fill="#5F5E5A">common return</text>
+<line x1="460" y1="244" x2="460" y2="324" stroke="#C4501F" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="470" y="288.9" font-size="14" font-weight="600" fill="#712B13">one latching stop</text>
+<text x="560" y="204.9" font-size="14" fill="#712B13">Contact A is</text>
+<text x="560" y="222.9" font-size="14" fill="#712B13">the only part that</text>
+<text x="560" y="240.9" font-size="14" fill="#712B13">does not depend</text>
+<text x="560" y="258.9" font-size="14" fill="#712B13">on firmware</text>
+<rect x="24" y="696" width="672" height="84" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="360" y="723.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Independent optical witness</text>
+<text x="360" y="742.9" font-size="14" text-anchor="middle" fill="#5F5E5A">The witness uses its own powered board. A second sensor faces the same LED.</text>
+<text x="360" y="762.9" font-size="14" text-anchor="middle" fill="#5F5E5A">It has no wire to this Pico and no data route to the agent.</text>
+<text x="24" y="810.9" font-size="14" font-weight="600" fill="#5F5E5A">NC contacts are closed at rest. Operating the stop opens both.</text>
+<text x="24" y="834.9" font-size="14" fill="#5F5E5A">Contact A carries the LED current. Contact B tells the firmware to latch until the owner</text>
+<text x="24" y="854.9" font-size="14" fill="#5F5E5A">resets it by hand.</text>
+<text x="24" y="878.9" font-size="14" fill="#5F5E5A">Safe state, device limits and local approval: see the four safety items.</text>
+<text x="24" y="902.9" font-size="14" fill="#5F5E5A">Pins and voltages are scripted in examples/pico/light-loop/wiring.json. This circuit awaits</text>
+<text x="24" y="922.9" font-size="14" fill="#5F5E5A">bench verification.</text>
+</svg>

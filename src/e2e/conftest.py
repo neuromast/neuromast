@@ -12,6 +12,12 @@ import pytest
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
+        "--fleet-ollama-port",
+        type=int,
+        default=None,
+        help="run the scripted mixed fleet against an existing local Ollama model",
+    )
+    parser.addoption(
         "--board",
         action="store",
         choices=("pico", "esp32", "jetson"),

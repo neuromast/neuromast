@@ -2,16 +2,20 @@
 
 import sys
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import anyio
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
-from mcp.server.stdio import stdio_server
+
+from neuromast.mcp.stdio import stdio_server
 
 from . import channel
 from .seam import Gateway, GatewayError
 from .server import build_server
 from .webhook import Clock, Webhooks, https_post
+
+if TYPE_CHECKING:
+    from .attached import Attachment
 
 CHANNEL_DRAIN_S = 1.0
 
@@ -36,6 +40,7 @@ async def serve_stdio(
     push_notes: bool = True,
     push_every_s: float = 5.0,
     clock: Clock = wall_clock,
+    fleet: "Attachment | None" = None,
 ) -> None:
     """Serve one principal, named by its stdio token, until the client closes stdin.
 
@@ -50,6 +55,7 @@ async def serve_stdio(
         gateway,
         principal,
         webhooks=webhooks,
+        fleet=fleet,
         extra=channel.INSTRUCTIONS if push_notes else "",
         experimental=experimental,
     )

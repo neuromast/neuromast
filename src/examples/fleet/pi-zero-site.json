@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "min_interval_s": 10,
+  "devices": {
+    "pi": {"kind": "pi_zero_2w"}
+  }
+}

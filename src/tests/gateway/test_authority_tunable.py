@@ -9,7 +9,7 @@ import pytest
 from neuromast.gateway.console import Console
 from neuromast.gateway.records import record_digest
 
-from .rig import AGENT, LAMP, Rig, installed, record
+from .rig import AGENT, LAMP, Rig, installed, record, rehearse
 from .test_authority import challenge, rule_begin
 from .test_console import Authenticator
 
@@ -36,7 +36,7 @@ def test_the_console_offers_no_ranges_for_a_damaging_rule(tmp_path: Path) -> Non
     owner = Authenticator(console.origin)
     console.register("code-1", owner.create(console.registration_options("code-1")))
     rule = damaging(rig)
-    pending = rig.authority.ask("rule", "act", AGENT, LAMP, rule)
+    pending = rehearse(rig, rule)
     approval = console.approve(pending, owner.get(console.approval_options(pending)))
     assert approval["class"] == "damaging" and "tunable" not in approval
 
@@ -47,7 +47,7 @@ def test_the_console_keeps_ranges_for_a_benign_pulse(tmp_path: Path) -> None:
     owner = Authenticator(console.origin)
     console.register("code-1", owner.create(console.registration_options("code-1")))
     rule = record("rule-acting.json")
-    pending = rig.authority.ask("rule", "act", AGENT, LAMP, rule)
+    pending = rehearse(rig, rule)
     approval = console.approve(pending, owner.get(console.approval_options(pending)))
     assert approval["tunable"] == rule["tunable"]
 
@@ -70,9 +70,11 @@ def test_a_retune_of_a_damaging_rule_is_not_signed(tmp_path: Path) -> None:
     rig = Rig(tmp_path)
     rule = damaging(rig)
     approval = stored_with_ranges(rig, rule)
-    # An approval stored before SP-21 was enforced at the console.
+    rehearse(rig, rule)
+    rig.service.put_approval({k: v for k, v in approval.items() if k != "tunable"})
+    # Preserve the rehearsal but model legacy ranges stored before SP-21 enforcement.
     rig.service.db.execute(
-        "INSERT INTO approvals VALUES (?, ?)", (approval["id"], json.dumps(approval))
+        "UPDATE approvals SET body = ? WHERE id = ?", (json.dumps(approval), approval["id"])
     )
     rule["approval"] = approval["id"]
     del rule["tuned"]

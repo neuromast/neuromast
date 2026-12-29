@@ -21,12 +21,12 @@ The agent sends a request with a command ID. The gateway checks the target, gran
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../figures/request-lifecycle-dark.svg">
-  <img src="../figures/request-lifecycle-light.svg" alt="The gateway, the authority service and the device must all allow an action: a sequence in which the gateway checks the request, the authority service checks, challenges the board and signs an admission, and the board rechecks the signed write and acts at most once; any check can refuse with no effect.">
+  <img src="../figures/request-lifecycle-light.svg" alt="An ordinary write requires the gateway, authority and board to agree. The gateway checks the request. The authority challenges the board and signs an admission. The board rechecks the signed write and acts at most once. Any check can refuse with no effect. An authenticated stop needs no admission.">
 </picture>
 
-One nm_request to a board, in eight messages. Any check can refuse, and the refusal names the check, bound and enforcer. A stop skips this path. Simulated only.
+One `nm_request` to a board, in eight messages. A refusal names the reason and enforcer. For a pulse that is too long, the refusal can also give the requested duration and its limit. A stop skips this path. Simulated only.
 
-Start with a read-only session to see this path through MCP. [Connect an MCP client](../guides/connect-any-mcp-client.md)
+Start with a read-only session to follow a fact through MCP. The write path requires an act grant and a signed admission. [Connect an MCP client](../guides/connect-any-mcp-client.md)
 
 ## Where this is enforced
 

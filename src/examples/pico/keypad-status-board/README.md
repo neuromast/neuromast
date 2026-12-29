@@ -33,7 +33,7 @@ the lights are dark. The candidate rows and electrical levels are scripted.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../docs/figures/wiring-pico-keypad-status-board-dark.svg">
-  <img src="../../../docs/figures/wiring-pico-keypad-status-board-light.svg" alt="Series contact A cuts the keypad's light rail without firmware: candidate wiring for the pico/keypad-status-board sample, a schematic of the Raspberry Pi Pico's 7 used pins (GP4 / GP5, GP10, GP15, GP16, GP17 / GP18 / GP19, 3V3 / GND and VBUS) and their parts. Stop contact A is in series with the keypad base's light-rail supply, the only part that does not depend on firmware; stop contact B, a separate pole of the same latching stop, only tells the firmware to latch." width="720">
+  <img src="../../../docs/figures/wiring-pico-keypad-status-board-light.svg" alt="Series contact A cuts the keypad's light rail without firmware. Candidate Pico wiring uses GP4 / GP5, GP10, GP15, GP16, GP17 / GP18 / GP19, 3V3 / GND and VBUS. GP15 enables the SPI isolator and the light rail's load switch. Its pull-down defaults both to off. The expander has separate supply and return conductors. Stop contact A is in series with the keypad base's light-rail supply, the only part that does not depend on firmware; stop contact B, a separate pole of the same latching stop, only tells the firmware to latch." width="720">
 </picture>
 
 ## Safety

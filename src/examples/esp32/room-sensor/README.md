@@ -16,7 +16,7 @@ A disconnected contact lead reads open because the internal pull-up holds the in
   <img src="../../../docs/figures/wiring-esp32-room-sensor-light.svg" alt="The external reed contact is the only part you wire to the room sensor: candidate wiring for the esp32/room-sensor sample, a schematic of the ESP32-C3 development board's 3 used pins (GPIO4, GPIO9 and USB) and their parts." width="720">
 </picture>
 
-*The external reed contact is the only part you wire to the room sensor. Candidate wiring, unverified: check against a photograph of your board. Generated from wiring.json; pins and voltages are scripted and none has been checked on a board.*
+*The external reed contact is the only part you wire to the room sensor. Candidate wiring, unverified: check against a photograph of your board. Pins and voltages are scripted in wiring.json. This circuit awaits bench verification.*
 
 Use a C3 development board with a BOOT button, a USB data cable and a normally open dry reed switch with its magnet. The wiring below is scripted and unverified. [Wiring record](wiring.json)
 

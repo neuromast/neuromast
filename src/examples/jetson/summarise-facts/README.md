@@ -9,6 +9,13 @@ A summary may never satisfy a condition for a rule that acts.
 
 ## Parts and safety
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../docs/figures/pipeline-jetson-summarise-facts-dark.svg">
+  <img src="../../../docs/figures/pipeline-jetson-summarise-facts-light.svg" alt="A summary carries the facts it used. The Jetson worker runs Qwen/Qwen2.5-0.5B-Instruct locally and sends two sentences with the source facts to the gateway as an inferred fact. A summary cannot trigger an action." width="720">
+</picture>
+
+*The live worker uses Qwen/Qwen2.5-0.5B-Instruct under Apache-2.0. Scripted replay uses recorded model outputs.*
+
 Use the Neuromast gateway and an Orin Nano Super for the real run. The
 sample supplies a scripted list with each fact's reference, kind, state and value.
 No camera or microphone is used.

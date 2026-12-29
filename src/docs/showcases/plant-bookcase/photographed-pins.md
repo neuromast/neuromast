@@ -2,7 +2,7 @@
 
 Record the installed Pico carrier, verify the candidate pins and choose a read-only bundle.
 
-**Status.** Pin choices are scripted candidates from the showcase plan and vendor documentation. The software tests exercise the read bundles. Record actual markings and measurements at an owner-authorised dry bench. Keep the motor disconnected and the relay contacts unloaded.
+**Status.** The pin choices and build commands below are scripted for a Pico (RP2040). For a [Pico 2 W](../../../firmware/pico/README.md#pico-2-w-rp2350), stop here. Its bundle and stop wiring differ. The software tests exercise the read bundles. Record actual markings and measurements at an owner-authorised dry bench. Keep the motor disconnected and the relay contacts unloaded.
 
 ## Identify the installed board
 
@@ -27,7 +27,7 @@ output to the ADC before powering the Pico.
 | Enviro+ room sensors | PIM635 on a compatible Pico with downward headers and the matching Pimoroni MicroPython. Verify GP4 SDA, GP5 SCL, BME688 at address `0x77` and LTR-559. | __________ |
 | Enviro+ pairing button | GP12 active low. Verify button A and reserve GP13 for any later acknowledgement. | __________ |
 | Enviro+ notice | Deferred. The vendor's `DISPLAY_ENVIRO_PLUS` uses GP16 data/command, GP17 select, GP18 clock, GP19 data and GP20 backlight. Approve a separate fixed-message profile locally before using the display. | __________ |
-| Separate dry LED rig | GP15 LED, GP16 stop sense, GP10 local button are candidates on the dedicated bench Pico. Use the bench card to check them. | __________ |
+| Separate dry LED rig | GP15 LED, GP16 stop sense, GP10 local button are candidates on the dedicated bench Pico. Follow the [bench card](dry-led-bench.md) with the LED lead detached. | __________ |
 
 Sources for the candidate layouts. [Pico datasheet](https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf), [PicoBricks greenhouse example](https://picobricks.com/blogs/robotic-stem-projects/smart-greenhouse-project), [Pimoroni Enviro+ example](https://github.com/pimoroni/pimoroni-pico/blob/main/micropython/examples/pico_enviro/enviro_all.py), [Pimoroni display definitions](https://github.com/pimoroni/pimoroni-pico/blob/main/common/pimoroni_common.hpp).
 
@@ -47,7 +47,7 @@ connected reference readings. Use the scripted target of five repeats per dry an
 | Other safely simulated or diagnosed faults | _____ | _____ | _____ |
 
 Record the upper end of the unplugged band and margin below the lowest
-connected reading __________. The scripted default only flags an exact zero.
+connected reading __________. The scripted default only flags a median of zero. An open socket gave a fresh count in the [Pico H RAM trial](../../status.md#first-real-board-session).
 Use `--soil-open-max` with a verified upper bound to produce
 `unknown / open_circuit` throughout a low-end band. If signals overlap, add
 connector-presence sensing before demonstrating fault discrimination. Raw

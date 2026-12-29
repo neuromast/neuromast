@@ -1,0 +1,1 @@
+restrict,command="/home/REPLACE_PI_ACCOUNT/neuromast/src/.venv/bin/neuromast fleet --home /home/REPLACE_PI_ACCOUNT/.neuromast/pi-station snapshot REVISION dry_index" ssh-ed25519 REPLACE_PUBLIC_KEY

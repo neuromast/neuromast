@@ -7,11 +7,13 @@ says.
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import cast
+from urllib.parse import unquote
 
 import pytest
 
@@ -20,6 +22,9 @@ FIGURES = SRC / "docs" / "figures"
 BUILD = FIGURES / "_gen" / "build.py"
 SVG = "{http://www.w3.org/2000/svg}"
 NAMES = (
+    "edge-system",
+    "edge-deployment",
+    "edge-freshness",
     "system",
     "request-lifecycle",
     "request-recovery",
@@ -30,9 +35,14 @@ NAMES = (
     "pipeline-jetson-detect-objects",
     "pipeline-jetson-zero-shot-shelf",
     "pipeline-jetson-local-search",
+    "pipeline-jetson-camera-check",
+    "pipeline-jetson-read-a-label",
+    "pipeline-jetson-voice-note",
+    "pipeline-jetson-summarise-facts",
     "wiring-pico-enviro-monitor",
     "wiring-pico-soil-watch",
     "wiring-pico-led-pulse-with-stop",
+    "wiring-pico-light-loop",
     "wiring-pico-oled-notice",
     "wiring-pico-keypad-status-board",
     "wiring-esp32-c3-button-led",
@@ -50,6 +60,7 @@ WIRING = {
 # Board samples that act: each has a stop contact that works whatever the firmware does.
 ACTING = {
     "wiring-pico-led-pulse-with-stop",
+    "wiring-pico-light-loop",
     "wiring-pico-oled-notice",
     "wiring-pico-keypad-status-board",
     "wiring-esp32-c3-button-led",
@@ -157,6 +168,9 @@ def test_light_and_dark_differ_only_in_colour(name: str) -> None:
 def test_no_figure_states_a_measured_number(name: str) -> None:
     """A wiring figure may repeat the scripted voltages of its wiring.json, and nothing else."""
     words = visible_text(root(name, "light"))
+    # The W in these Raspberry Pi product names designates a wireless board.
+    for board in ("Pi Zero 2 W", "Pico 2 W"):
+        words = words.replace(board, "")
     for v in sorted(voltages(name), key=len, reverse=True):
         words = words.replace(v, "")
     assert not MEASURE.findall(words), words
@@ -189,6 +203,12 @@ def test_the_carrier_figure_marks_what_the_session_never_touched() -> None:
         assert address in words
     assert "never addressed" in words and "not reaching GP28 yet" in words
     assert words.count("not driven") >= 2
+    assert "Shared I2C0 bus" in words
+    points = root("picobricks-carrier", "light").findall(f"{SVG}circle")
+    # SDA and SCL each have a separate tap at every device, plus one Pico terminal.
+    bus = points[-8:]
+    assert len({point.attrib["cy"] for point in bus}) == 2
+    assert len({point.attrib["cx"] for point in bus[2:]}) == 6
 
 
 @pytest.mark.parametrize("name", sorted(WIRING))
@@ -217,6 +237,71 @@ def test_only_an_acting_sample_marks_a_firmware_free_stop(name: str) -> None:
         assert "sense only" in words or "firmware stop" in words
 
 
+@pytest.mark.parametrize("name", sorted(ACTING))
+def test_normally_closed_bridge_touches_both_terminals(name: str) -> None:
+    svg = root(name, "light")
+    terminals = {
+        (int(c.attrib["cx"]), int(c.attrib["cy"])) for c in svg.findall(f"{SVG}circle[@r='4']")
+    }
+    contacts = svg.findall(f"{SVG}path[@class='closed-contact']")
+    if name == "wiring-esp32-cyberbrick-core":
+        assert len(contacts) == 1 and "normally closed" in visible_text(svg)
+    else:
+        assert len(contacts) == 2 and "closed at rest" in visible_text(svg)
+    for contact in contacts:
+        path = re.fullmatch(r"M(\d+) (\d+) v(-\d+) h(\d+) v(\d+)", contact.attrib["d"])
+        assert path is not None
+        x, y, dy0, dx, dy1 = map(int, path.groups())
+        assert dy0 + dy1 == 0
+        assert (x, y) in terminals and (x + dx, y) in terminals
+
+
+@pytest.mark.parametrize("sample", ("room-sensor", "tcp-route", "c3-button-led"))
+def test_usb_supply_direction_is_separate_from_data(sample: str) -> None:
+    name = f"wiring-esp32-{sample}"
+    svg = root(name, "dark")
+    words = visible_text(svg)
+    assert "USB data both ways" in words
+    usb = next(p for p in pins(name) if p["pin"] == "USB")
+    assert f"{usb['voltage']} from host" in words
+    if sample in ("room-sensor", "tcp-route"):
+        assert "board GND" in words
+    data, power = svg.findall(f"{SVG}path[@marker-end]")
+    assert data.get("marker-start") and not power.get("marker-start")
+    start, end = power.attrib["d"][1:].split(" L")
+    assert int(start.split()[0]) > int(end.split()[0])
+
+
+def test_local_feedback_and_separate_witness_have_different_paths() -> None:
+    loop = visible_text(root("wiring-pico-light-loop", "dark"))
+    assert "GP26" in loop and "Local feedback" in loop
+    assert "Independent optical witness" in loop and "no data route to the agent" in loop
+    for sample in ("keypad-status-board", "oled-notice"):
+        svg = root(f"wiring-pico-{sample}", "light")
+        assert sum(t.text == "enable" for t in svg.iter(f"{SVG}text")) == 2
+    assert "SPI isolator" in visible_text(root("wiring-pico-keypad-status-board", "light"))
+
+
+def test_scripted_examples_name_the_evidence_that_crosses_the_boundary() -> None:
+    camera = visible_text(root("pipeline-jetson-camera-check", "dark"))
+    assert "Synthetic frames" in camera and "Simulated detector" in camera
+    assert "Local model (GPU)" not in camera
+    assert "Separate tray camera only" in visible_text(root("edge-model-pipeline", "light"))
+    still = root("pipeline-jetson-detect-objects", "light")
+    assert "unknown (blind)" in visible_text(still)
+    boundary = still.find(f"{SVG}rect[@stroke-dasharray]")
+    assert boundary is not None
+    right = float(boundary.attrib["x"]) + float(boundary.attrib["width"])
+    labels = {t.text: float(t.attrib["x"]) for t in still.iter(f"{SVG}text")}
+    assert labels["Unusable crop? Report blind."] < right < labels["Blind status only"]
+    report = root("pipeline-jetson-summarise-facts", "light")
+    summary = visible_text(report)
+    facts = json.loads((EXAMPLES / "jetson/summarise-facts/scenario.json").read_text())["facts"]
+    assert all(summary.count(fact["ref"]) >= 2 for fact in facts)
+    labels = {t.text: float(t.attrib["y"]) for t in report.iter(f"{SVG}text")}
+    assert labels["summary"] < labels["+ sources"]
+
+
 @pytest.mark.parametrize("name", sorted(PIPELINES))
 def test_a_pipeline_figure_names_its_model_licence_and_fact_kind(name: str) -> None:
     folder = EXAMPLES / "jetson" / PIPELINES[name]
@@ -230,8 +315,10 @@ def test_a_pipeline_figure_names_its_model_licence_and_fact_kind(name: str) -> N
 
 def test_safety_four_places_each_item() -> None:
     words = visible_text(root("safety-four", "light"))
-    for item in ("1 Local stop", "2 Safe state", "3 Device limit", "4 Local approval"):
+    for item in ("Local stop", "Safe state", "Device limit", "Local approval"):
         assert item in words
+    assert "safeguard" in words and "Each card sits under" not in words
+    assert "Button wired to Pico GP10" in words and "reset press does not count" in words
     assert FIRMWARE_FREE in words
     assert "Pico firmware" in words and "console" in words
 
@@ -263,3 +350,53 @@ def test_the_wiring_generator_refuses_a_schematic_that_disagrees_with_the_json()
     assert "row for a pin not in wiring.json: GP99" in run.stdout
     assert 'GP15: "relay" is not in its connects_to' in run.stdout
     assert "the series contact lacks the firmware-free words" in run.stdout
+
+
+def test_every_board_and_jetson_sample_has_a_figure() -> None:
+    assert {EXAMPLES / folder / "wiring.json" for folder in WIRING.values()} == set(
+        EXAMPLES.glob("*/*/wiring.json")
+    )
+    assert {EXAMPLES / "jetson" / folder / "model.json" for folder in PIPELINES.values()} == set(
+        EXAMPLES.glob("jetson/*/model.json")
+    )
+    loop = visible_text(root("wiring-pico-light-loop", "light"))
+    assert "witness uses its own powered board" in loop and "clear the boot latch" in loop
+    assert "press for a pulse" not in loop
+
+
+def test_preview_keeps_themes_and_marker_ids_in_separate_documents(tmp_path: Path) -> None:
+    path = tmp_path / "review.html"
+    subprocess.run([sys.executable, str(BUILD), "--preview", str(path)], check=True)
+    images = re.findall(r'src="data:image/svg\+xml,([^"]+)"', path.read_text())
+    assert [unquote(image) for image in images] == [
+        (FIGURES / f"{name}-{theme}.svg").read_text() for name in NAMES for theme in THEMES
+    ]
+
+
+@pytest.mark.skipif(shutil.which("inkscape") is None, reason="optional Inkscape CLI not installed")
+def test_inkscape_rendered_labels_fit_in_both_themes() -> None:
+    result = subprocess.run(
+        [sys.executable, str(BUILD), "--check", "--measure"], capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_the_kit_rejects_line_collisions_escaped_labels_and_poor_contrast() -> None:
+    script = """
+from kit import Fig
+f = Fig("example", "Layout", "Intentionally malformed figure", height=100)
+box = f.box(10, 12, 80, 44, "sense", [])
+f.text(30, 30, "Overlong manual label", owner=box)
+f.text(200, 75, "Collision", fg="bg")
+f.line(208, 10, 208, 96, dash=True)
+f.zone(400, 10, 200, 80)
+f.text(380, 35, "Boundary")
+print(*f.problems(), sep=chr(10))
+"""
+    run = subprocess.run(
+        [sys.executable, "-c", script], cwd=BUILD.parent, capture_output=True, text=True, check=True
+    )
+    assert "escapes the inset" in run.stdout and 'crosses text "Collision"' in run.stdout
+    assert 'crosses text "Boundary"' in run.stdout
+    for theme in THEMES:
+        assert f"{theme}: text contrast below 4.5:1" in run.stdout

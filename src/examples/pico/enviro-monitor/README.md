@@ -14,10 +14,10 @@ score out of the sample.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../docs/figures/wiring-pico-enviro-monitor-dark.svg">
-  <img src="../../../docs/figures/wiring-pico-enviro-monitor-light.svg" alt="The Enviro+ plugs straight onto the Pico header: five pins, no outputs: candidate wiring for the pico/enviro-monitor sample, a schematic of the Raspberry Pi Pico's 5 used pins (GP4, GP5, GP12, 3V3 OUT and GND) and their parts." width="720">
+  <img src="../../../docs/figures/wiring-pico-enviro-monitor-light.svg" alt="The Enviro+ uses five Pico pins with no actuator commands: candidate wiring for the pico/enviro-monitor sample, a schematic of the Raspberry Pi Pico's 5 used pins (GP4, GP5, GP12, 3V3 OUT and GND) and their parts." width="720">
 </picture>
 
-*The Enviro+ plugs straight onto the Pico header: five pins, no outputs. Candidate wiring, unverified: check against a photograph of your board. Generated from wiring.json; pins and voltages are scripted and none has been checked on a board.*
+*The Enviro+ uses five Pico pins with no actuator commands. Candidate wiring, unverified: check against a photograph of your board. Pins and voltages are scripted in wiring.json. This circuit awaits bench verification.*
 
 Use a Pimoroni Pico Enviro+ with its built-in sensors, a compatible Pico
 with the right header orientation, and a USB data cable. Seat the boards

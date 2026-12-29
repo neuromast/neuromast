@@ -39,6 +39,7 @@ from .authority_budget import window_days
 from .authority_catalogue import DAY_TOTALS, WINDOW_TOTALS, tunable, unenforced
 from .records import errors, record_digest
 from .routines import producers as routine_producers
+from .rules import passed_replay, requires_replay
 from .times import DAY_MS, iso, parse_iso
 
 CHALLENGE_MS = 120_000
@@ -48,6 +49,10 @@ REQUIRED = UserVerificationRequirement.REQUIRED
 
 class Refused(Exception):
     """A console request that approves nothing."""
+
+
+class ReplayRequired(Refused):
+    """The owner needs a successful rehearsal before an approval can be offered."""
 
 
 class Console:
@@ -62,7 +67,7 @@ class Console:
         confirm_presence: Callable[[str, str], None] | None = None,
     ) -> None:
         self.service = service
-        self.confirm_presence = confirm_presence or service.confirm_presence
+        self.confirm_presence = confirm_presence
         self.rp_id = "localhost"
         self.origin = f"https://localhost:{port}"
         self.setup_code = setup_code or secrets.token_hex(8)
@@ -139,14 +144,12 @@ class Console:
         pending = self._pending(pending_id)
         challenge = self._verify(pending_id, pending, credential)
         if pending["kind"] == "presence":
-            self.confirm_presence(pending["principal"], pending["target"])
             approval = {"presence": True}
         else:
             approval = self.draft(pending)
             if pending["kind"] == "artifact":
                 approval["id"] += f"-{challenge[:8].hex()}"
-            self.service.record_console_approval(approval)
-        self.service.db.execute("DELETE FROM pending WHERE id = ?", (pending_id,))
+        self.service.finish_review(pending, approval, self.confirm_presence)
         return approval
 
     def _verify(self, purpose: str, pending: dict[str, Any], credential: dict[str, Any]) -> bytes:
@@ -216,6 +219,8 @@ class Console:
         """The approval a pending request becomes, with its worst case in plain words."""
         if pending["kind"] == "presence":
             label = f"Confirm supervision of {pending['target']} for {pending['principal']}"
+            if pending.get("after_restart"):
+                label += " after gateway recovery. Check the load, stop and controller first."
             return {"worst_case": label}
         record: dict[str, Any] = pending["record"]
         now = self.service.clock()
@@ -294,8 +299,13 @@ class Console:
             "max_total": then["max_total"],
             "worst_case": f"at most {then['max_starts_per_day']} starts a day; {total}",
         }
-        # SP-21: ranges only for a benign, self-ending effect, by the installed output.
         action = described["actions"].get(ref) if described else None
+        if requires_replay(record, action) and not passed_replay(pending):
+            raise ReplayRequired(
+                f"Run nm_routine test for {record['id']} with measured history. "
+                "A successful replay with outputs inhibited is required before approval."
+            )
+        # SP-21: ranges only for a benign, self-ending effect, by the installed output.
         if "tunable" in record and action is not None and tunable(action):
             approval["tunable"] = record["tunable"]
         return approval
@@ -328,6 +338,8 @@ class Console:
                     f"<button data-pending='{_escape(pending['id'])}' data-reviewed='{reviewed}'>"
                     f"{_escape(self.label(pending))}</button></li>"
                 )
+            except ReplayRequired as error:
+                items.append(f"<li>{_escape(str(error))}</li>")
             except (Refused, KeyError, ValueError, TypeError, StopIteration):
                 continue
         revocations = "".join(
@@ -388,7 +400,9 @@ class Console:
     def _pending(self, pending_id: str) -> dict[str, Any]:
         found = next((p for p in self.service.pending() if p["id"] == pending_id), None)
         if found is None or (
-            found["kind"] != "presence" and errors(found["record"], _SCHEMAS[found["kind"]])
+            not self.service.current_prompt(found)
+            if found["kind"] == "presence"
+            else errors(found["record"], _SCHEMAS[found["kind"]])
         ):
             raise Refused("nothing valid waits under that id")
         return found

@@ -25,7 +25,24 @@ def test_console_pairing_is_listed_while_the_console_cannot_pair() -> None:
         assert command in gaps
 
 
-def test_the_scheduled_status_is_listed_while_no_code_reads_status_every_s() -> None:
-    readers = [path for path in (SRC / "neuromast").rglob("*.py") if READS.search(path.read_text())]
-    assert readers == []
-    assert "`status_every_s`" in not_built()
+def test_scheduled_status_has_one_policy_reader_and_lists_its_remaining_limits() -> None:
+    root = SRC / "neuromast"
+    readers = {
+        path.relative_to(root) for path in root.rglob("*.py") if READS.search(path.read_text())
+    }
+    assert readers == {Path("gateway/attention.py")}
+    gateway = (root / "gateway" / "gateway.py").read_text()
+    assert "self.attention.scheduled_status(" in gateway
+    assert "self.attention.status_visible(" in gateway
+    assert "self.attention.status_deliverable(" in gateway
+    safety = (SRC / "docs" / "safety.md").read_text()
+    status = safety.split("### Scheduled status", 1)[1].split("\n#", 1)[0]
+    assert "`status_every_s`" in status and "registered primary route" in status
+    assert "no wake allowance" in status and "purchase isolation" in status
+    assert "tests/gateway/test_periodic_status.py" in status
+    assert "tests/mcp/test_channel_sp30.py" in status
+    gaps = not_built()
+    assert "`status_every_s`" in gaps and "scheduled status is not built" not in gaps
+    assert "A stopped gateway cannot report its own outage" in gaps
+    assert "a gateway failure from a route or reader failure" in gaps
+    assert "independent monitor" in gaps

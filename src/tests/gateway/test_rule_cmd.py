@@ -11,7 +11,7 @@ import pytest
 from neuromast.gateway.gateway import Gateway
 from neuromast.gateway.journal import Journal
 
-from .rig import AGENT, Rig, record
+from .rig import AGENT, Rig, record, rehearse
 from .test_objectives import acting_proposal
 
 CMD = re.compile(r"^[A-Za-z0-9_.:-]{1,48}$")  # the cmd pattern in methods.schema.json
@@ -21,6 +21,7 @@ def approved(rig: Rig, ident: str) -> None:
     proposal = acting_proposal() | {"id": ident}
     made: Any = rig.gateway.routine(AGENT, {"action": "propose", "rule": proposal})
     assert "refused" not in made, made
+    rehearse(rig, made["rule"])
     rig.service.put_approval(
         record("approval-rule.json") | {"subject": ident, "subject_digest": made["digest"]}
     )

@@ -1,4 +1,4 @@
-# The one gate, src/scripts/check, on Ubuntu and macOS at both ends of requires-python.
+# Run the same gate across the supported test matrix.
 # Actions are pinned by commit SHA; the comment after each pin names its tag.
 name: check
 
@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        python: ["3.11", "3.13"]
+        python: ["3.11", "3.12", "3.13"]
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,3 +79,7 @@ jobs:
         run: src/scripts/bootstrap
       - name: Gate
         run: src/scripts/check
+      - name: Exercise the distribution outside the checkout
+        run: src/scripts/check-wheel
+      - name: Commission and read scripted Pico and ESP32 inputs over pseudo-terminals
+        run: src/scripts/check-usb

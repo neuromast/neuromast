@@ -119,7 +119,13 @@ Add the page to the Recipes tab in `site/prepare.py`, under its track, and to `d
 
 ## Record hardware results
 
-Keep simulator results separate from bench measurements. Include the equipment, conditions and a reproducible procedure with any hardware claim.
+Keep simulator results separate from bench measurements. Include the equipment, conditions and a reproducible procedure with any hardware claim. Leave each evidence field empty until you have its record. Use these string formats from the [recipe checks](../../tests/test_recipes.py).
+
+- `agent_dry_run` uses `DATE; AGENT; against revision PAGE at commit COMMIT; simulated path passed; agent dry run, simulated, not a person`. Record `failed` in place of `passed` when appropriate.
+- `cold_follow` uses `DATE; PERSON, a person, followed page revision PAGE at commit COMMIT unaided; observed by OBSERVER; N min, M assists, NOTES`. The reader must be independent of the authors. Use a separate observer. Record the actual time, assists and sticking points.
+- `real_record` uses `DATE; examples/bench-sessions/records/FILE`. Link that file in **Real run**.
+
+Use ISO dates (`YYYY-MM-DD`) and the commit’s hexadecimal ID. For `PAGE`, use `page_revision` in the linked checks. It takes the first 12 hexadecimal characters of the page’s SHA-256 after excluding the recipe badge and the **Real run** body. Repeat the independent reading when this value changes. Publication requires a passing simulated run, the current independent reading and a linked bench record.
 
 ## Write a sample README
 

@@ -1,0 +1,5 @@
+[mcp_servers.neuromast_fleet]
+command = "/absolute/path/to/neuromast/src/.venv/bin/neuromast"
+args = ["fleet", "--home", "/absolute/path/to/fleet-home", "serve", "--operate"]
+startup_timeout_sec = 30
+tool_timeout_sec = 900

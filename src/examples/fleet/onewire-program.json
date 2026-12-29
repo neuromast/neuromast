@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "wired_probe",
+  "interval_s": 30,
+  "steps": {
+    "celsius": {"op": "invoke", "device": "probe", "inputs": []},
+    "warm": {"op": "threshold", "source": "celsius", "test": "above", "value": 25}
+  }
+}

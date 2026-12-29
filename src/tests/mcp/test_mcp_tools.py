@@ -152,6 +152,33 @@ async def test_a_stop_only_caller_may_stop_but_not_act() -> None:
     assert gateway.calls == ["request"] and gateway.effects == []
 
 
+@pytest.mark.parametrize("state", ["stopping", "not_reached"])
+async def test_a_remote_latch_alone_does_not_establish_safety(state: str) -> None:
+    gateway = FakeGateway()
+    gateway.answer = {
+        "cmd": "s2",
+        "receipt": "rcpt:0002",
+        "journal_rev": 2,
+        "state": state,
+        "basis": "reported",
+        "latched": True,
+    }
+    async with connect("agent:stopper", gateway) as client:
+        result = await client.call_tool(
+            "nm_request", {"action": "stop", "scope": LAMP, "cmd": "s2"}
+        )
+    assert not result.is_error and result.structured_content == gateway.answer
+    assert "local stop" in texts(result)[1]
+
+
+async def test_a_malformed_stop_still_points_to_the_local_stop() -> None:
+    gateway = FakeGateway()
+    async with connect("agent:stopper", gateway) as client:
+        result = await client.call_tool("nm_request", {"action": "stop", "scope": LAMP})
+    assert result.is_error and not gateway.calls
+    assert "cmd" in texts(result)[0] and "local stop" in texts(result)[0]
+
+
 async def test_a_tool_outside_the_grant_is_refused_without_reaching_the_gateway() -> None:
     gateway = FakeGateway()
     async with connect("agent:reader", gateway) as client:
@@ -198,7 +225,8 @@ async def test_a_gateway_error_on_a_command_read_is_a_tool_error() -> None:
         result = await client.call_tool("nm_observe", {"mode": "command", "cmd": "nope"})
     assert result.is_error and texts(result) == [
         "The gateway gave no valid answer: no request with cmd nope. "
-        "Check the command ID against the original request and read its outcome again."
+        "If this was a stop, use the local stop immediately. "
+        "Check the original command ID and gateway. Retry only the lookup."
     ]
 
 

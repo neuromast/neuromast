@@ -10,7 +10,10 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
+from typing import cast
 
 from kit import Fig, text_width
 
@@ -20,7 +23,7 @@ WORKER = SRC / "neuromast" / "workers" / "edge" / "worker.py"
 
 ZX = 24  # the worker zone's left edge
 GX, GW = 470, 226  # the gateway column
-SCRIPTED = "Scripted: the gate replays recorded outputs. No timing is shown."
+SCRIPTED = "Scripted replay of recorded outputs. No timing is shown."
 
 
 def files(sample: str) -> tuple[dict[str, object], dict[str, object]]:
@@ -38,7 +41,8 @@ def model_lines(model: dict[str, object], width: float) -> list[tuple[str, str]]
     runtime = model.get("runtime")
     device = ""
     if isinstance(runtime, dict):
-        device = "GPU" if str(runtime.get("device", "")).startswith("cuda") else "CPU"
+        name = cast(dict[str, object], runtime).get("device", "")
+        device = "GPU" if str(name).startswith("cuda") else "CPU"
     return [
         ("th", f"Local model ({device})" if device else "Local model"),
         *(("tm", i) for i in ids),
@@ -49,7 +53,7 @@ def model_lines(model: dict[str, object], width: float) -> list[tuple[str, str]]
 def strs(value: object) -> list[str]:
     """The strings of a JSON list, or the keys of a JSON object."""
     assert isinstance(value, (list, dict))
-    return [str(x) for x in value]
+    return [str(x) for x in cast(list[object] | dict[str, object], value)]
 
 
 def listing(words: list[str]) -> str:
@@ -100,19 +104,20 @@ def detect_objects() -> Fig:
     labels = strs(scen["labels"])
     public = scen["public_input"]
     assert isinstance(public, dict)
-    title = "Only typed counts for allowed labels leave the Jetson; the frame never does"
+    title = "The Jetson reports counts and confidence while keeping images local"
     f = Fig(
         "pipeline-jetson-detect-objects",
         title,
-        "A boundary pipeline inside the Jetson worker, which has no outputs. Its input is a "
+        "The Jetson worker offers no actuator control. Its input is a "
         f"still public test photo ({public['licence']}); no camera is attached. The worker "
-        "crops the frame to the owner's rectangle and masks it. A dark, flat or covered crop "
-        "gives unknown, not a count. Otherwise only the masked crop reaches the local model, "
+        "crops the frame to the owner's rectangle and masks it. If that crop is dark, flat "
+        "or covered, only the blind status goes to the gateway. Otherwise the worker passes "
+        "the masked crop to the local model, "
         f"{model['id']}, licence {model['licence']}, provenance grade {model['provenance']}, "
         "pinned by its sha256 digest. The worker keeps detections for the allowed labels only "
-        f"({listing(labels)}) and reports a count and the highest confidence for each. Only "
-        "those typed counts cross to the gateway, which records an inferred fact with the "
-        "model's grade and licence; the agent reads it with nm_observe. The frame, the crop "
+        f"({listing(labels)}) and reports a count and the highest confidence for each. "
+        "The gateway records these as an inferred fact with the model's grade and licence. "
+        "The agent reads it with nm_observe. The frame, the crop "
         "and the pixels never leave the worker: they stay in memory and retention is zero. "
         "The gate replays recorded outputs (scripted); no timing is shown.",
     )
@@ -130,12 +135,33 @@ def detect_objects() -> Fig:
         [("th", "Public test still"), ("ts", "no camera attached")],
         shape="clip",
     )
-    f.arrow([(cx, 180), (cx, 214)], "sense")
-    f.box(x0, 216, w, 52, "infra", [("th", "Crop and mask"), ("ts", "the owner's rectangle")])
-    f.arrow([(x0 + w, 242), (346, 242)])
-    f.text(352, 242, "unknown", "tc")
-    f.text(352, 262, "if the crop is unusable", "tr")
-    f.arrow([(cx, 268), (cx, 302)], "sense")
+    f.arrow([(cx, 180), (cx, 204)], "sense")
+    f.box(
+        x0,
+        206,
+        w,
+        72,
+        "infra",
+        [
+            ("th", "Crop and mask"),
+            ("ts", "Use the owner's rectangle."),
+            ("ts", "Unusable crop? Report blind."),
+        ],
+    )
+    f.arrow([(x0 + w, 242), (GX - 2, 242)], "act")
+    f.text((320 + GX) / 2, 226, "Blind status only", "tc", "middle", fg="co-t")
+    f.box(
+        GX,
+        208,
+        GW,
+        68,
+        "act",
+        [("th", "Gateway"), ("tm", "unknown (blind)")],
+        shape="square",
+        dash=True,
+    )
+    f.arrow([(cx, 278), (cx, 302)], "sense")
+    f.text(cx + 10, 291, "Usable", "tc", fg="te-t")
     lines = model_lines(model, w)
     mh = 20 * len(lines) + 22
     f.box(x0, 304, w, mh, "infra", lines)
@@ -262,8 +288,8 @@ def local_search() -> Fig:
         "records and the question, and holds the index in memory only. A cosine ranking picks "
         "the top three records, and only those come back: record ID, kind, text and score, "
         "recorded as an inferred fact that the agent reads with nm_observe. The vectors and the "
-        "index never leave the worker. Use the timestamps in the returned records to answer a "
-        "time question. The gate replays recorded outputs (scripted); no timing or score is "
+        "index never leave the worker. The gateway exporter adds a timestamp to the text of "
+        "each record. The gate replays recorded outputs (scripted). No timing or score is "
         "shown.",
     )
     y = f.headline(title)
@@ -308,19 +334,150 @@ def local_search() -> Fig:
     f.arrow([(GX - 2, yin), (x0 + w + 2, yin)], dash=True)
     f.text((320 + GX) / 2, yin - 32, "question +", "tn", "middle")
     f.text((320 + GX) / 2, yin - 14, "scoped records", "tn", "middle")
-    crossing(f, x0 + w, 320, yout, ("top three:", "id, kind, text"))
+    crossing(f, x0 + w, 320, yout, ("ID, kind, text", "and score"))
     gb = yout + 50
     f.arrow([(GX + GW / 2, gb), (GX + GW / 2, gb + 44)], "sense")
     f.text(GX + GW / 2 + 8, gb + 22, "nm_observe", "tm")
     f.box(GX, gb + 46, GW, 52, "agent", [("th", "Agent reads it")], shape="capsule")
     never(f, 456, "the vectors and the index")
     f.text(24, 530, SCRIPTED, "tn")
-    f.text(24, 550, "Use the returned records' timestamps to answer a time question.", "tr")
+    f.text(24, 550, "The gateway adds timestamps to record text. Scores rank relevance.", "tn")
     return f
+
+
+# Four more samples use the same path from one input through a pinned model and a
+# per-task output check. The words below describe live operation. The label on each
+# figure distinguishes synthetic camera data from replay of the other model outputs.
+@dataclass(frozen=True)
+class Flow:
+    message: str
+    result: str
+    source: str
+    preparation: str
+    output: str
+    check: str
+    private: str
+    caution: tuple[str, str]
+
+
+def flow(sample: str, scenario: dict[str, object]) -> Flow:
+    if sample == "camera-check":
+        labels = listing(strs(scenario["labels"]))
+        return Flow(
+            "The camera worker discards frames after use",
+            "label counts and timing data",
+            "Synthetic frames",
+            "Crop and mask in memory",
+            "Count allowed labels",
+            labels,
+            "Frames, crops and embeddings",
+            ("The test uses synthetic frames.", "The detector is simulated."),
+        )
+    if sample == "read-a-label":
+        regions = listing(strs(scenario["regions"]))
+        return Flow(
+            "The worker withholds low-confidence text from the agent",
+            "each region's status, confidence and any accepted text",
+            "Generated label card",
+            f"Crop the {regions} regions",
+            "Check each token",
+            "Omit text below the threshold",
+            "Card pixels and rejected text",
+            ("The score stays with the result.", "Treat accepted text as untrusted."),
+        )
+    if sample == "voice-note":
+        public = scenario["public_input"]
+        assert isinstance(public, dict)
+        return Flow(
+            "A transcript keeps its place in the recording",
+            "the transcript and each segment's start and end",
+            "Public speech clip",
+            str(cast(dict[str, object], public)["licence"]),
+            "Check segment order",
+            "Keep text and clip timestamps",
+            "The audio waveform",
+            ("The worker verifies the clip digest.", "It never opens a microphone."),
+        )
+    if sample == "summarise-facts":
+        facts = scenario["facts"]
+        assert isinstance(facts, list)
+        refs = listing([str(fact["ref"]) for fact in cast(list[dict[str, object]], facts)])
+        return Flow(
+            "A summary carries the facts it used",
+            "two sentences with the source facts",
+            "Typed facts",
+            f"Check the {refs} records",
+            "Two complete sentences",
+            f"Include source facts for {refs}",
+            "The model's internal token IDs",
+            ("Compare the text to its sources.", "A summary cannot trigger an action."),
+        )
+    raise ValueError(f"missing pipeline description for {sample}")
+
+
+def checked_pipeline(sample: str) -> Fig:
+    model, scenario = files(sample)
+    story = flow(sample, scenario)
+    camera = sample == "camera-check"
+    execution = (
+        f"The camera test simulates the detector. The live Jetson model is {model['id']}"
+        if camera
+        else f"The Jetson runs {model['id']} locally"
+    )
+    f = Fig(
+        f"pipeline-jetson-{sample}",
+        story.message,
+        f"{story.source}. {story.preparation}. {execution} "
+        f"({model['licence']}, {model['provenance']}). {story.output}. {story.check}. "
+        f"The gateway receives {story.result} as an inferred fact. The agent reads it "
+        f"through nm_observe. The worker keeps {story.private.lower()} local. "
+        f"{' '.join(story.caution)} "
+        "This diagram describes a scripted example and shows no measured performance.",
+    )
+    y = f.headline(story.message)
+    mode = "Scripted camera test" if camera else "Scripted replay"
+    f.text(24, y, f"{mode} · No timing values shown", "tn")
+    top = y + 28
+    f.zone(ZX, top, 312, 390, "Jetson worker")
+    x, w, cx = 42, 276, 180
+    f.box(
+        x,
+        top + 38,
+        w,
+        64,
+        "infra",
+        [("th", story.source), ("ts", story.preparation)],
+        shape="clip",
+    )
+    f.arrow([(cx, top + 103), (cx, top + 130)], "sense")
+    lines = model_lines(model, w)
+    if camera:
+        lines = [
+            ("th", "Simulated detector"),
+            ("tm", f"Live pin · {model['id']}"),
+            lines[-1],
+        ]
+    f.box(x, top + 132, w, 86, "infra", lines)
+    f.arrow([(cx, top + 219), (cx, top + 246)], "sense")
+    f.box(x, top + 248, w, 68, "sense", [("th", story.output), ("ts", story.check)])
+    never(f, top + 345, story.private)
+    payload = ("summary", "+ sources") if sample == "summarise-facts" else ("inferred", "fact")
+    crossing(f, x + w, 336, top + 282, payload, gx=438)
+    gateway(f, model, top + 221, gx=438)
+    f.text(376, top + 48, "What to check", "th")
+    for i, line in enumerate(story.caution):
+        f.text(376, top + 78 + 22 * i, line, "tn")
+    f.text(376, top + 151, "Model pin", "th")
+    f.text(376, top + 181, "Verify the digest in model.json.", "tn")
+    return f
+
+
+CHECKED = ("camera-check", "read-a-label", "voice-note", "summarise-facts")
 
 
 PIPELINES = (
     ("detect-objects", detect_objects),
     ("zero-shot-shelf", zero_shot_shelf),
     ("local-search", local_search),
+    *((sample, partial(checked_pipeline, sample)) for sample in CHECKED),
 )

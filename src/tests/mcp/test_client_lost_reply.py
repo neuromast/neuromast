@@ -2,7 +2,9 @@
 
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
+import anyio
 import pytest
 from fake_gateway import LAMP, THING
 
@@ -42,4 +44,22 @@ async def test_a_reply_that_never_comes_names_the_cmd_to_read(tmp_path: Path) ->
         with pytest.raises(UnconfirmedError) as stop_lost:
             await client.stop(f"{THING}/all", cmd="stop-1")
     assert stop_lost.value.cmd == "stop-1"
+    guidance = str(stop_lost.value)
+    assert guidance.index("local stop") < guidance.index("Client.command('stop-1')")
+    assert "observe permission" in guidance and "owner" in guidance
+    assert "do not send it again" in guidance
     assert log.read_text() == f"request {cmd}\nstop stop-1\n"
+
+
+async def test_a_transport_failure_leaves_the_stop_unconfirmed(tmp_path: Path) -> None:
+    log = tmp_path / "effects.log"
+    async with Client(options(log, "die")) as client:
+        for error in (OSError("/private/path"), anyio.EndOfStream(), anyio.ClosedResourceError()):
+            with (
+                patch.object(client, "call", side_effect=error) as sent,
+                pytest.raises(UnconfirmedError) as lost,
+            ):
+                await client.stop(f"{THING}/all", cmd="transport")
+            sent.assert_awaited_once()
+            assert lost.value.cmd == "transport" and "local stop" in str(lost.value)
+            assert "/private/path" not in str(lost.value)

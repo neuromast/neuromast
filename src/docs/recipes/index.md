@@ -4,7 +4,13 @@ Pick a recipe to build one outcome step by step, rehearsing it in the simulator 
 
 Run the examples in the simulator. The bench steps describe how to check the same behavior on your own equipment.
 
-Start with [Catch an unplugged soil probe and recover it](soil-unplug.md). It is read-only, needs a £4 board and a probe, and is the reference for how a recipe is written.
+Start with [Catch an unplugged soil probe and recover it](soil-unplug.md). The simulation is read-only and needs no hardware. The [parts list](soil-unplug.md#what-you-need) covers the optional bench session.
+
+## Find a recipe from an agent
+
+Call [nm_describe](../reference/tools/nm_describe.md) with `{"what":"recipes"}`. Choose a listed ID, then ask for one guide with `{"what":"recipe","id":"recipe:soil-unplug"}`. The same record is available as an MCP recipe resource. Check which board the guide covers before using it. For the marked steps, use `docs/recipes/<slug>.md` in the matching checkout. The site's Markdown export omits the `nm:step` and `nm:run` comments. Stop if a marker is missing or assigns the step to the owner.
+
+These packaged guides describe simulator exercises. The pin tables are candidates for the owner to verify against the actual board, carrier and supply voltage. A recipe cannot grant permissions, install an objective or start an effect. To see the calibration actually in use, look up the installed thing with `what=thing` and its ID. A visible input with `cal` set to `none` has no current calibration.
 
 ## What a recipe is
 
@@ -14,7 +20,7 @@ A recipe walks you to one outcome on a named rig. It adds what a sample leaves o
 |---|---|---|
 | [Sample](../samples.md) | What code do I run? | `examples/` |
 | Recipe | How do I build this, step by step? | This tab |
-| [Showcase](../showcases/index.md) | What happened when someone did it for real? | The Showcases tab |
+| [Showcase](../showcases/index.md) | What has the builder tried, and which checks remain? | The Showcases tab |
 | Guide | How do I do this task on any hardware? | The Documentation tab |
 
 Each step is marked for the **agent** or the **owner**. An agent runs the simulator steps and stops at the first owner step. Only the owner flashes a board, changes what a device accepts, or presses a button.

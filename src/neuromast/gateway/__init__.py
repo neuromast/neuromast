@@ -49,10 +49,13 @@ process on loopback with mutual TLS and WebAuthn user verification. Device keys 
 `authority.py`.
 """
 
-from .admission import AuthorityClient, ChildProcess, InProcess
-from .driver_host import DriverHost, Launch, SerialSession, StdioSession, launch_plan, start
-from .gateway import Gateway, ScopeError
-from .journal import Journal
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .admission import AuthorityClient, ChildProcess, InProcess
+    from .driver_host import DriverHost, Launch, SerialSession, StdioSession, launch_plan, start
+    from .gateway import Gateway, ScopeError
+    from .journal import Journal
 
 __all__ = [
     "AuthorityClient",
@@ -68,3 +71,28 @@ __all__ = [
     "launch_plan",
     "start",
 ]
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))
+
+
+def __getattr__(name: str) -> object:
+    """Users of gateway.times do not need the gateway or its drivers."""
+    if name in ("AuthorityClient", "ChildProcess", "InProcess"):
+        from . import admission
+
+        return getattr(admission, name)
+    if name in ("DriverHost", "Launch", "SerialSession", "StdioSession", "launch_plan", "start"):
+        from . import driver_host
+
+        return getattr(driver_host, name)
+    if name in ("Gateway", "ScopeError"):
+        from . import gateway
+
+        return getattr(gateway, name)
+    if name == "Journal":
+        from .journal import Journal
+
+        return Journal
+    raise AttributeError(name)

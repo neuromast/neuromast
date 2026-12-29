@@ -30,7 +30,7 @@ The packaged schemas define the exact record fields. [Record schemas](../neuroma
 - **Enforcer.** The part that refused, named in each refusal: the `device`, a `guard`, the `instrument`, an `adapter`, the `gateway`, the `authority` service or the `host`. The device or an independent controller holds every hazardous limit.
 - **Gateway.** The process that keeps the journal and the world state, runs rules and serves the MCP tools.
 - **Driver host.** The gateway part that holds the link to each node, with the link key only.
-- **Authority service.** A separate process that alone holds pairing secrets, device keys, grants and approvals, and checks each admission itself.
+- **Authority service.** Holds pairing secrets, device keys, grants and approvals, and checks each admission. In a deployed setup the service runs under a separate account. Plain `serve --sim` uses a separate process under the server's account. Some test fixtures run the service in process.
 - **Console.** The authority service's local web page, where the owner approves. It answers only on loopback and needs WebAuthn user verification.
 - **nm-sim.** The simulated plant: one node with the inputs `soil_raw`, `button` and `cover`, and outputs such as `lamp`. `neuromast serve --sim` starts it.
 - **Owner.** The person who holds the site, issues grants and approves.
@@ -42,10 +42,10 @@ The packaged schemas define the exact record fields. [Record schemas](../neuroma
 - **Subject.** What facts are about, such as `basil`.
 - **Ref.** The name of one input or output on a thing, such as `soil_raw` or `lamp`.
 - **Target.** A thing id and a ref, such as `urn:nm:thing:477e32628048a536/lamp`.
-- **cmd.** The caller's name for one intended effect. A retry with the same `cmd` returns the first outcome and never acts twice.
+- **cmd.** The caller's name for one intended effect. Use a fresh `cmd` for each new effect, routine run, stop or dry run. To [renew a live hold](../tests/gateway/test_holds.py), use `action=renew` with that hold's original `cmd`. If the reply is lost, [check the original command and receipt](guides/recover-from-a-lost-link.md#a-request-lost-its-reply). Never resend an uncertain request. Use the local stop immediately if a stop is refused, still stopping or unconfirmed.
 - **Boot.** One power-up of a node. Admissions end with it.
 - **rev.** A node's control revision. A request made against an older `rev` is refused.
-- **Dry run.** A check of a request against the grant and the device, with no effect. Its receipt is kept and read back by `cmd`, marked `dry`. A dry run never acts, so its outcome is never `unknown`.
+- **Dry run.** A check of a request against the grant and the device, with no effect. For a `cmd` used only for dry runs, `nm_observe` in `command` mode returns the latest recorded dry run, marked `dry`. A dry run never acts, so its outcome is never `unknown`.
 - **Refusal.** A typed answer that says why nothing happened: `reason`, `enforcer`, `retry`, and for a bound also `field`, `value` and `bound`.
 - **Domain.** The outputs one stop covers, such as `lamp`. Each output names its stop domain.
 - **Stop.** A request that returns a domain to its safe state and latches it until a person resets it at the device.

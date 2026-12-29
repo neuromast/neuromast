@@ -23,14 +23,14 @@ The model only sees the masked crop. The worker returns counts and confidence fo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../figures/edge-model-pipeline-dark.svg">
-  <img src="../figures/edge-model-pipeline-light.svg" alt="The raw frame stays on the Jetson; the gateway receives a typed inference: inside the worker a frame is cropped and masked, a pinned local model runs, and only a typed claim crosses to the gateway as an inferred fact with digest and grade, with a masked crop leaving only on request through an expiring handle a grant allows." width="720">
+  <img src="../figures/edge-model-pipeline-light.svg" alt="The raw frame stays on the Jetson; the gateway receives a typed inference. The worker runs a pinned model on a masked crop and sends only the claim with its digest and grade. A separate tray camera can return a masked crop on request with a valid grant and an unexpired evidence handle." width="720">
 </picture>
 
 In these read-only samples, the gateway receives typed results. Frames stay local and image workers keep no frames. [Camera controls and evidence access](../safety.md#cameras-and-models)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../figures/pipeline-jetson-detect-objects-dark.svg">
-  <img src="../figures/pipeline-jetson-detect-objects-light.svg" alt="Only typed counts for allowed labels leave the Jetson; the frame never does: the detect-objects pipeline on the Jetson runs the local model Roboflow/rf-detr-nano (Apache-2.0, provenanced) and sends only counts and confidence for its allowed labels, recorded in the gateway as an inferred fact." width="720">
+  <img src="../figures/pipeline-jetson-detect-objects-light.svg" alt="The Jetson reports counts and confidence while keeping images local. The Jetson runs Roboflow/rf-detr-nano on the masked crop. The gateway receives counts and confidence for its allowed labels, or unknown if the crop is unusable." width="720">
 </picture>
 
 ## Compare three methods on a scripted shelf

@@ -2,7 +2,7 @@
 
 > Neuromast lets an AI agent set up sensors and local models, watch for changes in the physical world and operate equipment within limits you set.
 
-Begin with the read-only simulator. Use the setup guides to prepare a board or edge worker, the watch guides to test a notification rule, and the device reference to check what an output allows. Links are relative to this file.
+For program deployment, start with [the fleet guide](guides/edge-fleet.md). For a gateway watch, begin with the read-only simulator. Use the setup guides to prepare a board or edge worker, the watch guides to test a notification rule, and the device reference to check what an output allows. Links are relative to this file.
 
 ## Tutorials
 
@@ -14,7 +14,11 @@ Begin with the read-only simulator. Use the setup guides to prepare a board or e
 
 ## How-to guides
 
-- [Add a sensor board](guides/add-a-sensor-board.md): Build a firmware bundle for a Raspberry Pi Pico board and review the commands that copy it.
+- [Program an edge fleet](guides/edge-fleet.md): Let an agent combine Pico and ESP32 sensor readings with a model on a Jetson or another Linux host.
+- [Set up a site without writing JSON](guides/commission-a-site.md): Prepare a sensor station from a Linux host, check it with scripted readings and let an agent propose changes.
+- [Operate a site and recover a lost reply](guides/operate-a-site.md): Run approved sensor programs, read the evidence for one revision and recover without repeating an uncertain operation.
+- [Use a Raspberry Pi Zero 2 W](guides/pi-zero-2w.md): Run a sensor station on the Pi and share selected readings with a Jetson for local inference.
+- [Add a sensor board](guides/add-a-sensor-board.md): Use a dedicated MicroPython board for a fleet, or build and review a paired Pico firmware bundle.
 - [Add an instrument adapter](guides/add-an-instrument-adapter.md): Run an instrument adapter as a stdio driver and check its session, description and reads with `neuromast doctor`.
 - [Connect an MCP client](guides/connect-any-mcp-client.md): Read a fresh simulated fact from a generic MCP client over stdio or loopback HTTP.
 - [Connect Claude Code](guides/connect-claude-code.md): Register the Neuromast MCP server with Claude Code and read the simulated plant.
@@ -35,6 +39,7 @@ Begin with the read-only simulator. Use the setup guides to prepare a board or e
 ## Reference
 
 - [Reference](reference/index.md): Look up tools, device operations, CLI options, refusal codes and capabilities.
+- [Fleet tools](reference/fleet.md): Look up the MCP arguments and minimum access for a sensor program or local model.
 - [Glossary](glossary.md): Look up the terms used by the gateway, its tools and its device contract.
 - [Capability registry](reference/capabilities.md): Look up capability types, units, unavailable-reading reasons and direction keys.
 - [CLI](reference/cli.md): Look up each Neuromast command and flag in the installed argument parser.
@@ -64,6 +69,7 @@ Begin with the read-only simulator. Use the setup guides to prepare a board or e
 - [Attention and wakes](concepts/attention-and-wakes.md): See how a watched reading becomes a note and how the gateway limits wakes.
 - [Facts and evidence](concepts/facts-and-evidence.md): Read a fact's source, kind and age before using it in a rule or decision.
 - [How Neuromast works](concepts/how-neuromast-works.md): Follow a soil reading to the agent and a request back to the simulated device.
+- [What an agent can change](concepts/program-revisions.md): A reviewed revision ties a program to one inventory and to the operations the host will perform.
 - [Simulated, scripted and real](concepts/simulated-scripted-real.md): Use each evidence label to tell what a result can support.
 - [Who holds what](concepts/who-holds-what.md): See who can request, approve, admit and stop an action on a device.
 
@@ -80,9 +86,9 @@ Begin with the read-only simulator. Use the setup guides to prepare a board or e
 
 ## Showcases
 
-- [Showcases](showcases/index.md): Read what happened when someone built a Neuromast rig for real, and see which builds are still in progress.
+- [Showcases](showcases/index.md): Follow the plant bookcase build log from simulator checks to the remaining owner bench tests.
 - [Plant bookcase](showcases/plant-bookcase/index.md): Use simulated soil readings and recorded shelf status to build a morning report for a plant bookcase.
-- [Dry LED bench card](showcases/plant-bookcase/dry-led-bench.md): Commission a low-current LED with a local stop and independent observation of actual light.
+- [Dry LED bench card](showcases/plant-bookcase/dry-led-bench.md): Plan a low-current LED test with a local stop and an independent witness to the light.
 - [Local bookcase gateway and watch](showcases/plant-bookcase/gateway-watch.md): Pair the simulated bookcase sensors, commission the reference probe, recover notices and read the morning summary.
 - [Photograph and verify the Pico pins](showcases/plant-bookcase/photographed-pins.md): Record the installed Pico carrier, verify the candidate pins and choose a read-only bundle.
 

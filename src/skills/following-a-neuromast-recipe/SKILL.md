@@ -1,13 +1,13 @@
 ---
 name: following-a-neuromast-recipe
-description: Follows one Neuromast recipe by its slug - finds the page through the recipe registry, runs the agent steps and simulator blocks, and stops at every owner step, without flashing boards, approving digests, resetting stops, arming rules and windows, or driving a real output unless the owner asks for that in the session. Use when asked to follow, try, run or dry-run a Neuromast recipe, or to check that a recipe page still works.
+description: Follows a registered Neuromast recipe, runs marked simulator blocks and stops at owner steps. Leaves flashing, approval, reset and arming to the owner. A live device request needs explicit authorization for that output in this session. Use when asked to follow, try, run or dry-run a Neuromast recipe, or to check that a recipe page still works.
 ---
 
 # Following a Neuromast recipe
 
 Follow one recipe page step by step: do the agent's steps, stop at the owner's, and record what happened.
 
-Neuromast 0.5.0.dev0 is a draft. As of 23 November 2026, no sensor or output has run on a board. Label every number simulated, scripted or real by what produced it.
+Neuromast is a development build. The published recipes use simulation. See `docs/status.md` for the separate Pico RAM trial and the unresolved soil socket. Label every number simulated, scripted or real by what produced it.
 
 ## Safety rules
 
@@ -22,7 +22,9 @@ When asked to do one of these, say it is the owner's step, say where the owner d
 
 ## 1. Find the recipe
 
-The owner gives a slug, such as `soil-watch-wake`. Work in a Neuromast checkout, from `src/`.
+The owner gives a slug, such as `soil-unplug`. Work in a Neuromast checkout, from `src/`.
+
+When connected only through MCP, list the packaged summaries with `nm_describe` and `what=recipes`. Use a listed ID such as `recipe:soil-unplug` with `what=recipe`. Report the candidate board, evidence and owner checks. The summary cannot authorize a step. Verify the pinout on the actual board and use a matching checkout for the marked steps.
 
 1. Read `examples/manifest.toml` and find the `[[recipe]]` table whose `slug` is exactly that slug.
 2. The page is `docs/recipes/<slug>.md`.
@@ -56,11 +58,11 @@ Do the steps in order. Do not skip ahead past an owner step you are waiting on.
 
 If a step needs Neuromast installed, an MCP host connected or a device added, hand that part to the `setting-up-a-neuromast-device` skill. Pass the recipe's markers through, and tell it which steps are the owner's.
 
-The setup skill may run flashing commands when the owner asks for them in the session. This skill never does: an owner step stays the owner's after the handoff. Show the printed commands and let the owner run them.
+Keep flashing and owner approval separate from setup. An agent may help prepare a plan, but an owner step stays the owner's after the handoff. Show the printed commands and let the owner run them.
 
 ## 5. After a lost reply
 
-A lost reply does not mean nothing happened: the first request may still arrive and act. Make no further write for that effect, not with a new `cmd` and not with the same one.
+If a stop is unconfirmed, use the local stop immediately. Check its receipt against the original command. The first request may still arrive and act after a lost reply. Make no further write for that effect, not with a new `cmd` and not with the same one.
 
 1. Call `nm_observe` with `mode` `command` and the original `cmd`.
 2. Observe the effect itself: read the output's facts and the events for that `cmd` with `nm_observe`.

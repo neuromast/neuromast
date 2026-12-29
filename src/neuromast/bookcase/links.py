@@ -2,7 +2,6 @@
 
 import os
 import subprocess
-import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -14,6 +13,7 @@ from neuromast.contract.canonical import Json
 from neuromast.contract.messages import Notification, Result
 from neuromast.gateway.driver_host import DriverHost, Link, Port, SerialSession, StdioPort
 from neuromast.gateway.records import errors
+from neuromast.interpreter import module as python_module
 
 
 class OwnedPort(Port, Protocol):
@@ -50,7 +50,7 @@ def probe(port: ProbePort) -> Mapping[str, Json]:
 def open_worker(path: str) -> OwnedPort:
     """One process owns the terminal; the server keeps the link key in memory."""
     process = subprocess.Popen(
-        [sys.executable, "-m", "neuromast.bookcase.serial_worker", path],
+        python_module("neuromast.bookcase.serial_worker", path),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         umask=0o077,
@@ -194,11 +194,12 @@ class Links:
             ):
                 return
             # Discovery drains and replaces this session on loss, including rechecking identity.
-            link = self.drivers.attach(description, session, self.simulated, auto_reconnect=False)
+            link = self.drivers.attach(
+                description, session, self.simulated, auto_reconnect=False, hello_at=hello_at
+            )
             if link.health != "ok":
                 self._offline(thing)
                 return
-            link.wall_at_hello = hello_at
             link.description["nm:site"] = site | {"locator": path}
             self.connected[thing] = path, port
             keep = True

@@ -1,53 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 732" width="720" height="732" role="img" aria-labelledby="wiring-esp32-cyberbrick-core-title wiring-esp32-cyberbrick-core-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 758" width="720" height="758" role="img" aria-labelledby="wiring-esp32-cyberbrick-core-title wiring-esp32-cyberbrick-core-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
 <title id="wiring-esp32-cyberbrick-core-title">Interrupt the sole USB supply to cut all power to the bare core</title>
-<desc id="wiring-esp32-cyberbrick-core-desc">Interrupt the sole USB supply to cut all power to the bare core. Candidate wiring, unverified: check against a photograph of your board. A schematic for the esp32/cyberbrick-core sample: the CyberBrick core (ESP32-C3) on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line carries load current; a thin line is a sense, signal or supply net. Pins: GPIO8, output, 3.3 V logic: Onboard WS2812 data, stock wiring only; GPIO9, input, 3.3 V logic: Onboard active-low button, stock wiring only; USB-C VBUS, supply, 5 V USB supply: USB data cable with a latching series power contact or a physical unplug as sole supply; VBAT, supply, no applied voltage: Leave disconnected together with any other supply. A latching series contact in the sole USB supply is the only part that does not depend on firmware; the onboard button is a firmware stop that latches, and VBAT stays disconnected. Leave VBAT disconnected (X): no other supply. Keep the receiver, motors, servos and every attachment off the core. Unplugging the cable at the core also cuts all power. A powered WS2812 can keep its last colour across a reset. Safe state, device limits and local approval: see the four safety items. Pins and voltages are scripted, from examples/esp32/cyberbrick-core/wiring.json; none has been checked on a board.</desc>
-<rect width="720" height="732" fill="#FFFFFF"/>
-<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">Interrupt the sole USB supply to cut all power to the bare core</text>
-<rect x="24" y="56" width="672" height="34" rx="8" fill="#FBEAF0" stroke="#993556" stroke-width="1.25"/>
-<text x="360" y="78.6" font-size="16" font-weight="600" text-anchor="middle" fill="#72243E">Candidate wiring, unverified: check against a photograph of your board</text>
-<rect x="24" y="108" width="144" height="456" fill="#F1EFE8" stroke="#7A7972" stroke-width="1"/>
-<text x="96" y="133.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">CyberBrick</text>
-<text x="96" y="153.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">core</text>
-<text x="96" y="173.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">(ESP32-C3)</text>
-<text x="96" y="192.2" font-size="12" text-anchor="middle" fill="#5F5E5A">pins used</text>
-<text x="160" y="234.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GPIO8</text>
-<text x="176" y="222.2" font-size="12" fill="#5F5E5A">output · 3.3 V logic</text>
-<path d="M168 230 L300 230" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
-<circle cx="168" cy="230" r="4.5" fill="#16805F"/>
-<rect x="300" y="201" width="250" height="58" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25" stroke-dasharray="5 4"/>
-<text x="425" y="225.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Onboard WS2812</text>
-<text x="425" y="244.9" font-size="14" text-anchor="middle" fill="#5F5E5A">stock wiring</text>
-<text x="160" y="308.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GPIO9</text>
-<text x="176" y="296.2" font-size="12" fill="#5F5E5A">input · 3.3 V logic</text>
-<path d="M168 304 L300 304" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
-<circle cx="168" cy="304" r="4.5" fill="#16805F"/>
-<rect x="300" y="275" width="250" height="58" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25" stroke-dasharray="5 4"/>
-<text x="425" y="299.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Onboard button</text>
-<text x="425" y="318.9" font-size="14" text-anchor="middle" fill="#5F5E5A">a firmware stop: it latches</text>
-<text x="160" y="400.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">USB-C VBUS</text>
-<text x="176" y="388.2" font-size="12" fill="#5F5E5A">supply in · 5 V USB supply</text>
-<path d="M168 396 L410 396" fill="none" stroke="#C4501F" stroke-width="3.5" stroke-linejoin="round"/>
-<circle cx="168" cy="396" r="4.5" fill="#C4501F"/>
-<circle cx="316" cy="396" r="3" fill="#C4501F"/>
-<circle cx="344" cy="396" r="3" fill="#C4501F"/>
-<rect x="317" y="394" width="26" height="4" fill="#FFFFFF"/>
-<path d="M316 396 L347 401" stroke="#C4501F" stroke-width="2" fill="none"/>
-<text x="330" y="372.9" font-size="14" text-anchor="middle" fill="#5F5E5A">series power contact</text>
-<rect x="410" y="367" width="230" height="58" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
-<text x="525" y="391.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">USB cable from host</text>
-<text x="525" y="410.9" font-size="14" text-anchor="middle" fill="#5F5E5A">the sole supply</text>
-<text x="160" y="534.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">VBAT</text>
-<text x="176" y="522.2" font-size="12" fill="#5F5E5A">supply in · no applied voltage</text>
-<path d="M186 524 L198 536 M186 536 L198 524" stroke="#C4501F" stroke-width="2.5" fill="none"/>
-<text x="192" y="556.9" font-size="14" text-anchor="middle" fill="#5F5E5A">no connection</text>
-<text x="236" y="440.9" font-size="14" fill="#712B13">Latching; opens all power:</text>
-<text x="236" y="458.9" font-size="14" fill="#712B13">the only part that</text>
-<text x="236" y="476.9" font-size="14" fill="#712B13">does not depend</text>
-<text x="236" y="494.9" font-size="14" fill="#712B13">on firmware</text>
-<text x="24" y="598.9" font-size="14" fill="#5F5E5A">Leave VBAT disconnected (X): no other supply. Keep the receiver, motors, servos and every</text>
-<text x="24" y="618.9" font-size="14" fill="#5F5E5A">attachment off the core. Unplugging the cable at the core also cuts all power. A powered WS2812</text>
-<text x="24" y="638.9" font-size="14" fill="#5F5E5A">can keep its last colour across a reset.</text>
-<text x="24" y="662.9" font-size="14" fill="#5F5E5A">Safe state, device limits and local approval: see the four safety items.</text>
-<text x="24" y="686.9" font-size="14" fill="#5F5E5A">Pins and voltages are scripted, from examples/esp32/cyberbrick-core/wiring.json; none has been</text>
-<text x="24" y="706.9" font-size="14" fill="#5F5E5A">checked on a board.</text>
+<desc id="wiring-esp32-cyberbrick-core-desc">Interrupt the sole USB supply to cut all power to the bare core. Candidate wiring, unverified: check against a photograph of your board. A schematic for the esp32/cyberbrick-core sample: the CyberBrick core (ESP32-C3) on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line marks the load or cutoff path. Thin lines carry signals, supply or return. GPIO8, output, 3.3 V logic. Onboard WS2812 data, stock wiring only. GPIO9, input, 3.3 V logic. Onboard active-low button, stock wiring only. USB-C VBUS, supply, 5 V USB supply. USB data cable with a latching series power contact or a physical unplug as sole supply. VBAT, supply, no applied voltage. Leave disconnected together with any other supply. A latching series contact in the sole USB supply is the only part that does not depend on firmware; the onboard button is a firmware stop that latches, and VBAT stays disconnected. Leave VBAT disconnected (X): no other supply. Keep the receiver, motors, servos and every attachment off the core. Unplugging the cable at the core also cuts all power. A powered WS2812 can keep its last colour across a reset. Safe state, device limits and local approval: see the four safety items. Pins and voltages are scripted, from examples/esp32/cyberbrick-core/wiring.json. None has been checked on a board.</desc>
+<rect width="720" height="758" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">Interrupt the sole USB supply to</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#1F1E1D">cut all power to the bare core</text>
+<rect x="24" y="82" width="672" height="34" rx="8" fill="#FBEAF0" stroke="#993556" stroke-width="1.25"/>
+<text x="360" y="104.6" font-size="16" font-weight="600" text-anchor="middle" fill="#72243E">Candidate wiring, unverified: check against a photograph of your board</text>
+<rect x="24" y="134" width="144" height="456" fill="#F1EFE8" stroke="#7A7972" stroke-width="1"/>
+<text x="96" y="159.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">CyberBrick</text>
+<text x="96" y="179.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">core</text>
+<text x="96" y="199.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">(ESP32-C3)</text>
+<text x="96" y="218.2" font-size="12" text-anchor="middle" fill="#5F5E5A">pins used</text>
+<text x="160" y="260.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GPIO8</text>
+<text x="176" y="248.2" font-size="12" fill="#5F5E5A">output · 3.3 V logic</text>
+<path d="M168 256 L300 256" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="256" r="4.5" fill="#16805F"/>
+<rect x="300" y="227" width="250" height="58" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="425" y="251.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Onboard WS2812</text>
+<text x="425" y="270.9" font-size="14" text-anchor="middle" fill="#5F5E5A">stock wiring</text>
+<text x="160" y="334.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">GPIO9</text>
+<text x="176" y="322.2" font-size="12" fill="#5F5E5A">input · 3.3 V logic</text>
+<path d="M168 330 L300 330" fill="none" stroke="#16805F" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="168" cy="330" r="4.5" fill="#16805F"/>
+<rect x="300" y="301" width="250" height="58" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="425" y="325.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Onboard button</text>
+<text x="425" y="344.9" font-size="14" text-anchor="middle" fill="#5F5E5A">a firmware stop: it latches</text>
+<text x="160" y="426.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">USB-C VBUS</text>
+<text x="176" y="414.2" font-size="12" fill="#5F5E5A">supply in · 5 V USB supply</text>
+<path d="M168 422 L410 422" fill="none" stroke="#C4501F" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="168" cy="422" r="4.5" fill="#C4501F"/>
+<rect x="360" y="419" width="28" height="6" fill="#FFFFFF"/>
+<path class="closed-contact" d="M360 422 v-8 h28 v8" stroke="#C4501F" stroke-width="3" fill="none"/>
+<circle cx="360" cy="422" r="4" fill="#C4501F"/>
+<circle cx="388" cy="422" r="4" fill="#C4501F"/>
+<text x="338" y="398.9" font-size="14" text-anchor="middle" fill="#5F5E5A">normally closed</text>
+<text x="338" y="380.9" font-size="14" text-anchor="middle" fill="#5F5E5A">series contact</text>
+<rect x="410" y="393" width="230" height="58" rx="0" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="525" y="417.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">USB cable from host</text>
+<text x="525" y="436.9" font-size="14" text-anchor="middle" fill="#5F5E5A">the sole supply</text>
+<text x="160" y="560.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#444441" class="pin">VBAT</text>
+<text x="214" y="560.9" font-size="14" fill="#5F5E5A">Disconnected · no applied voltage</text>
+<path d="M186 550 L198 562 M186 562 L198 550" stroke="#C4501F" stroke-width="2.5" fill="none"/>
+<text x="236" y="466.9" font-size="14" fill="#712B13">The latching power stop is</text>
+<text x="236" y="484.9" font-size="14" fill="#712B13">the only part that</text>
+<text x="236" y="502.9" font-size="14" fill="#712B13">does not depend</text>
+<text x="236" y="520.9" font-size="14" fill="#712B13">on firmware</text>
+<text x="24" y="624.9" font-size="14" fill="#5F5E5A">Leave VBAT disconnected (X): no other supply. Keep the receiver, motors, servos and</text>
+<text x="24" y="644.9" font-size="14" fill="#5F5E5A">every attachment off the core. Unplugging the cable at the core also cuts all power. A</text>
+<text x="24" y="664.9" font-size="14" fill="#5F5E5A">powered WS2812 can keep its last colour across a reset.</text>
+<text x="24" y="688.9" font-size="14" fill="#5F5E5A">Safe state, device limits and local approval: see the four safety items.</text>
+<text x="24" y="712.9" font-size="14" fill="#5F5E5A">Pins and voltages are scripted in examples/esp32/cyberbrick-core/wiring.json. This circuit</text>
+<text x="24" y="732.9" font-size="14" fill="#5F5E5A">awaits bench verification.</text>
 </svg>

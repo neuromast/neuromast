@@ -17,13 +17,14 @@ A probe that falls out of its connector must not keep reporting its last number 
 | Part | Role | Cost | Have or buy |
 |---|---|---|---|
 | Nothing | The simulator steps need no hardware | none | |
-| Raspberry Pi Pico or PicoBricks carrier | Node, for the bench steps | Pico £3.80 inc. VAT (The Pi Hut, quoted 27 Nov 2026) | Owner has |
+| Raspberry Pi Pico H (RP2040), bare or on a PicoBricks carrier | Node, for the bench steps | Pico H price unverified. The £3.80 quote including VAT (The Pi Hut, 27 Nov 2026) covers a Pico without headers | Owner has |
 | PicoBricks soil probe | Sensor | Part of the PicoBricks kit (£90 in the owner's inventory, not rechecked) | Owner has |
+| Momentary button and two leads for a bare Pico H | Pairing button between 3V3 OUT and GP10 (scripted). On a carrier, verify which button reaches GP10 | Not priced | Check |
 | Pull-down resistor on the board side of the connector | Makes an open circuit read low | Not priced; value chosen by measuring the probe | Check |
 | Multimeter, USB data cable, a dry and a drained-moist reference pot | Bench checks | Not priced | Check |
 
 - Software: this repository, Python 3.11 or later, and uv. Install uv with its standalone installer ([uv installation](https://docs.astral.sh/uv/getting-started/installation/)) and check that `uv --version` works in your shell. On a Jetson the binary goes in `~/.local/bin`, which must be on `PATH`.
-- **Run every command from `src/`.** Run `uv sync --locked` once before step 1. It is setup for both agent and owner, not a step, so it carries no step marker. It installs the locked environment and changes nothing if that is already in place.
+- **Run every command from `src/`.** Run `uv sync --locked` once before step 1. It is setup for both agent and owner, not a step, so it carries no step marker. Use a separate development environment if you rely on optional packages. A plain sync can remove the `boards` and `gpio` extras.
 - Background reading, not a required step: [Quickstart](../quickstart.md), and for the bench steps [Your first Pico](../tutorials/first-pico.md).
 - For the bench steps the Pico must already run MicroPython (step 4 checks). Installing that image is the one thing this page leaves to another: the "Pre-flight" section of [bench card 03](../../examples/bench-sessions/03-pico-soil-unplug.md).
 - No hardware? Steps 1 to 3 run the same checks in the simulator.
@@ -53,7 +54,7 @@ This recipe never switches a pump, relay or light. Keep pump and relay loads dis
 
 ## Wiring
 
-Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/soil-watch/wiring.json). None has been checked on a board.
+Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/soil-watch/wiring.json). The circuit shown here awaits a bench test. In the separate [Pico H RAM trial](../status.md#first-real-board-session) the button worked but the soil signal did not reach GP28.
 
 | Candidate pin | Connection | Direction and voltage |
 |---|---|---|
@@ -62,7 +63,7 @@ Every row is a scripted candidate from [the sample's wiring data](../../examples
 | 3V3 OUT (scripted) | Probe supply, if the probe is rated for it | Power, scripted 3.3 V |
 | GND | Probe and pull-down return | Ground |
 
-On a Pico 2 W, the soil pins are the same, and GP10 needs an external pull-down ([Pico 2 W](../../firmware/pico/README.md#pico-2-w-rp2350)).
+For a [Pico 2 W](../../firmware/pico/README.md#pico-2-w-rp2350), stop before the owner steps. It needs a different bundle and an external GP10 pull-down. The RAM wiring check is for a Pico H only.
 
 **Which way the count runs.** In the fixtures a higher count is a drier pot (28000 is dry). An unplugged probe reads low, near zero, because of the pull-down. So the open band sits *below* every connected reading. Check this on your own probe in step 4; do not assume it.
 
@@ -273,7 +274,7 @@ printf '%s' 'Measured open-band ceiling with margin below all connected reads: '
 IFS= read -r SOIL_OPEN_MAX
 ```
 
-This step uses no Neuromast code, so its numbers are the independent check for step 6.
+Use the three sets of direct `read_u16` counts as the independent check for step 6. They precede installation. The separate wiring check uses `firmware.pico.wiring`.
 
 ### 5. Build, review, install and pair
 
@@ -373,7 +374,7 @@ The check the agent cannot write: the owner pulled the connector, and the raw co
 | | Read 2, probe unplugged |
 |---|---|
 | Good (simulated) | `value: null`, `state: "unknown"`, `why: "open_circuit"`, `last_valid: {"value": 28000, "observed": "<time>"}` |
-| Bad (described; not observed in any run) | `value: <a count>`, `state: "fresh"`: the fault is reported as a reading. **Unplug USB and stop.** The run has failed, whatever any summary says. Recalibrating is a new session, and it needs a recovered REPL before step 4 can run again |
+| Bad (an open socket gave a fresh count in a separate [Pico H RAM trial](../status.md#first-real-board-session)) | `value: <a count>`, `state: "fresh"`: the fault is reported as a reading. **Unplug USB and stop.** The run has failed, whatever any summary says. Recalibrating is a new session, and it needs a recovered REPL before step 4 can run again |
 
 ## What can go wrong
 

@@ -1,14 +1,21 @@
 # Neuromast
 
-Neuromast lets an AI agent set up sensors and local models, watch for changes in the physical world and operate equipment within limits you set.
+Neuromast lets an AI agent program sensor boards, deploy local models and monitor edge devices across Linux hosts through the Model Context Protocol (MCP).
 
-“Tell me when the basil needs water.” An agent can help you calibrate a soil probe, choose what counts as dry for that pot and test the watch against past readings. While the gateway is running, it keeps watch between conversations. If the probe comes loose, the gateway records when it last had a good reading and why the current value is unknown.
+**[0.5.0.dev2](src/CHANGELOG.md) · [Quickstart](src/docs/quickstart.md) · [Hardware status](src/docs/status.md) · [Agent setup](src/docs/guides/connect-any-mcp-client.md#choose-an-agent-profile) · [Before upgrading](src/CHANGELOG.md#before-upgrading)**
 
-The same setup works with more than probes. A local camera model can report which pockets of a parts tray look empty. A bench instrument can report the outcome of a run. An agent with permission can pick up that history in a later session, even if a different agent started the job.
+In the greenhouse example, a Raspberry Pi Zero 2 W reads a Pico soil probe. A Jetson combines the Pi's dry index with an ESP32 temperature reading and runs a local model. If the Pi loses its connection, the room reading still updates and the recommendation becomes unknown.
 
-## Read your first sensor
+This is a development build. You can rehearse the full example with simulated inputs. Physical checks of the new samplers, the Pi link and Jetson GPU inference are still open.
 
-Start on your laptop with a simulated plant. You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/). The example runs locally without a board, model account or API key.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/docs/figures/edge-system-dark.svg">
+  <img src="src/docs/figures/edge-system-light.svg" alt="Two sensor boards feed one local model. A Raspberry Pi Zero 2 W turns Pico readings into a dry index. A Jetson pulls that index over SSH, combines it with ESP32 temperature and runs a local model for advice.">
+</picture>
+
+## Try it without hardware
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and use Python 3.11 or later. This example starts a local MCP server and reads the simulated plant.
 
 ```sh
 git clone https://github.com/neuromast/neuromast.git
@@ -17,7 +24,42 @@ uv sync --locked
 uv run python examples/stories/first-reading/client.py
 ```
 
-The client starts a local MCP server and reads the soil probe and button. Example output from the simulator (the IDs and ages vary):
+Look for `soil_raw` and `button`, both marked `simulated`. [Compare the readings](#read-the-simulated-plant). Run the remaining commands from `src/`.
+
+**Deploy a sensor program** with `uv run python examples/fleet/agent.py`. A local MCP client stages the program, checks the first cycle, reads `inspect_pot` from a small classifier and confirms sampling stopped. It needs no model download.
+
+## Choose your hardware
+
+To try the [Pi and Jetson setup](src/docs/guides/pi-zero-2w.md) before connecting anything, run `uv run python examples/fleet/rehearse_pi.py`. It shows which readings survive a lost link.
+
+| Start with | What the agent can do |
+|---|---|
+| [A mixed fleet](src/docs/guides/edge-fleet.md#combine-both-boards-and-a-jetson) | Use both boards and a local model in one program. Check dependencies, replay inputs, deploy and roll back. |
+| [Raspberry Pi Zero 2 W](src/docs/guides/pi-zero-2w.md) | Read host metrics, a digital input or an attached board. Share selected readings with a Jetson over SSH. |
+| [Pico and ESP32](src/docs/guides/edge-fleet.md#program-dedicated-usb-boards) | Compile and run MicroPython for dedicated USB sensors, in RAM or as a reviewed boot sampler. |
+| [A Jetson or Linux host](src/docs/guides/edge-fleet.md#deploy-a-local-model) | Check host readings, pull approved missing weights through local Ollama, validate answers and run inference. |
+| [Existing equipment](src/docs/guides/edge-fleet.md#write-another-program) | Consume authenticated gateway readings or call a registered adapter for another device. |
+| [Equipment with outputs](src/docs/safety.md) | Preview an action and request it through the gateway, subject to the owner's grant and the device's own limits. |
+
+## Connect your agent
+
+**Test a wake and reconnect.** Run `uv run neuromast agent demo codex`. The demo reopens the inbox before acknowledgement, recovers the same wake ID and checks read-only access over MCP. Try `claude-code` or `mcp` in place of `codex`. The host app stays closed. A live host or a bridge you operate must start the agent turn.
+
+**Print settings for review.** Run `uv run neuromast agent setup codex` for read-only simulator settings in TOML. Add `--home PATH` for an existing fleet. Setup leaves your client files alone. Claude Code has a registration command. Other compatible clients can use generic stdio settings. Dots needs your own authenticated remote endpoint. [Choose a host](src/docs/guides/connect-any-mcp-client.md#choose-an-agent-profile) · [Wake an agent](src/docs/guides/operate-a-site.md#wake-an-agent)
+
+On your edge host, start with **`.venv/bin/neuromast fleet commission`**. This previews a plan using the host's own readings. It leaves USB ports closed and stores nothing. [Choose sensors and set up a model](src/docs/guides/commission-a-site.md)
+
+Register [the fleet MCP server](src/docs/guides/edge-fleet.md#connect-an-agent) for program deployment. It starts read-only. The owner can enable operating tools and review individual revisions locally. A separate watcher can keep sampling between conversations. Each result distinguishes measurements, calculations and inferences, with an expiry time and a record of simulated inputs.
+
+The [gateway MCP server](src/docs/guides/connect-any-mcp-client.md) handles paired devices, history, watches and bounded actions. [Use one connection for both](src/docs/guides/operate-a-site.md) or register them separately. Try `uv run python examples/fleet/one_session.py` for a simulated refusal, a deployment receipt and both kinds of stop.
+
+**Safety.** Stopping a sensor program disables future samples. To stop equipment, use the local physical stop. Gateway stops require `act` or `stop` permission. A model response is advice and cannot start an output.
+
+[Fleet tool reference](src/docs/reference/fleet.md) · [How review works](src/docs/concepts/program-revisions.md) · [Codex](src/docs/guides/connect-codex.md) · [Claude Code](src/docs/guides/connect-claude-code.md) · [Device contract](design/v0.5/DEVICE-CONTRACT.md)
+
+## Read the simulated plant
+
+The [first reading example](#try-it-without-hardware) returns a sensor count and a button state. IDs and ages vary.
 
 <!-- include: src/examples/stories/first-reading/output.txt -->
 ```text
@@ -33,24 +75,10 @@ button False (no unit) 0.2 s old measured simulated
 
 From the same directory, run `uv run python examples/stories/watch-a-plant/client.py`. The example client proposes a soil watch, replays it over simulated readings and arms it for a summary. The gateway does the checking, so the model can stay idle. The default simulator saves a summary for later. On a gateway with a registered delivery route, a watch can also notify the agent when it fires, within the wake budget you set. [Follow a reading through to a wake](src/docs/tutorials/watch-and-wake.md)
 
-## What you can build
+## Hardware status
 
-| Project | Try it |
-|---|---|
-| A sensor board your agent can help set up | [Prepare a Pico firmware bundle](src/docs/guides/add-a-sensor-board.md) or [try a simulated ESP32](src/docs/tutorials/first-esp32.md). You install the firmware and pair the physical board locally. |
-| A parts shelf that a local camera model can check | [Read object counts from recorded inputs on an edge worker](src/docs/tutorials/first-edge-model.md) |
-| A bench tool that checks whether a requested action fits a device’s limits | [Preview a lamp pulse and read the reason for a refusal](src/examples/stories/over-long-pulse/README.md) |
+A Pico H has run the read-only sensor driver from RAM. The new fleet samplers ran under MicroPython with scripted pins. The local model example ran on an x86 Linux CPU with simulated sensor inputs. The Zero 2 W profile ran in ARM64 emulation with a scripted identity. Physical tests of the new drivers, the Pi link and Jetson GPU use remain open. Device pairing, agent-requested writes and stops have been tested in simulation. [Hardware status](src/docs/status.md)
 
-## Connect your agent
-
-Register the local server with [Codex](src/docs/guides/connect-codex.md), [Claude Code](src/docs/guides/connect-claude-code.md) or [another MCP client](src/docs/guides/connect-any-mcp-client.md). Start with the read-only simulator. Try asking **“Which sensors can you see, and how old is each reading?”**
-
-Agents use the Model Context Protocol (MCP) to talk to the gateway. Boards, local workers and instrument adapters use a separate [device contract](design/v0.5/DEVICE-CONTRACT.md). You can change agent clients and keep the same devices, watches and history.
-
-On the simulated lamp bench, you approve an agent-written routine locally. The device limits each pulse, ends it on its own clock if the agent goes quiet and can stop locally without a network connection. Each request has an ID, so an agent that misses a reply can look up the outcome. [Try the lost-reply example](src/examples/stories/lost-reply/README.md)
-
-A Pico H has run the read-only sensor driver from RAM. Device pairing, agent-requested writes and stops have been tested in simulation. [Hardware status](src/docs/status.md) · [How action controls work](src/docs/safety.md)
-
-[Quickstart](src/docs/quickstart.md) · [Examples](src/docs/samples.md) · [MCP tool reference](src/docs/reference/index.md) · [Documentation index for agents](src/docs/llms.txt)
+[Quickstart](src/docs/quickstart.md) · [Examples](src/docs/samples.md) · [Gateway MCP reference](src/docs/reference/index.md) · [Documentation index for agents](src/docs/llms.txt)
 
 [Apache-2.0](LICENSE) · [Contributing](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md)

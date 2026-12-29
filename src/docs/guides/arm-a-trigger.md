@@ -2,13 +2,13 @@
 
 Propose, replay and arm a notification rule for a measured input within the owner's grant.
 
-**Status.** Use the simulated plant and an owner-registered route fixture. A trigger asks for attention. Its notes carry no permission to act.
+**Status.** The simulated rehearsal supplies an owner-registered wake route. Plain `serve --sim` has no registered wake route. A trigger asks for attention. Its notes carry no permission to act.
 
 ## Choose the input and route
 
 Open the site card with `nm_describe`. Use `nm_observe` to check the fact's producer, kind and freshness. Match the owner-registered route and the timing and wake limits in the grant. Set the note's evidence to `summary`.
 
-You can arm after replay without per-rule approval when all inputs are measured, the route is owner-registered, the evidence is a summary and the rule stays within the grant. An input from a camera or model, or a request to send a crop, needs local approval of the rule's exact digest with scope `watch`. Computed inputs also need this approval.
+Check `replay.arm_mode`. A rule can arm with `grant` only if the owner allows self-arming. Use an unpinned rule with measured inputs listed in the grant and keep the timing, route and evidence within its limits. A pinned rule, a computed or inferred input, or a crop request needs local approval of the rule’s exact digest with scope `watch`. If the mode is `blocked`, check the grant limits before trying again.
 
 ## Propose, replay and arm
 

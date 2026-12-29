@@ -55,9 +55,11 @@ A rule can count in both checked columns. The command only runs conformance chec
 
 ## Check a device route
 
-- **Serial board.** Run `neuromast conformance run --target serial:/dev/... --read-ref <ref>` to check the session, description and reads. Full vector replay needs the simulator's fixed clock and fault controls, so it is skipped.
-- **Stdio driver.** Pass `--target "stdio:<command>"` for the same checks. See [Add an instrument adapter](add-an-instrument-adapter.md).
+- **Paired serial board.** During an [owner-run session](run-a-board-session.md#run-in-the-card-order), the owner sets `PORT` to the verified device path, `THING` to its paired ID, `LINK_KEY_FILE` to the private link-key file and `REF` to the input name. Run `uv run neuromast conformance run --target "serial:$PORT" --thing "$THING" --link-key-file "$LINK_KEY_FILE" --read-ref "$REF"`. Keep the key with the owner. For discovery alone, omit both `--link-key-file` and `--read-ref` with their values. The session and read checks then report skips.
+- **Read-only stdio driver.** Use the [tray example](add-an-instrument-adapter.md#check-a-read-only-driver) with `conformance run` in place of `doctor`. Keep the command, configuration and both `--read-ref` flags. Supply `--thing ID` if the driver command has no configuration with a thing ID.
 - **Quick checks.** `neuromast doctor` takes the same `--target` and checks the local environment first.
+
+Both external routes skip full vector replay because it requires the simulator’s fixed clock and fault controls.
 
 ## Save the report
 

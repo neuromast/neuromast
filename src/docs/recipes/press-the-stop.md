@@ -21,7 +21,7 @@ A stop that software can undo is not a stop. On this rig one pole of the stop br
 | Part | Role | Cost | Have or buy |
 |---|---|---|---|
 | Nothing | The simulator steps need no hardware | none | |
-| Raspberry Pi Pico | Node | £3.80 inc. VAT (The Pi Hut, quoted 27 Nov 2026) | Owner has |
+| Raspberry Pi Pico H (RP2040) | Node | Pico H price unverified. The £3.80 quote including VAT (The Pi Hut, 27 Nov 2026) covers a Pico without headers | Owner has |
 | Twist-release stop, two normally closed poles, 22 mm (Omron A22E-M-02) | Pole A in the LED current; pole B to the latch input | £51.42 inc. VAT (RS 549-479, quoted 27 Nov 2026) | Buy before M0 |
 | Low-current LED, current-limit resistor, momentary button, leads, enclosure | The benign load and the local button. The repository gives no resistor value; step 5 says how to choose one | Not priced | Check |
 | Photodiode (Vishay BPW34) and a spare Pico | Independent witness, from M2 | £1.06 ex VAT (Farnell 1045425, quoted 27 Nov 2026); the Pico is a spare | Buy after M1 |
@@ -67,7 +67,7 @@ This recipe never drives anything but one low-current indicator LED. Never fit a
 
 ## Wiring
 
-Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/led-pulse-with-stop/wiring.json). None has been checked on a board.
+Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/led-pulse-with-stop/wiring.json). The complete circuit awaits bench verification.
 
 | Candidate pin | Connection | Direction and voltage |
 |---|---|---|
@@ -77,7 +77,7 @@ Every row is a scripted candidate from [the sample's wiring data](../../examples
 | 3V3 OUT (scripted) | Logic supply for the button and stop sense | Power, scripted 3.3 V |
 | GND | LED return via pole A, and common return | Ground |
 
-On a Pico 2 W, stop pole B goes from GP16 to GND instead, because of the RP2350-E9 erratum ([Pico 2 W](../../firmware/pico/README.md#pico-2-w-rp2350)).
+**Stop before wiring a [Pico 2 W](../../firmware/pico/README.md#pico-2-w-rp2350).** Its active-low stop needs a different circuit and bundle. The commands below build for the Pico H (RP2040).
 
 ## Steps
 
@@ -111,7 +111,7 @@ Line four is this recipe's result: the stop opened with no network, the LED went
 
 <!-- nm:step actor=agent -->
 
-The agent may always stop. This story stops the lamp, reads the latch and asks for a dry run on the same domain.
+The agent needs the `stop` or `act` scope to request a gateway stop. A read-only grant cannot do this. The story uses the simulator’s act grant, stops the lamp, reads the latch and asks for a dry run on the same domain.
 
 <!-- nm:run sim -->
 <!-- include: docs/recipes/_snippets/stop-latches.sh -->
@@ -134,7 +134,7 @@ The terminal prints the refusal's explanation only. Its code, `stop_latched`, an
 
 <!-- nm:step actor=agent -->
 
-Every refusal names its enforcer, the limit and the next step.
+Each refusal names its enforcer and next step. The first also shows the pulse limit.
 
 <!-- nm:run sim -->
 <!-- include: docs/recipes/_snippets/over-long-pulse.sh -->

@@ -16,14 +16,14 @@ directly to the device so the test can check the device's own refusal.
   <img src="../../../docs/figures/wiring-pico-led-pulse-with-stop-light.svg" alt="Opening stop contact A breaks the LED current without firmware: candidate wiring for the pico/led-pulse-with-stop sample, a schematic of the Raspberry Pi Pico's 5 used pins (GP15, GP16, GP10, 3V3 OUT and GND) and their parts. Stop contact A is in series with the LED current, the only part that does not depend on firmware; stop contact B, a separate pole of the same latching stop, only tells the firmware to latch." width="720">
 </picture>
 
-*Opening stop contact A breaks the LED current without firmware. Candidate wiring, unverified: check against a photograph of your board. Generated from wiring.json; pins and voltages are scripted and none has been checked on a board.*
+*Opening stop contact A breaks the LED current without firmware. Candidate wiring, unverified: check against a photograph of your board. Pins and voltages are scripted in wiring.json. This circuit awaits bench verification.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../docs/figures/safety-four-dark.svg">
   <img src="../../../docs/figures/safety-four-light.svg" alt="The LED stop lives in the circuit, the limits in the Pico, approval at the console: on the Pico LED sample, stop contact A opens the LED current without firmware, the Pico ends each pulse on its own clock and enforces the owner's caps, and the owner approves a routine's digest at the console; the agent holds no key." width="720">
 </picture>
 
-*The four safety items on one acting sample, each under the part that enforces it. The limits are scripted values in the sample, so none is shown. Simulated only.*
+*Four safeguards protect the LED circuit. Each card connects to the part that enforces it. The example uses scripted limits and simulated equipment.*
 
 Use a dedicated Pico, a low-current indicator LED, a series resistor, a
 normally open momentary button, a labelled latching stop with separate load and sense

@@ -1,0 +1,6 @@
+Registered devices edge, pot, room
+raw 27800.0 measured simulated
+warmth 26.0 measured simulated
+dry_index 98.0 computed simulated
+advice inspect_pot inferred simulated
+Simulated fleet sampling stopped.

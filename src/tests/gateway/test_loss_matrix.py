@@ -10,8 +10,8 @@ journal trace.
 
 The controlled-clock matrix uses `SerialSession` over `SimPort`. A separate test loses the
 loopback child used by `serve --sim`. When a lease event is lost, the gateway reads the hold
-back by `cmd` (finding E4-1). Red cell (finding H1-X2): after a gateway restart, a new `begin`
-is admitted once the device's per-minute budget refills. The cell is a strict xfail.
+back by `cmd` (finding E4-1). After a gateway restart (H1-X2), only supervision confirmed
+after recovery can qualify a new `begin`. The simulated pre-recovery gesture cannot.
 """
 
 import sqlite3
@@ -98,17 +98,11 @@ def lose(rig: Rig, party: str) -> Gateway:
 
 REFUSAL = {
     "agent_keepalive": ("authority", "liveness"),
-    "gateway_process": ("gateway", None),
+    "gateway_process": ("gateway", "restart_supervision"),
     "link": ("gateway", "target"),
 }
-"""Who refused the new begin, and on which field. Gateway process: any gateway refusal."""
-RED = "finding H1-X2: after a gateway restart nothing refuses a new begin (simulated)"
+"""Who refused the new begin and which condition failed."""
 CELLS = [
-    pytest.param("serial", "agent_keepalive"),
-    pytest.param("serial", "gateway_process", marks=pytest.mark.xfail(strict=True, reason=RED)),
-    pytest.param("serial", "link"),
-]
-WITNESS_CELLS = [
     pytest.param("serial", "agent_keepalive"),
     pytest.param("serial", "gateway_process"),
     pytest.param("serial", "link"),
@@ -145,14 +139,13 @@ def test_a_lost_party_turns_the_hold_off_and_a_new_begin_is_journalled_refused(
     enforcer, field = REFUSAL[party]
     assert "refused" in again, f"the new begin was not refused: {again}"
     assert again["refused"]["enforcer"] == enforcer
-    if field is not None:
-        assert again["refused"]["field"] == field
+    assert again["refused"]["field"] == field
     refused = [e for e in trace if e.key == "again" and e.kind == "receipt"]
     assert refused and refused[-1].body["refused"] == again["refused"]
     assert not [e for e in trace if e.key == "again" and e.kind == "outcome"]
 
 
-@pytest.mark.parametrize(("route", "party"), WITNESS_CELLS)
+@pytest.mark.parametrize(("route", "party"), CELLS)
 def test_the_journal_records_that_the_lost_hold_ended(
     tmp_path: Path, route: str, party: str
 ) -> None:

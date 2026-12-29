@@ -3,10 +3,11 @@
 from collections.abc import Callable, Sequence
 from typing import Any, cast
 
+from ..contract.canonical import Json, wire_json
 from .journal import Entry, Journal
-from .records import Counts, Grant, Note, NoteFact, NoteKind, Origin, Rule
+from .records import Counts, Fact, Grant, Note, NoteFact, NoteKind, Origin, Rule
 from .rules import Step
-from .times import DAY_MS, HOUR_MS, Clock, iso, parse_duration
+from .times import DAY_MS, HOUR_MS, Clock, iso, parse_duration, parse_iso
 
 ALLOWANCE = "wake"
 RESERVE = "reserve"
@@ -103,6 +104,73 @@ class Attention:
         route = rule["effect"].get("tell", {}).get("route", grant["route"])
         subject = facts[0]["subject"] if facts else None
         return self._note(occ, "summary", "schedule", route, rule, subject, facts, counts)
+
+    def scheduled_status(
+        self, grants: Sequence[Grant], latest: Callable[[str], Fact | None]
+    ) -> list[Note]:
+        """One health summary per live grant interval, including quiet intervals.
+
+        Start the clock on the first eligible tick. A restart keeps that clock. After
+        downtime the next interval starts at the actual report, with no catch-up burst.
+        """
+        made: list[Note] = []
+        now = self.clock()
+        for grant in grants:
+            every_s = _status_period(grant, now)
+            if not every_s:
+                continue
+            principal, route = grant["principal"], grant["route"]
+            config = {"grant": grant["id"], "route": route, "every_s": every_s}
+            last = self.journal.last("status_clock", principal)
+            starting = last is None or last.body != config
+            if last is not None and not starting and now - last.at < every_s * 1000:
+                continue
+            if self.route(route) is None:
+                continue
+            with self.journal.transaction():
+                if self.journal.last("status_clock", principal) != last:
+                    continue  # Another scheduler already advanced it.
+                clock = self.journal.append("status_clock", config, key=principal)
+                if starting:
+                    continue
+                facts, inputs = _status_health(grant, latest)
+                audience = {"principal": principal, "grant": grant["id"], "inputs": inputs}
+                made.append(
+                    self._note(
+                        # Rule occurrence IDs end in a numeric counter. Keep this ID disjoint.
+                        f"occ:status-{clock.rev}-health",
+                        "summary",
+                        "schedule",
+                        route,
+                        None,
+                        None,
+                        facts,
+                        None,
+                        status=audience,
+                    )
+                )
+        return made
+
+    def status_visible(self, grant: Grant, entry: Entry) -> bool:
+        """A shared route alone never exposes another principal's input health."""
+        status = entry.body["status"]
+        return (
+            status["principal"] == grant["principal"]
+            and status["grant"] == grant["id"]
+            and set(status["inputs"]) <= set(grant["attention"]["inputs"])
+            and _status_fits(grant, entry.body["note"].get("facts", []))
+        )
+
+    def status_deliverable(self, grant: Grant, entry: Entry, webhook_route: str | None) -> bool:
+        """Recheck owner settings at dispatch. A manual read does not need isolation."""
+        if not _status_period(grant, self.clock()) or grant["route"] != entry.body["route"]:
+            return False
+        route = self.route(grant["route"])
+        if not route or not route["purchase_isolated"] or not grant["purchase_isolated"]:
+            return False
+        if webhook_route is not None:
+            return route["delivery"] == "webhook" and webhook_route == entry.body["route"]
+        return route["delivery"] in ("poll", "push")
 
     def close_collapses(self, grants: Sequence[Grant]) -> list[Note]:
         """End each route's collapse window that has run out with one summary of what it held."""
@@ -203,6 +271,8 @@ class Attention:
         facts: list[NoteFact],
         counts: Counts | None,
         console: str | None = None,
+        *,
+        status: dict[str, Any] | None = None,
     ) -> Note:
         body: dict[str, Any] = {"id": occ, "kind": kind, "origin": origin, "at": iso(self.clock())}
         if rule is not None:
@@ -217,7 +287,53 @@ class Attention:
             body["counts"] = counts
         if console is not None:
             body["console"] = console
-        return as_note(self.journal.append("note", {"note": body, "route": route}, key=occ))
+        envelope: dict[str, Any] = {"note": body, "route": route}
+        if status is not None:
+            envelope["status"] = status  # Private authorization metadata, never a note field.
+        return as_note(self.journal.append("note", envelope, key=occ))
+
+
+def _status_period(grant: Grant, now: int) -> int:
+    attention = grant["attention"]
+    if (
+        "revoked" in grant
+        or parse_iso(grant["expires"]) <= now
+        or "watch" not in grant["scopes"]
+        or "observe" not in grant["scopes"]
+        or grant["route"] not in attention["routes"]
+    ):
+        return 0
+    return attention.get("status_every_s", 0)
+
+
+def _status_fits(grant: Grant, facts: list[NoteFact]) -> bool:
+    limits = grant["attention"]
+    return not facts or (
+        limits["evidence_policy_max"] != "none"
+        and len(wire_json(cast(Json, facts))) <= limits.get("evidence_max_bytes", 0)
+    )
+
+
+def _status_health(
+    grant: Grant, latest: Callable[[str], Fact | None]
+) -> tuple[list[NoteFact], list[str]]:
+    """Expose availability only. No readings, scene text, camera frames or model claims."""
+    facts: list[NoteFact] = []
+    inputs: list[str] = []
+    for ref in dict.fromkeys(grant["attention"]["inputs"]):
+        fact = latest(ref)
+        if (
+            fact is None
+            or fact["kind"] != "measured"
+            or fact["producer"] != ref
+            or fact["subject"] not in grant["subjects"]
+        ):
+            continue
+        inputs.append(ref)
+        facts.append(
+            NoteFact(subject=fact["subject"], fact=fact["fact"], state=fact["state"], value=None)
+        )
+    return (facts, inputs) if _status_fits(grant, facts) else ([], [])
 
 
 def as_note(entry: Entry) -> Note:

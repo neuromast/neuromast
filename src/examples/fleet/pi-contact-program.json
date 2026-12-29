@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "check_contact",
+  "interval_s": 15,
+  "steps": {
+    "closed": {"op": "read", "device": "header", "channel": "contact"}
+  }
+}

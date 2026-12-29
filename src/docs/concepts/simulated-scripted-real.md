@@ -25,17 +25,17 @@ A run mode is separate from a fact's kind. For example, a **scripted** image rep
 
 Each record below is a real software run with simulated equipment, unless it says otherwise.
 
-<a name="mac-gate"></a>
+### Mac gate
 
-- **Mac gate, 25 November 2026.** The integrated build passed the full gate on macOS with the MicroPython v1.29.0 Unix port. Every equipment behavior was simulated or scripted.
+**25 November 2026.** The integrated build passed the full gate on macOS with the MicroPython v1.29.0 Unix port. Every equipment behavior was simulated or scripted.
 
-<a name="jetson-gate"></a>
+### Jetson gate
 
-- **Jetson gate, 23 November 2026.** A Jetson Orin Nano ran the suite from `src/` alone, installed with the standalone `uv` binary. The final run passed with 4 skips and no failures. An installed wheel passed `neuromast doctor` and `neuromast conformance run`. On a stock JetPack image, install `uv` first: it needs no root and no `pip`.
+**23 November 2026.** A Jetson Orin Nano ran the suite from `src/` alone, installed with the standalone `uv` binary. The final run passed with 4 skips and no failures. An installed wheel passed `neuromast doctor` and `neuromast conformance run`. On a stock JetPack image, install `uv` first: it needs no root and no `pip`.
 
-<a name="authority-isolation"></a>
+### Authority isolation
 
-- **Authority isolation, 24 November 2026.** A Linux guest ran the authority, gateway and an agent under three distinct accounts. Probes from the agent's account could not reach the console, the authority socket or its records. The deployed accounts still need verification at a real site.
+**24 November 2026.** A Linux guest ran the authority, gateway and an agent under three distinct accounts. Probes from the agent's account could not reach the console, the authority socket or its records. The deployed accounts still need verification at a real site.
 
 See the remaining hardware checks and design decisions. [Build status](../status.md)
 

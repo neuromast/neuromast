@@ -60,11 +60,13 @@ Commission a device using gateway records and read-only device calls. candidates
 | `cal` | string |  | `^cal:[A-Za-z0-9_.:#-]+$` | Scripted schema. The calibration's id. |
 | `points` | integer |  | min 0 | Scripted schema. How many points the committed calibration used. |
 | `reason` | string |  | min length 1 | Scripted schema. Why the calibration was not committed. |
-| `voided_cal` | string |  | `^(none\|cal:[A-Za-z0-9_.:#-]+)$` | Scripted schema. The calibration the replaced probe voided, or `none`. |
+| `voided_cal` | string |  | See pattern below | The calibration the replaced probe voided, or `none`. |
 | `affected_facts` | array of string |  |  | Facts that became unknown. |
 | `suspended_rules` | array of string |  |  | Rules suspended because they used the voided calibration. |
 | `things` | array of object |  |  | With `status`: each installed thing, its state, whether its stop was tested, its calibration and the next step. |
 | `refused` | see `refusal` |  |  | Present only when the call was refused: why, who refused and what to do next. |
+
+- The scripted pattern for `voided_cal` is `^(none|cal:[A-Za-z0-9_.:#-]+)$`.
 
 ## Example
 

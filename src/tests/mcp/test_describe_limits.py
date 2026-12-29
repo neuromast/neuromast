@@ -56,6 +56,22 @@ def test_each_action_names_its_installed_enforcer_and_grant_count() -> None:
     assert "Enforced by device." in said
 
 
+@pytest.mark.parametrize(
+    ("scopes", "message"),
+    [
+        (["observe"], "does not allow nm_request"),
+        (["observe", "stop"], "Only action stop is allowed on nm_request"),
+    ],
+)
+def test_a_configured_budget_cannot_offer_starts_without_act(
+    scopes: list[str], message: str
+) -> None:
+    described = card([{"target": f"{THING}/lamp", "starts_left": 39}])
+    said = limits(described | {"scopes": scopes})
+    assert said and message in said
+    assert "starts left" not in said and "for_ms 1 to 500 ms" in said
+
+
 def test_the_limits_ride_as_a_text_block_after_the_same_json() -> None:
     result = tool_result(card([]))
     blocks = [b.text for b in result.content if isinstance(b, TextContent)]

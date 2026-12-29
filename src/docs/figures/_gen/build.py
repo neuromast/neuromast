@@ -2,9 +2,10 @@
 
     python3 docs/figures/_gen/build.py                  rewrite the figures
     python3 docs/figures/_gen/build.py --check          exit 1 if a file on disk differs
+    python3 docs/figures/_gen/build.py --check --measure   also check rendered text in Inkscape
     python3 docs/figures/_gen/build.py --preview PATH   write a review page outside the repo
 
-Standard library only; the output is the same bytes on every run. A figure with a layout or
+Generation uses only the standard library and writes the same bytes every time. A layout or
 contrast fault (see kit.Fig.problems) fails both the build and the check.
 """
 
@@ -15,6 +16,7 @@ import html
 import json
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 from figures import FIGURES
 from kit import THEMES
@@ -57,22 +59,28 @@ def preview(path: Path, files: dict[str, str]) -> None:
     doc = json.loads(files["figures.json"])
     rows: list[str] = []
     for e in doc["figures"]:
-        light, dark = files[e["light"]], files[e["dark"]]
+        # An independent SVG document per image keeps title and marker IDs local.
+        # Inlining both SVGs made dark arrows borrow the first light arrowhead.
+        alt = html.escape(e["alt"])
+        pictures = "".join(
+            f'<img alt="{alt}" src="data:image/svg+xml,{quote(files[e[theme]])}">'
+            for theme in THEMES
+        )
         rows.append(
             f"<section><h2>{html.escape(e['name'])}</h2>"
             f"<p><b>Message.</b> {html.escape(e['message'])}</p>"
             f"<p><b>Alt.</b> {html.escape(e['alt'])}</p>"
             f"<p><b>Caption.</b> {html.escape(e['caption'])}</p>"
             f"<p><b>Pages.</b> {html.escape(', '.join(e['pages']))}</p>"
-            f'<div class="pair"><div class="l">{light}</div><div class="d">{dark}</div></div>'
+            f'<div class="pair">{pictures}</div>'
             "</section>"
         )
     page = (
         "<!doctype html><meta charset=utf-8><title>Neuromast figures preview</title>"
         "<style>body{font:15px -apple-system,Helvetica,Arial,sans-serif;margin:24px;"
         "background:#f6f6f4;color:#1f1e1d}section{margin:0 0 48px}"
-        ".pair{display:flex;flex-wrap:wrap;gap:16px}.pair>div{padding:12px}"
-        ".l{background:#fff}.d{background:#0d1117}svg{display:block;max-width:100%;"
+        ".pair{display:flex;align-items:flex-start;flex-wrap:wrap;gap:16px}"
+        "img{display:block;max-width:100%;"
         "height:auto}p{max-width:72em}</style>"
         "<h1>Neuromast figures: light and dark</h1>" + "".join(rows)
     )
@@ -80,11 +88,16 @@ def preview(path: Path, files: dict[str, str]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=__doc__ and __doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="exit 1 if any file on disk differs")
+    ap.add_argument("--measure", action="store_true", help="check text bounds rendered by Inkscape")
     ap.add_argument("--preview", type=Path, help="write a review page to this path")
     args = ap.parse_args(argv)
     files, faults = outputs()
+    if args.measure:
+        from measure import check_rendered
+
+        faults.extend(check_rendered(files))
     for fault in faults:
         print(fault, file=sys.stderr)
     if args.preview:
@@ -98,14 +111,14 @@ def main(argv: list[str] | None = None) -> int:
         stale = [
             n
             for n, s in files.items()
-            if not (OUT / n).is_file() or (OUT / n).read_text(encoding="utf-8") != s
+            if not (OUT / n).is_file() or (OUT / n).read_bytes() != s.encode("utf-8")
         ]
         for name in stale:
             print(f"out of date: docs/figures/{name}", file=sys.stderr)
         return 1 if stale or faults else 0
-    if not args.preview:
+    if not args.preview and not faults:
         for name, text in files.items():
-            (OUT / name).write_text(text, encoding="utf-8")
+            (OUT / name).write_bytes(text.encode("utf-8"))
         print(f"wrote {len(files)} files to {OUT}")
     return 1 if faults else 0
 

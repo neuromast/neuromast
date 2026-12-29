@@ -26,54 +26,13 @@ from .authority_budget import CLASSES as CLASSES
 from .authority_budget import SELF_ENDING as SELF_ENDING
 from .authority_budget import Budget
 from .authority_budget import armed_window as _window
+from .authority_catalogue import SCHEMA as _SCHEMA
 from .authority_routines import RoutineEvidence, RoutineProgress
 from .driver_host import Launch, Port, Session, StdioPort, StdioSession, start
 from .records import errors, refusal
 from .routes import public_route
-from .times import Clock, iso, monotonic_clock, parse_iso
+from .times import Clock, iso, monotonic_clock
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS secrets (thing TEXT PRIMARY KEY, s TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS routes (id TEXT PRIMARY KEY, body TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS things (id TEXT PRIMARY KEY, body TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS grants (id TEXT PRIMARY KEY, body TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS approvals (id TEXT PRIMARY KEY, body TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS verified_artifact_approvals (id TEXT PRIMARY KEY);
-CREATE TABLE IF NOT EXISTS pending (id TEXT PRIMARY KEY, body TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS tally (
-    cmd TEXT PRIMARY KEY, key TEXT NOT NULL, at INTEGER NOT NULL, on_ms INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS output_tally (
-    id TEXT PRIMARY KEY, target TEXT NOT NULL, principal TEXT NOT NULL, cmd TEXT NOT NULL,
-    at INTEGER NOT NULL, deadline INTEGER NOT NULL, boot TEXT NOT NULL, end INTEGER NOT NULL,
-    renewal INTEGER NOT NULL, on_ms INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS output_history ON output_tally (target, at);
-CREATE TABLE IF NOT EXISTS admission_life (
-    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, epoch TEXT NOT NULL,
-    deadline INTEGER, duration INTEGER NOT NULL, settling INTEGER NOT NULL,
-    nonce TEXT NOT NULL, rev INTEGER NOT NULL, request TEXT NOT NULL, refused INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS revocations (id TEXT PRIMARY KEY);
-CREATE TABLE IF NOT EXISTS revocation_waits (
-    id TEXT NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (id, seq));
-CREATE INDEX IF NOT EXISTS revocation_admission ON revocation_waits (seq);
-CREATE TABLE IF NOT EXISTS rule_shadows (
-    digest TEXT NOT NULL, action TEXT NOT NULL, started INTEGER NOT NULL, ended INTEGER NOT NULL,
-    PRIMARY KEY (digest, action));
-CREATE TABLE IF NOT EXISTS rule_routines (approval TEXT PRIMARY KEY, digest TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS routine_runs (
-    cmd TEXT PRIMARY KEY, digest TEXT NOT NULL, principal TEXT NOT NULL,
-    inputs TEXT NOT NULL, started INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS routine_targets (
-    cmd TEXT NOT NULL, approval TEXT NOT NULL, day INTEGER NOT NULL, PRIMARY KEY (cmd, approval));
-CREATE TABLE IF NOT EXISTS routine_charges (
-    id TEXT PRIMARY KEY, run TEXT NOT NULL, on_ms INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS shut (key TEXT PRIMARY KEY);
-CREATE TABLE IF NOT EXISTS void_sites (target TEXT PRIMARY KEY, at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS index_overrides (id TEXT PRIMARY KEY, body TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS enabled_drivers (
-    thing TEXT NOT NULL, driver TEXT NOT NULL, PRIMARY KEY (thing, driver));
-CREATE TABLE IF NOT EXISTS seen (principal TEXT PRIMARY KEY, at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS reconciliations (id TEXT PRIMARY KEY, body TEXT NOT NULL);
-"""
 REFUSED_UNUSED = 2
 _CLOCK_EPOCH = os.urandom(16).hex()
 
@@ -103,8 +62,11 @@ class Service(Budget):
         self.monotonic = monotonic
         self.lock = RLock()
         with self._transaction():
-            if self.db.execute("PRAGMA user_version").fetchone()[0] == 0:
+            version = self.db.execute("PRAGMA user_version").fetchone()[0]
+            if version == 0:
                 self._migrate_admissions()
+            if version < 2:
+                self._migrate_grant_approvals()
             self._advance_admissions()
         self.direct_account_isolated = True
         self.agent_uids: frozenset[int] = frozenset()
@@ -114,7 +76,7 @@ class Service(Budget):
         self._adapters: dict[str, tuple[StdioSession, StdioPort, bool]] = {}
         self._adapter_uids: set[int] = set()
         self._programs: dict[str, set[str]] = {}
-        self._presence: dict[tuple[str, str], int] = {}
+        self._presence = {}
         self._routine_runs: dict[str, RoutineProgress] = {}
         self._routine_evidence = RoutineEvidence(self._routine_source, self.thing, self.monotonic)
 
@@ -140,13 +102,30 @@ class Service(Budget):
 
     def confirm_presence(self, principal: str, target: str) -> None:
         """Record a local supervisor gesture after the console verifies it."""
-        self._presence[principal, target] = self.monotonic()
+        with self._transaction():
+            self._record_presence(principal, target)
+
+    def put_grant(self, grant: Mapping[str, Any]) -> None:
+        """Seed an installation. Replacing a revoked grant needs the console checks."""
+        with self._transaction():
+            previous = self._get("grants", str(grant.get("id")))
+            if "revoked" in grant or any(
+                "revoked" in old
+                and (old["id"] == grant.get("id") or old["principal"] == grant.get("principal"))
+                for old in self._all("grants")
+            ):
+                raise ValueError("revoke or restore a grant through the owner console")
+            super().put_grant(grant)
+            if previous is not None and (
+                previous["principal"] != grant["principal"]
+                or previous["revision"] > grant["revision"]
+            ):
+                raise ValueError(
+                    "a grant cannot change principal or go back to an earlier revision"
+                )
 
     def put_approval(self, approval: Mapping[str, Any]) -> None:
-        if approval.get("kind") == "artifact":
-            with self._transaction():
-                super().put_approval(approval)
-        else:
+        with self._transaction():
             super().put_approval(approval)
 
     def revoke(self, table: str, record_id: str) -> str | None:
@@ -161,6 +140,8 @@ class Service(Budget):
             if "revoked" not in record:
                 self._put(table, record_id, record | {"revoked": iso(self.clock())})
                 self._track_revocation(table, record)
+                if table == "grants":
+                    self._retire_grant(record)
             return self._revocation_state(record_id)
 
     def revocations(self) -> list[dict[str, str]]:
@@ -190,14 +171,8 @@ class Service(Budget):
             elif self._get("grants", grant["id"]) is not None:
                 raise ValueError("a grant id belongs to its original principal")
             if previous is not None:
-                # SP-24: revocation ended the series. An approval bound to the old revision does
-                # not carry over, though the digest leaves out `revision`: the owner approves anew.
-                for approval in self._all("approvals"):
-                    if approval.get("subject") == grant["id"] and "revoked" not in approval:
-                        self._put(
-                            "approvals", approval["id"], approval | {"revoked": iso(self.clock())}
-                        )
-            self.put_grant(grant)
+                self._retire_grant(previous)
+            super().put_grant(grant)
             self.db.execute("DELETE FROM revocation_waits WHERE id = ?", (grant["id"],))
             self.db.execute("DELETE FROM revocations WHERE id = ?", (grant["id"],))
 
@@ -229,6 +204,26 @@ class Service(Budget):
             raise ValueError("that approval id has already been used")
         self.put_approval(approval)
 
+    def finish_review(
+        self,
+        pending: dict[str, Any],
+        approval: Mapping[str, Any],
+        confirm: Callable[[str, str], None] | None = None,
+    ) -> None:
+        """Commit a verified gesture only if the prompt and grant are still current."""
+        with self._transaction():
+            if self._get("pending", pending["id"]) != pending or not self._valid_pending(pending):
+                raise ValueError("the pending record or grant changed")
+            if pending["kind"] == "presence":
+                if not self.current_prompt(pending):
+                    raise ValueError("the supervision prompt changed")
+                (confirm or self._record_presence)(pending["principal"], pending["target"])
+            else:
+                if self._get("approvals", approval["id"]) is not None:
+                    raise ValueError("that approval id has already been used")
+                super().put_approval(approval)
+            self.db.execute("DELETE FROM pending WHERE id = ?", (pending["id"],))
+
     def reconcile_run(self, operation: str, action: Mapping[str, Any]) -> dict[str, Any]:
         """Ask the instrument through its private pipe and keep its release or outcome."""
         target, cmd = action["target"], action["cmd"]
@@ -256,51 +251,6 @@ class Service(Budget):
             "reconciliations", record_id, found | dict(reply.result) | {"at": iso(self.clock())}
         )
         return dict(reply.result)
-
-    def queue_windows(self) -> None:
-        """Offer unsigned windows from current grants for owner confirmation."""
-        for grant in self._all("grants"):
-            if "revoked" in grant or parse_iso(grant["expires"]) <= self.clock():
-                continue
-            for effect in grant["effects"]:
-                armed = effect.get("armed")
-                if (
-                    armed
-                    and not self._get("approvals", armed["approval"])
-                    and parse_iso(armed.get("through", armed["until"])) > self.clock()
-                ):
-                    self._ask(
-                        {
-                            "kind": "direct_window",
-                            "scope": "act",
-                            "principal": grant["principal"],
-                            "target": effect["target"],
-                            "record": grant,
-                        }
-                    )
-
-    def _track_revocation(self, table: str, record: Mapping[str, Any]) -> None:
-        record_id = record["id"]
-        self.db.execute("INSERT OR IGNORE INTO revocations VALUES (?)", (record_id,))
-        targets = (
-            [effect["target"] for effect in record["effects"]]
-            if table == "grants"
-            else [record.get("target")]
-        )
-        self.db.executemany(
-            "INSERT OR IGNORE INTO revocation_waits "
-            "SELECT ?, a.seq FROM admission_life a JOIN output_tally o USING (id) "
-            "WHERE o.target = ? AND a.deadline IS NOT NULL",
-            ((record_id, target) for target in targets),
-        )
-        if table == "grants":
-            # A newer revision of the grant may already have dropped an output.
-            self.db.execute(
-                "INSERT OR IGNORE INTO revocation_waits "
-                "SELECT ?, a.seq FROM admission_life a JOIN output_tally o USING (id) "
-                "WHERE o.principal = ? AND a.deadline IS NOT NULL",
-                (record_id, record["principal"]),
-            )
 
     def _revocation_state(self, record_id: str) -> str:
         waiting = self.db.execute(
@@ -475,6 +425,10 @@ class Service(Budget):
             }
         if op == "grants":
             return {"grants": self._all("grants")}
+        if op in ("gateway_start", "recovered", "supervised"):
+            with self._transaction():
+                self._advance_admissions()
+                return self._supervision_request(message)
         if op == "output_starts":
             with self._transaction():
                 self._advance_admissions()
@@ -487,6 +441,8 @@ class Service(Budget):
                 }
         if op == "approvals":
             return {"approvals": self.console_approvals()}
+        if op == "rule_replay":
+            return {"review": self.reviewed_rule_replay(str(message["approval"]))}
         if op == "link_key":
             return {"link": link_key(self._secret(str(message["thing"]))).hex()}
         if op == "adapter_relay":
@@ -538,6 +494,7 @@ class Service(Budget):
                 self.db.execute("SAVEPOINT estimate")
                 self._refund(retry["id"])
             pending = self._checks(message)
+            stamp = self._grant_stamp(str(message["principal"]))
             if retry:
                 self.db.execute("ROLLBACK TO estimate")
                 self.db.execute("RELEASE estimate")
@@ -550,7 +507,13 @@ class Service(Budget):
         ttl = min(pending["max_window_ms"], remaining * 100 // 101)
         if ttl < 1:
             return {"refused": refusal("expired", "new_admission", "authority", field="adm.end")}
-        self._asked[cmd] = {"an": an, "sent": sent, "message": dict(message), "seq": seq}
+        self._asked[cmd] = {
+            "an": an,
+            "sent": sent,
+            "message": dict(message),
+            "seq": seq,
+            "grant_stamp": stamp,
+        }
         return {
             "challenge": {"ref": target.rpartition("/")[2], "cmd": cmd, "ttl_ms": ttl, "an": an}
         }
@@ -593,6 +556,8 @@ class Service(Budget):
             if "refused" in retry:
                 return retry
             replaced = self._replace_admissions(target, challenge, asked["seq"])
+            if asked["grant_stamp"] != self._grant_stamp(message["principal"]):
+                return {"refused": refusal("denied", "after_owner", "authority", field="grant")}
             if retry and retry["deadline"] is not None and retry["id"] not in replaced:
                 return {"refused": refusal("stale_revision", "never", "authority", field="cmd")}
             checked = self._checks(message, challenge)
@@ -653,6 +618,8 @@ class Service(Budget):
                     _command_request(message),
                 ),
             )
+            if "recovered_key" in checked:
+                self._admitted(checked["recovered_key"])
             if "rule_key" in checked:
                 self.db.execute(
                     "INSERT INTO tally VALUES (?, ?, ?, ?)",
@@ -765,27 +732,6 @@ class Service(Budget):
                 replaced.add(tally_id)
         return replaced
 
-    def _migrate_admissions(self) -> None:
-        """Old wall-clock deadlines are replaced by a full conservative wait from startup."""
-        for tally_id, target, duration in self.db.execute(
-            "SELECT id, target, MAX(0, deadline - at) FROM output_tally"
-        ):
-            action = self._action(target)
-            settling = 0 if action is None else action["nm:limits"]["settle_ms"]
-            self.db.execute(
-                "INSERT INTO admission_life "
-                "(id, epoch, deadline, duration, settling, nonce, rev, request, refused) "
-                "VALUES (?, '', 0, ?, ?, '', 0, '', 0)",
-                (tally_id, duration, settling),
-            )
-        for table in ("grants", "approvals"):
-            for record in self._all(table):
-                if "revoked" in record:
-                    self._track_revocation(table, record)
-        self.db.execute("ALTER TABLE seen ADD COLUMN elapsed INTEGER")
-        self.db.execute("ALTER TABLE seen ADD COLUMN epoch TEXT")
-        self.db.execute("PRAGMA user_version = 1")
-
     def _advance_admissions(self) -> None:
         """Retire elapsed admissions, using a full wait if the elapsed-time epoch changed."""
         now = self.monotonic()
@@ -869,7 +815,7 @@ class Service(Budget):
 
 def _command_request(message: Mapping[str, Any]) -> str:
     """The command and its authority context, excluding per-attempt transport fields."""
-    fields = {"op", "expect_boot", "expect_rev", "deadline_ms"}
+    fields = {"op", "expect_boot", "expect_rev", "deadline_ms", "generation"}
     return digest(
         json.dumps({k: v for k, v in message.items() if k not in fields}, sort_keys=True).encode()
     )

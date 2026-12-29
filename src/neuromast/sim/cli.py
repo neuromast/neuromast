@@ -84,7 +84,14 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> None:
     """Serve one simulated node until its input closes."""
     args = parser().parse_args(argv)
-    node = port(args)
+    try:
+        node = port(args)
+    except ValueError as error:
+        raise SystemExit(f"nm-sim: {error}") from None
+    except OSError:
+        raise SystemExit(
+            "nm-sim: cannot open private state. Check the file owner and mode 600"
+        ) from None
     source = sink = 0
     if args.pty:
         source, device = os.openpty()

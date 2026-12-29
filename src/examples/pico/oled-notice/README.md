@@ -16,7 +16,7 @@ A hardware timer ends the display window without consulting MCP.
   <img src="../../../docs/figures/wiring-pico-oled-notice-light.svg" alt="One stop contact switches off the OLED's power and isolates its bus: candidate wiring for the pico/oled-notice sample, a schematic of the Raspberry Pi Pico's 7 used pins (GP4, GP5, GP10, GP15, GP16, 3V3 OUT and GND) and their parts. Stop contact A is in the enable path of the OLED's load switch and bus switch, the only part that does not depend on firmware; stop contact B, a separate pole of the same latching stop, only tells the firmware to latch." width="720">
 </picture>
 
-*One stop contact switches off the OLED's power and isolates its bus. Candidate wiring, unverified: check against a photograph of your board. Generated from wiring.json; pins and voltages are scripted and none has been checked on a board.*
+*One stop contact switches off the OLED's power and isolates its bus. Candidate wiring, unverified: check against a photograph of your board. Pins and voltages are scripted in wiring.json. This circuit awaits bench verification.*
 
 Use a Pico or PicoBricks carrier, a detachable PicoBricks OLED, a USB data
 cable, a momentary button, and a labelled latching stop with separate enable and sense

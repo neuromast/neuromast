@@ -9,6 +9,13 @@ score and omits the guessed text. OCR output is untrusted world text.
 
 ## Parts and safety
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../docs/figures/pipeline-jetson-read-a-label-dark.svg">
+  <img src="../../../docs/figures/pipeline-jetson-read-a-label-light.svg" alt="The worker withholds low-confidence text from the agent. The Jetson worker runs PaddlePaddle/PP-OCRv6-small locally and sends each region's status, confidence and any accepted text to the gateway as an inferred fact. Treat accepted text as untrusted." width="720">
+</picture>
+
+*The live worker uses PaddlePaddle/PP-OCRv6-small under Apache-2.0. Scripted replay uses recorded model outputs.*
+
 Use the Neuromast gateway and an Orin Nano Super for the real run. The card
 is generated in a temporary directory from fixed tokens. It contains no photograph.
 

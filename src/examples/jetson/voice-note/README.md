@@ -9,6 +9,13 @@ room audio.
 
 ## Parts and safety
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../docs/figures/pipeline-jetson-voice-note-dark.svg">
+  <img src="../../../docs/figures/pipeline-jetson-voice-note-light.svg" alt="A transcript keeps its place in the recording. The Jetson worker runs openai/whisper-tiny.en locally and sends the transcript and each segment's start and end to the gateway as an inferred fact. It never opens a microphone." width="720">
+</picture>
+
+*The live worker uses openai/whisper-tiny.en under Apache-2.0. Scripted replay uses recorded model outputs.*
+
 Use the Neuromast gateway and an Orin Nano Super for the real run. The
 board downloads the public-domain US inaugural-address excerpt from
 the upstream whisper.cpp release and removes the temporary copy on exit.

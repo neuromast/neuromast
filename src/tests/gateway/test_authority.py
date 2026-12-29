@@ -29,7 +29,7 @@ from neuromast.sim.plant import FW, MANIFEST
 from neuromast.sim.port import Clock, Memory, SimPort
 
 from ..support import LINK, THING
-from .rig import AGENT, LAMP, Rig, Wall, installed, record
+from .rig import AGENT, LAMP, Rig, Wall, installed, record, rehearse
 
 GATEWAY = Path(__file__).resolve().parents[2] / "neuromast" / "gateway"
 
@@ -466,6 +466,7 @@ def test_wall_time_alone_cannot_keep_an_old_call_fresh(tmp_path: Path) -> None:
 
 
 def acting(rig: Rig) -> dict[str, Any]:
+    rehearse(rig, record("rule-acting.json"))
     rig.service.put_approval(record("approval-rule.json"))
     return record("rule-acting.json")
 
@@ -606,6 +607,10 @@ def test_damaging_rule_needs_measured_evidence_on_each_firing_path_or_an_interlo
         with pytest.raises(ValueError, match="acting rule"):
             rig.service.put_approval(approval)
         return
+    # The history advertises the requested identity. The authority still consults its
+    # own installed device record above when checking every branch or the interlock.
+    rig.link.description["nm:site"]["attest"] = "signed"
+    rehearse(rig, rule)
     rig.service.put_approval(approval)
     grant: dict[str, Any] = record("grant.json") | {"liveness": "observed"}
     grant["effects"][0]["class_max"] = "damaging"
@@ -631,6 +636,7 @@ def test_a_damaging_rule_requires_the_installed_output_to_still_match_at_signing
     del approval["tunable"]
     rig.authority.ask("rule", "act", AGENT, LAMP, rule)
     rig.service.confirm_rule_shadow(rule, rig.wall.ms - 1000, rig.wall.ms)
+    rehearse(rig, rule)
     rig.service.put_approval(approval | {"class": "damaging", "subject_digest": rule["digest"]})
     grant: dict[str, Any] = record("grant.json") | {"liveness": "observed"}
     grant["effects"][0]["class_max"] = "damaging"

@@ -14,16 +14,18 @@ The examples use the simulated plant. The Jetson software run is labelled real.
 
 ## A call is refused
 
-Every refusal names its `reason`, its `enforcer` and a `retry` hint. Read the fields before you try again.
+**If a stop is refused, still stopping or unconfirmed, use the local stop immediately.** Give each stop a fresh `cmd` and [check the original receipt](guides/recover-from-a-lost-link.md#a-request-lost-its-reply).
+
+Read the `reason`, `enforcer` and `retry` fields of a structured refusal before deciding what to do next.
 
 - **`denied`, field `scope`.** Your grant lacks the scope this call needs. The read grant holds only `observe`. Serve with `--act` for the act grant, or ask the owner.
 - **`out_of_range`.** A value is outside its bound. The refusal names the field, the value you sent and the bound. Never resend that value: send a value inside the bound, with a new `cmd`.
 - **`inhibited`, field `budget_lost`.** After a reboot without its budget, the node inhibits outputs for one period: 60 seconds on the simulated node. Retry after `retry_after_ms`. Every `serve --sim` start reboots the simulated node, so keep one server session or start with `--tick 60000`.
 - **`denied`, field `authority`, enforcer `authority`.** Plain `serve --sim` shares the server's account and refuses direct agent writes and agent-requested routines. Dry runs and stops still reach the simulated node. The [authority setup guide](guides/set-up-the-authority.md) describes the opt-in simulated pulse exercise and the separate OS account.
-- **`stop_latched`, retry `after_local_reset`.** A stop is latched on that domain. A person must reset it at the device. The simulator keeps latches in its home; remove the home to pair a new simulated plant.
+- **`stop_latched`, retry `after_local_reset`.** A stop is latched on that domain. A person must reset it at the device. The simulator keeps latches in its home. To pair a new simulated plant, start in a new `--home` folder and keep the original journal.
 - **`fenced`, field `target`.** An earlier command on the same output is still unknown. Read it with `nm_observe` `mode` `command`. The simulated serial gateway tries a fresh session after link loss and reads the command back. A reboot leaves the earlier command `unknown` and retains the fence. For an attached instrument, the owner can release the fence at the console after a fresh native status check. Native settlement is a separate action. A stop still passes.
-- **`fault`, field `reply`, on a dry run.** The node's reply was lost, for example with the simulator's `--lose-reply` fixture. A dry run never acts, so nothing moved: run it again after `retry_after_ms`. Every dry run keeps its receipt: `nm_observe` `mode` `command` with its `cmd` reads it back, marked `dry`, and `mode` `log` lists it as a receipt with `state` `dry`.
-- **`unsupported`, field `cmd`, receipt `rcpt:none`, from `nm_observe` `mode` `command`.** No request or dry run was recorded with that `cmd`. Check that it is the `cmd` you sent. A call refused for its scope is not recorded.
+- **`fault`, field `reply`, on a dry run.** The node's reply was lost, for example with the simulator's `--lose-reply` fixture. A dry run never acts. Retry after `retry_after_ms`. If the gateway recorded the dry run, `nm_observe` in `log` mode lists its receipt with `state` `dry`. For a `cmd` used only for dry runs, `command` mode shows the latest one, marked `dry`.
+- **`unsupported`, field `cmd`, receipt `rcpt:none`, from `nm_observe` `mode` `command`.** This gateway found no record for that `cmd`. Check the original ID and gateway. Never resend an uncertain request. For an ordinary request, a scope refusal at the MCP server leaves no receipt. The gateway checks stop scope itself and can record a refused stop.
 - **`inhibited`, field `outputs_inhibited`, from `nm_setup`.** All setup checks need every installed output domain latched and no active leases. Press the local stop and retry the check. Use `--local-stop` when starting the simulator to script that press. [Commission the simulated plant](guides/add-a-sensor-board.md#commission-the-simulated-plant)
 - **`committed: false`, overlapping references.** Collect another dry or moist batch with `calibrate_point` and retry `calibrate_commit`. The raw reading remains available while the fit is void.
 - **`denied`, field `approval`, on `nm_artifact`.** The install needs a live console approval for this principal, digest and target. A passed evaluation and a supported target let the owner review the request in the console. Use `status` to read the approval after the owner gives it.
@@ -51,7 +53,7 @@ The simulator catalogue also has `sim-plant-firmware@1`. Its installation stores
 
 - **The simulated device link is offline.** The gateway tries to reconnect with increasing delays between attempts. A simulator child that exits is reopened with the saved pairing and stop latches. After recovery, `nm_describe` with `what` set to `thing` shows the current `boot`, `rev`, and health.
 - **No unit.** The simulated plant declares no unit for `soil_raw`, `button` or `cover`. An objective can publish the fitted `moisture_index` as a separate, dimensionless fact.
-- **No age.** The server sends each fact's `observed` time, not an age. Age is now minus `observed`.
+- **No age.** Use `observed` to calculate sample age when the clock is reliable. After link loss, `last_valid.age_ms` can also give the age of the historical sample. It is absent if the gateway cannot establish the elapsed time.
 - **Only `basil` facts.** Both simulator grants cover the subject `basil`. The `cover` input belongs to the subject `bench`, which neither grant covers.
 
 ### A dry pot or an unplugged probe

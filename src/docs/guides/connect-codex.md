@@ -10,6 +10,8 @@ The simulator serves the read grant unless you add `--act`. Codex then sees two 
 
 Codex has no channel for server notes. Serve with `--no-channel`. To follow changes, the agent calls `nm_observe` with `mode` `changes` from its last cursor.
 
+To program sensor boards or deploy a local model, [connect Codex to a fleet](operate-a-site.md#choose-the-connection). The fleet uses stdio and starts with read-only access.
+
 ## Connect over stdio
 
 Codex starts the server itself. Put this table in `~/.codex/config.toml`, and replace the placeholder with the absolute path to `src/`.
@@ -43,7 +45,7 @@ bearer_token_env_var = "NEUROMAST_TOKEN"
 
 Codex reads the token from that variable and sends it as `Authorization: Bearer`. The token never sits in the config file. The command form is `codex mcp add neuromast --url http://127.0.0.1:8765/mcp --bearer-token-env-var NEUROMAST_TOKEN`. A missing or wrong token gets HTTP status `401`. Keep the listener on loopback.
 
-Today one HTTP server accepts one token. Two agents on one server therefore share the read token, so keep shared servers to read-only tiers. Separate grants per agent need a server that serves several grants.
+The example above serves the read grant. To [serve two clients from one gateway](connect-any-mcp-client.md#serve-two-clients-from-one-gateway), repeat `--token-file` once per owner-issued token on the HTTP server. Give each client only its own token. The gateway applies that token's grant to each request.
 
 ## Check the configs
 
@@ -62,7 +64,7 @@ tools: nm_describe nm_observe
 fact: soil_raw (no unit) fresh simulated
 fact: button (no unit) fresh simulated
 write: stop lamp refused: denied scope
-Refused by gateway: your grant does not allow this. Next: this needs scope act or stop; your grant holds observe. This server runs the simulator: serve with --act for the act grant.
+Refused by gateway: your grant does not allow this. Use the local stop immediately. Next: this needs scope act or stop; your grant holds observe. This server runs the simulator: serve with --act for the act grant.
 ```
 
 The last two lines are the write a Codex agent would try, sent directly. The gateway refuses it for its scope, and the refusal names the next step.

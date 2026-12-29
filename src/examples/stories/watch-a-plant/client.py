@@ -1,6 +1,7 @@
 """Propose an objective and a rule that notifies, replay the rule over history, then arm both."""
 
 import tempfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +10,11 @@ import anyio
 from neuromast import Client, Options
 
 AGENT = "agent:claude-code-1"  # the principal of the simulator's act grant
+
+
+def expires(days: int) -> str:
+    """A fresh private simulation must work after a calendar year changes."""
+    return (datetime.now(UTC) + timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def objective(soil: str) -> dict[str, Any]:
@@ -22,7 +28,7 @@ def objective(soil: str) -> dict[str, Any]:
         "maintain": [],
         "rules": ["rule:basil-dry"],
         "tell": {"default": "summary", "route": "route:claude-code"},
-        "expires": "2027-05-22T00:00:00Z",
+        "expires": expires(2),
     }
 
 
@@ -49,7 +55,7 @@ def rule(soil: str) -> dict[str, Any]:
         "rearm": {"after_clear_ms": 3600000},
         "cooldown_ms": 21600000,
         "effect": {"tell": {"level": "summary", "route": "route:claude-code", "evidence": "none"}},
-        "expires": "2027-05-21T00:00:00Z",
+        "expires": expires(1),
     }
 
 
@@ -70,8 +76,9 @@ async def main(home: Path) -> None:
         )
         replay = tested["replay"]
         assert replay["passed"] and replay["arm_mode"] == "grant"
-        samples = "sample," if replay["samples"] == 1 else "samples,"
-        print("replay:", replay["samples"], samples, replay["fired"], "fired")
+        # Periodic reads can arrive during setup. Require evidence whatever the host speed.
+        assert replay["samples"] >= 1 and replay["fired"] == 0
+        print("replay: at least one sample, 0 fired")
 
         armed: Any = await client.call(
             "nm_objective", {"action": "arm", "id": "rule:basil-dry", "digest": tested["digest"]}

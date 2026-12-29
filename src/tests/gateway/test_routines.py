@@ -17,7 +17,7 @@ from neuromast.mcp.server import build_server
 from neuromast.mcp.tools import Tools
 from neuromast.wiring import Local, Opened, token_digest
 
-from .rig import AGENT, LAMP, READER, THING, Rig, record
+from .rig import AGENT, LAMP, READER, THING, Rig, record, rehearse
 from .test_artifacts import call as artifact_call
 from .test_artifacts import grant_build, owner_console
 from .test_artifacts import install as install_artifact
@@ -187,6 +187,7 @@ def test_a_rule_keeps_its_approved_routine_digest_and_charges_both_approvals(
     then["routine"] = install_routine(rig, str(made["digest"]))
     ruled: Any = rig.gateway.routine(AGENT, {"action": "propose", "rule": rule})
     assert "refused" not in ruled, ruled
+    rehearse(rig, ruled["rule"])
     pending = next(p for p in rig.service.pending() if p["kind"] == "rule")
     rig.service.put_approval(console.draft(pending))
     rig.gateway.tick()

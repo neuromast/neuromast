@@ -2,9 +2,31 @@
 
 Run these read-only checks from `src/` with the locked uv environment.
 
-`scripts/check` collects `tests/`. Run `e2e/` explicitly. Every board run
+`scripts/check` collects `tests/`. Run `e2e/` explicitly. Every physical board run
 requires `--board` on that invocation. Environment variables supply paths.
 Close other programs using the board's port before opening an authenticated session.
+
+To check the Pi Zero 2 W snapshot link, install the OpenSSH client and run
+`uv run --with asyncssh pytest -q e2e/test_fleet_peer.py`. Two temporary fleets
+exchange one simulated reading over loopback using disposable keys. The server
+accepts only `neuromast-snapshot`. Stopping the source makes the reading and its
+dependent advice unknown while local readings continue. Redeploying the same
+source revision restores the advice with a newer reading. No board or SSH account is needed.
+
+Run `uv run --extra boards pytest -q e2e/test_fleet_usb.py` with the MicroPython
+Unix port on `PATH` to exercise scripted Pico, classic ESP32, ESP32-C3 and
+ESP32-S3 boards. Real mpremote sends the identification code and generated
+programs over pseudo-terminals. Each profile runs once in RAM and answers
+three polls after an emulated reboot in resident mode. Each poll checks an ADC
+median, a digital input and one shared DHT22 measurement for temperature and
+humidity. The resident installer writes `main.py` in a temporary directory.
+The tests simulate firmware identities and pins and need no physical board.
+
+On Linux, `scripts/check-usb` runs all eight cases in a locked, isolated
+environment, plus the two-board commissioning test and the mixed MCP bench
+test. CI requires all ten cases to run without skips. No Ollama daemon is needed.
+
+On Linux, run `uv run --extra boards pytest -q e2e/test_fleet_combined.py` with the same prerequisites to deploy both scripted boards through MCP. The test checks the readings against offline replay and reads live host memory. The second case requires an existing local Ollama daemon with the [pinned model](../examples/fleet/jetson-site.json) already installed. Add `--fleet-ollama-port 11434` to run it. It never pulls model weights. Both cases select the Linux host profile and replace the serial paths with pseudo-terminals. They do not establish Jetson or physical board performance.
 
 | Board | Sample | Command | Reads | Mode |
 | --- | --- | --- | --- | --- |

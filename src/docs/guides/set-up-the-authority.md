@@ -7,6 +7,7 @@ Run the local owner console, exercise a simulated pulse and configure a dedicate
 The gateway and authority verify each other's Unix-socket UIDs. The owner console
 uses mutual TLS on loopback and asks for a WebAuthn gesture for every
 approval. The setup steps and pulse below are scripted for simulated equipment.
+Before physical operation, verify a network-independent local stop, a safe state on agent or provider loss, device-enforced limits and local approval of agent-written routines. [These hardware checks remain pending](../safety.md#four-safety-requirements).
 
 ## Owner console credentials
 
@@ -230,14 +231,16 @@ then run the following scripted command under the gateway UID.
 
 On macOS use the launchd socket path. Give the MCP client in the agent
 account the issued `act.token` as its bearer token. Connect to
-`http://127.0.0.1:8767/mcp` and call `nm_describe` while setting up. The scripted
-fixture window starts at pairing and closes on idle or after a restart with
-earlier liveness recorded. To try again, approve a fresh grant window or
+`http://127.0.0.1:8767/mcp` and call `nm_describe` while setting up. The [scripted grant](../../neuromast/sim/grant.json) opens a 15-minute window at pairing. More than 60 seconds without a tool call closes it early. A restart with earlier liveness recorded also closes it. To try again, approve a fresh grant window or
 use a new simulator home and paired database.
 
-Approve the lamp window at the owner console. Use `nm_describe` to get the
-lamp's target, `boot` and `rev`, then request a short `for_ms` pulse with
-a new command id and fresh `expires_ms`. The simulated node enforces its
+[Register the owner authenticator](#use-the-console) and approve the lamp window locally. Call `nm_describe` with `what` set to `thing` and the simulated thing ID. The [simulated node](../../neuromast/node/core.py) inhibits writes for 60 seconds after boot. If you see `budget_lost`, wait for the indicated delay. Check the grant window again.
+
+1. Read `boot` and `rev` from `thing_state`. Use them for `expect_boot` and `expect_rev`.
+2. Check the lamp with [`nm_request`](../reference/tools/nm_request.md#parameters) and `action` set to `dry_run`. Use the target `<thing>/lamp`, `args` set to `{"for_ms":100}`, a fresh `cmd` and `expires_ms` set to `5000` for this scripted example.
+3. Only after a successful check, use `action` set to `request` with those arguments and a new `cmd`. If the reply is missing, [look up that command](recover-from-a-lost-link.md#a-request-lost-its-reply). [Simulated pulse test](../../tests/test_serve_sim.py)
+
+The simulated node enforces its
 limits and local stop, and ends the pulse on its own clock. The receipt
 records `simulated: true` and the actual authority placement
 `own_account`. The simulator's node state lives in the gateway's
@@ -255,7 +258,8 @@ the owner-controlled account. Open the console at the scripted address `https://
 the service host and register the owner's authenticator.
 
 - For a rule or routine, review the pending record's digest, target, scope,
-  expiry and replay when attached. Confirm with the authenticator. The
+  expiry and replay. A measured acting rule that can move away from safety
+  needs a successful replay. Confirm with the authenticator. The
   artifact approval workflow needs the build evaluator to submit a verified
   artifact before it can appear here.
 - To set a grant, submit grant JSON with its canonical digest and confirm it.
@@ -272,5 +276,25 @@ the service host and register the owner's authenticator.
   domain and any voided site. These are the limits recorded at installation.
 
 If validation fails, check the account and socket settings in [Connect and check](#connect-and-check). For a refused call, see [refusal codes](../reference/refusals.md).
+
+## Restore a grant or upgrade an existing authority
+
+Revocation blocks new signatures immediately. Check the console for **complete** before replacing a grant. Earlier admissions and leases must finish first. The replacement keeps the principal and grant ID, with a higher revision. The authority retires that principal's window, rule, routine and artifact approvals. Other principals keep their own approvals, including reviews of the same artifact.
+
+On the first upgrade from a version 1 authority database, the service clears old pending prompts. Those prompts did not name a grant revision. Version 1 also removed completed revocation history. For a grant beyond revision 1, the service therefore retires older rule, routine and artifact approvals whose origin it cannot establish. Active first revisions and matching direct windows retain their existing grant checks. A revoked grant keeps none of these permissions. The migration runs once.
+
+Refresh the console and inspect the approved IDs before resuming. Request each needed review again. For a direct window, choose a fresh approval ID when preparing the replacement grant. For supervised operation, check the equipment and confirm presence again. A pending browser gesture from the previous grant cannot authorize its replacement.
+
+## Restore a suspended acting rule
+
+On its first tick after upgrade, the gateway suspends an armed rule that needs measured replay evidence if its approval has no matching review in the authority database and gateway journal. Existing approval IDs remain visible for audit. Restoring a database or journal from a different history can cause the same suspension. Rules that act from inferred inputs alone and qualified operations unconditionally directed towards safety keep the local approval path. Unknown directions and operations that depend on a future measurement require replay for measured rules.
+
+For the simulated button and lamp, use the original rule proposal and the agent's `act` grant. Keep the lamp safe while you review the rule.
+
+1. Call [`nm_routine`](../reference/tools/nm_routine.md) with `action` set to `propose` and the original `rule`. Remove generated fields such as `state`, `revision`, `digest`, `approval` and `tuned`. Check the returned target, producer, calibration and digest. A new proposal by itself enables no output.
+2. Wait for a usable reading from each measured input. For this example, send `{"action":"test","id":"rule:basil-button"}` to `nm_routine`. The gateway reads its own history and inhibits outputs during replay. If it returns a missing sample reason, check the producer, calibration, freshness and device identity before retrying.
+3. Check that the digest matches the proposal, `replay.outputs_inhibited` and `replay.passed` are true, and `replay.would_exceed_budget` is false. Review the sample count and expected firings. If the history never includes the event of interest, collect representative readings before deciding.
+4. Refresh the local console and compare **Approval details** with the replayed digest and limits. Only the owner can confirm with the authenticator. A newer replay requires a new gesture. Once approved, the next gateway tick can arm the rule and a real condition can start an output.
+5. Send `{"action":"status","id":"rule:basil-button"}` to `nm_routine`. Check for `armed` and the new approval ID. If the rule remains suspended, check the installation and current grant before repeating the review.
 
 [All pages](../llms.txt)

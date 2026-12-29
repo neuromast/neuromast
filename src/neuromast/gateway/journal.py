@@ -5,8 +5,8 @@ import hmac
 import json
 import os
 import sqlite3
-from collections.abc import Generator, Mapping, Sequence
-from contextlib import contextmanager
+from collections.abc import Generator, Iterator, Mapping, Sequence
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -17,13 +17,14 @@ from .times import Clock
 GENESIS = digest(b"nm05 journal")
 Record = tuple[str, str | None, Mapping[str, object]]
 
-_SCHEMA = f"""
+UNVERIFIED = "Journal verification failed. Preserve the journal and have the owner check its key."
+_SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);
-INSERT OR IGNORE INTO meta VALUES ('floor', '1'), ('floor_prev', '{GENESIS}');
 CREATE TABLE IF NOT EXISTS journal (
     rev INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL, key TEXT,
     body TEXT NOT NULL, prev TEXT NOT NULL, sig TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS journal_kind_key ON journal (kind, key);
+CREATE INDEX IF NOT EXISTS journal_note_rev ON journal (kind, rev) WHERE kind = 'note';
 CREATE TRIGGER IF NOT EXISTS journal_no_update BEFORE UPDATE ON journal
     BEGIN SELECT RAISE(ABORT, 'the journal is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS journal_no_delete BEFORE DELETE ON journal
@@ -64,9 +65,30 @@ class Journal:
             finally:
                 os.close(fd)
         self._db = sqlite3.connect(str(path), isolation_level=None)
-        self._db.executescript(_SCHEMA)
         self._key = key
         self.clock = clock
+        self.quarantined = False
+        self.retained_only = False
+        self._version: int | None = None
+        try:
+            tables = {
+                name
+                for (name,) in self._db.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                )
+            }
+            if tables and not {"meta", "journal"} <= tables:
+                self.quarantined = True
+                return
+            self._db.executescript(_SCHEMA)
+            if not tables:  # never silently replace missing retention metadata on an old file
+                self._db.execute(
+                    "INSERT OR IGNORE INTO meta VALUES ('floor', '1'), ('floor_prev', ?)",
+                    (GENESIS,),
+                )
+        except sqlite3.DatabaseError:
+            # The gateway can still send an authorized device stop without using storage.
+            self.quarantined = True
 
     def close(self) -> None:
         """Close the database; later appends raise `sqlite3.ProgrammingError`."""
@@ -82,6 +104,8 @@ class Journal:
             return []
         made: list[Entry] = []
         with self.transaction():
+            if not self.check():
+                raise sqlite3.IntegrityError(UNVERIFIED)
             last = self._row("SELECT * FROM journal ORDER BY rev DESC LIMIT 1", ())
             rev = last.rev + 1 if last else self.floor()
             prev = last.digest if last else self._meta("floor_prev")
@@ -102,6 +126,8 @@ class Journal:
     @contextmanager
     def transaction(self) -> Generator[None]:
         """Group related entries, with nested batches rolling back together on failure."""
+        if self.quarantined:
+            raise sqlite3.IntegrityError(UNVERIFIED)
         if self._db.in_transaction:
             self._db.execute("SAVEPOINT journal_batch")
             try:
@@ -147,6 +173,13 @@ class Journal:
             params.append(key)
         return [_entry(row) for row in self._db.execute(sql + " ORDER BY rev", params)]
 
+    @contextmanager
+    def note_entries(self, after: int, upto: int) -> Generator[Iterator[Entry]]:
+        """Read notes in revision order and release the cursor even on an early page boundary."""
+        sql = "SELECT * FROM journal WHERE kind = 'note' AND rev > ? AND rev <= ? ORDER BY rev"
+        with closing(self._db.execute(sql, (after, upto))) as rows:
+            yield map(_entry, rows)
+
     def last(self, kind: str, key: str) -> Entry | None:
         """The latest entry of one kind and key."""
         return self._row(
@@ -163,25 +196,93 @@ class Journal:
             params.append(key)
         return int(self._db.execute(sql, params).fetchone()[0])
 
+    def _data_version(self) -> int:
+        """SQLite changes this connection's value when *another* connection commits."""
+        return int(self._db.execute("PRAGMA data_version").fetchone()[0])
+
+    def check(self, *, force: bool = False) -> bool:
+        """Verify on each gateway start and after external commits. A failure stays latched."""
+        if not self.quarantined:
+            try:
+                if force or self._version != self._data_version():
+                    self.quarantined = not self.verify()
+            except sqlite3.Error:
+                self.quarantined = True
+        return not self.quarantined
+
     def verify(self) -> bool:
-        """Check every retained entry's link and signature."""
-        prev = self._meta("floor_prev")
-        for entry in self.entries(self.floor() - 1):
-            if entry.prev != prev or not hmac.compare_digest(entry.sig, self._sign(entry.digest)):
-                return False
-            prev = entry.digest
-        return True
+        """Check the actual retained sequence, including the floor, in a single snapshot."""
+        try:
+            with self.transaction():
+                floor = self.floor()
+                prev = self._meta("floor_prev")
+                if floor < 1 or str(floor) != self._meta("floor"):
+                    return False
+                if floor == 1 and prev != GENESIS:
+                    return False
+                stamp = self._db.execute(
+                    "SELECT value FROM meta WHERE name = 'observations_pruned'"
+                ).fetchone()
+                expected = floor
+                # Start at the actual first row. Filtering by the declared floor could
+                # silently skip altered entries or verify an empty range past the head.
+                for row in self._db.execute("SELECT * FROM journal ORDER BY rev"):
+                    entry = _entry(row)
+                    if entry.rev != expected or entry.prev != prev:
+                        return False
+                    prev = entry.digest
+                    if not hmac.compare_digest(entry.sig, self._sign(prev)):
+                        return False
+                    if (
+                        entry.rev == floor
+                        and stamp is not None
+                        and not hmac.compare_digest(stamp[0], self._checkpoint(entry))
+                    ):
+                        return False
+                    expected += 1
+                if (floor > 1 and expected == floor) or (floor == 1 and stamp is not None):
+                    return False
+                self.retained_only = floor > 1 and stamp is None
+                self._version = self._data_version()
+                return True
+        except (sqlite3.Error, ValueError, TypeError, IndexError, OverflowError, RecursionError):
+            return False
+
+    def _checkpoint(self, first: Entry) -> str:
+        """Bind a verified observation-only cut to this exact first retained entry."""
+        payload = {"nm05_observations_pruned": first.rev, "first": first.digest}
+        return self._sign(digest(canonical_json(cast(Json, payload))))
 
     def prune(self, below: int) -> None:
-        """Retention: drop entries under `below`, keeping the hash the first kept one links to."""
-        kept = self.entries(below - 1, below)
-        if not kept or below <= self.floor():
-            return
-        self._db.execute("BEGIN IMMEDIATE")
-        self._db.execute("UPDATE meta SET value = ? WHERE name = 'floor'", (str(below),))
-        self._db.execute("UPDATE meta SET value = ? WHERE name = 'floor_prev'", (kept[0].prev,))
-        self._db.execute("DELETE FROM journal WHERE rev < ?", (below,))
-        self._db.execute("COMMIT")
+        """Keep command evidence. Only an observation-only prefix preserves effect authority."""
+        with self.transaction():
+            if not self.check(force=True):
+                raise sqlite3.IntegrityError(UNVERIFIED)
+            kept = self._row("SELECT * FROM journal WHERE rev = ?", (below,))
+            if kept is None or below <= self.floor():
+                return
+            removed = {
+                kind
+                for (kind,) in self._db.execute(
+                    "SELECT DISTINCT kind FROM journal WHERE rev < ?", (below,)
+                )
+            }
+            if removed.intersection({"command", "renewal", "routine_run", "outcome", "receipt"}):
+                raise ValueError("retention would discard command or routine evidence")
+            # An older cut with no proof cannot become trusted just by pruning it again.
+            # Losing a status timer only delays the next observation summary. It carries
+            # no permission, reservation or effect evidence. Notes themselves stay protected.
+            proven = not self.retained_only and removed <= {"fact", "gap", "status_clock"}
+            self._db.execute("UPDATE meta SET value = ? WHERE name = 'floor'", (str(below),))
+            self._db.execute("UPDATE meta SET value = ? WHERE name = 'floor_prev'", (kept.prev,))
+            self._db.execute("DELETE FROM meta WHERE name = 'observations_pruned'")
+            if proven:
+                self._db.execute(
+                    "INSERT INTO meta VALUES ('observations_pruned', ?)", (self._checkpoint(kept),)
+                )
+            self._db.execute("DELETE FROM journal WHERE rev < ?", (below,))
+        self.retained_only = not proven
+        self._version = None  # check the committed cut, even if an outer transaction rolls back
 
     def _sign(self, entry_digest: str) -> str:
         return hmac.new(self._key, entry_digest.encode(), hashlib.sha256).hexdigest()
@@ -201,4 +302,7 @@ def _entry_digest(rev: int, at: int, kind: str, key: str | None, body: object, p
 
 def _entry(row: tuple[Any, ...]) -> Entry:
     rev, at, kind, key, body, prev, sig = row
-    return Entry(rev, at, kind, key, json.loads(body), prev, sig)
+    decoded: object = json.loads(body)
+    if not isinstance(decoded, dict):
+        raise ValueError("a journal record must be an object")
+    return Entry(rev, at, kind, key, cast(dict[str, Any], decoded), prev, sig)

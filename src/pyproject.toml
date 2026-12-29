@@ -1,6 +1,6 @@
 [project]
 name = "neuromast"
-version = "0.5.0.dev0"
+version = "0.5.0.dev2"
 description = "Set up sensors and local models, keep watch between agent calls and request bounded device actions."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -11,10 +11,15 @@ dependencies = [
     "jsonschema>=4.26.0",
     "mcp>=2.3.0",
     "paho-mqtt>=2.2.0",
+    "pydantic>=2.12.0",
     "starlette>=1.10.0",
     "uvicorn>=0.54.0",
     "webauthn>=3.0.1",
 ]
+
+[project.optional-dependencies]
+boards = ["mpremote>=1.25,<2"]
+gpio = ["gpiod>=2.3,<3; sys_platform == 'linux'"]
 
 [project.scripts]
 neuromast = "neuromast.cli:main"
@@ -39,6 +44,8 @@ target-version = "py311"
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.pyright]
+venvPath = "."
+venv = ".venv"
 include = ["neuromast", "tests"]
 # MicroPython runs this replay script, like the firmware: it keeps to the untyped subset.
 ignore = ["tests/micropython"]

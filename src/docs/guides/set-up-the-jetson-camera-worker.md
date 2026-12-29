@@ -6,10 +6,10 @@ Run the camera worker on recorded frames, check it with `neuromast doctor`, then
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../figures/edge-model-pipeline-dark.svg">
-  <img src="../figures/edge-model-pipeline-light.svg" alt="The raw frame stays on the Jetson; the gateway receives a typed inference: inside the worker a frame is cropped and masked, a pinned local model runs, and only a typed claim crosses to the gateway as an inferred fact with digest and grade, with a masked crop leaving only on request through an expiring handle a grant allows.">
+  <img src="../figures/edge-model-pipeline-light.svg" alt="The raw frame stays on the Jetson; the gateway receives a typed inference. The worker runs a pinned model on a masked crop and sends only the claim with its digest and grade. A separate tray camera can return a masked crop on request with a valid grant and an unexpired evidence handle.">
 </picture>
 
-The general privacy boundary for an edge model. Each Jetson sample below has its own view. Simulated design.
+The edge worker keeps frames local. Only the separate tray camera offers evidence. Simulated design.
 
 ## Run on recorded frames
 
@@ -110,7 +110,7 @@ PASS  route/DC-29  Simulated peer credential check passed. Account separation on
 
 - `crop` uses full-frame coordinates; `mask` and `regions` use coordinates inside the crop. Only masked pixels leave the worker.
 - Each pocket's top and bottom rows must show its fixed rim in `empty`. A changed or dark rim drops that column, and the visible fraction is the coverage.
-- Below `min_cov`, a pocket reports a reason, such as `occluded` or `dark`, and no class. It never guesses.
+- Below `min_cov`, a pocket reports `occluded` and no class. If the entire masked frame is dark, `lens` reports `covered` and `tray` is unknown with reason `blind`. Check lighting and the view of the rim. [Scripted coverage checks](../../tests/adapters/test_camera.py)
 - `delta` is the grey-level difference, in the scripted range from 1 to 254, at which a pixel counts as changed from `empty`.
 - `ttl_s` is how long a capture stays fetchable as evidence, in seconds.
 - The owner supplies the empty reference and confirms the camera's indicator at installation.
@@ -125,7 +125,7 @@ Then run `uv sync` in `src/` of the repository, and run the worker as in the sto
 
 ## Connect a live camera
 
-During an owner-authorised session, set `camera` to the verified video device. `/dev/video0` is a scripted example. Live capture needs OpenCV. Without OpenCV, the worker reads the recordings once. A failed live read, or the end of the recordings, gives `unknown` readings.
+During an owner-authorised session, set `camera` to the verified video device. `/dev/video0` is a scripted example. Live capture needs OpenCV. Check `.venv/bin/python -c "import cv2"` in the worker environment first. If that module is missing, the worker falls back to recordings even with a device configured. Keep the recordings directory empty for a live check. A failed read or the end of the recordings gives `unknown`. Check the selected device and access permissions before retrying.
 
 For model scripts and read-only results, see [First edge model](../tutorials/first-edge-model.md#on-a-jetson).
 

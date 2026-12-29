@@ -103,7 +103,13 @@ async def test_command_reads_the_recorded_outcome_and_names_an_unknown_cmd(
         "unsupported",
         "cmd",
     )
-    assert "no request or dry run with this cmd is recorded" in missing.explanation
+    # A lookup miss says nothing about whether a request reached the device.
+    assert missing.explanation == (
+        "Refused by gateway: this lookup found no receipt for the cmd. Next: if this was a "
+        "stop, use the local stop immediately. Check the original cmd and gateway. An early "
+        "scope check can reject a request before logging. A stop refusal can have a receipt. "
+        "Do not resend an uncertain request."
+    )
 
 
 def test_options_pass_the_simulators_fixtures_to_the_server() -> None:

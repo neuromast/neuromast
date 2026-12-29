@@ -4,14 +4,13 @@ The default reads the simulator and cannot act. The client talks MCP to `neuroma
 in a child process or to a running server on loopback HTTP.
 """
 
-import sys
 import uuid
 from collections.abc import Mapping, Sequence
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import TracebackType
-from typing import Literal, Self, cast
+from typing import TYPE_CHECKING, Literal, Self, cast
 from urllib.parse import urlsplit
 
 import anyio
@@ -20,10 +19,15 @@ import mcp
 from mcp.client.stdio import StdioServerParameters
 from mcp.client.streamable_http import StreamableHTTPError, streamable_http_client
 
+from neuromast.interpreter import module as python_module
+
 from .contract.canonical import Json
-from .errors import ServerError, ToolError, UnconfirmedError
+from .errors import FleetOutcomeUnknown, FleetToolError, ServerError, ToolError, UnconfirmedError
 from .mcp.results import explain
 from .mcp.streamable import PATH, loopback
+
+if TYPE_CHECKING:
+    from .agent.poll import Page
 
 Record = dict[str, Json]
 """One tool result's structured content, such as a fact, a card or a receipt."""
@@ -70,7 +74,7 @@ class Options:
         """The server command line."""
         if self.server:
             return list(self.server)
-        serve = [sys.executable, "-m", "neuromast.cli", "serve", "--sim", "--no-channel"]
+        serve = python_module("neuromast.cli", "serve", "--sim", "--no-channel")
         serve += ["--home", str(self.home)] if self.home else []
         serve += ["--soil", str(self.soil)] if self.soil is not None else []
         serve += ["--lose-reply", str(self.lose_reply)] if self.lose_reply else []
@@ -159,6 +163,14 @@ class Client:
         self._session = None
         await self._stack.aclose()
 
+    async def poll_notes(self, cursor: str | None = None) -> "Page":
+        """Read a bounded page of wake metadata. An absent cursor starts at the current head."""
+        from .agent.poll import poll_notes
+
+        if self._session is None:
+            raise RuntimeError("open a Neuromast client first")
+        return await poll_notes(self._session, cursor)
+
     async def call(self, tool: str, arguments: Mapping[str, Json]) -> Record | Refusal:
         """Call one tool; a refusal comes back as a `Refusal`, never as an exception."""
         if self._session is None:
@@ -175,9 +187,32 @@ class Client:
             said = texts[1] if len(texts) == 2 and texts[1].startswith("Refused by ") else None
             return Refusal.of(cast(Mapping[str, Json], refused), said)
         if result.is_error:
+            if tool.startswith("nm_fleet_") and structured:
+                raise FleetToolError(structured)
             text = " ".join(getattr(block, "text", "") for block in result.content)
             raise ToolError(text or f"{tool} gave no valid answer")
         return structured
+
+    async def fleet(self, action: str, **arguments: Json) -> Record:
+        """Call an enabled fleet tool by its short name, such as `status` or `review`.
+
+        Supply the reviewed state_id as if_state on deploy, rollback and run. A lost
+        reply raises FleetOutcomeUnknown. Reconnect to this same site and ask for
+        history with the exception's state_id as receipt. No operation is retried.
+        """
+        if self._session is None:
+            raise ServerError("use the client inside `async with`")
+        change = action in ("deploy", "rollback", "run")
+        state_id = arguments.get("if_state")
+        if change and not isinstance(state_id, str):
+            raise ValueError("pass the state_id from status or review as if_state")
+        try:
+            return _record(await self.call("nm_fleet_" + action, arguments))
+        except (ServerError, OSError, anyio.EndOfStream, anyio.ClosedResourceError) as error:
+            if change or action == "stop":
+                operation = state_id if change and isinstance(state_id, str) else None
+                raise FleetOutcomeUnknown(action, operation) from error
+            raise
 
     async def describe(self, what: str | None = None, ident: str | None = None) -> Record:
         """The site card, or one record (`what` of thing, objective, grant or approvals)."""
@@ -234,9 +269,12 @@ class Client:
         return view
 
     async def stop(self, scope: str, cmd: str | None = None) -> Record | Refusal:
-        """Stop a domain (`<thing id>/<domain>` or `/all`); the device latches it.
+        """Request a latched stop for `<thing id>/<domain>` or `<thing id>/all`.
 
-        A lost reply raises `UnconfirmedError` with the `cmd`, as for `request`.
+        Use a fresh cmd. A lost connection raises `UnconfirmedError` with that cmd.
+        A lost device reply can return state `unknown`. For any unconfirmed stop,
+        use the local stop immediately and verify the equipment locally. Compare
+        receipts before attributing a command read to this stop. Never resend it.
         """
         arguments: dict[str, Json] = {"action": "stop", "scope": scope}
         arguments["cmd"] = cmd or f"py-{uuid.uuid4().hex[:16]}"
@@ -248,8 +286,13 @@ class Client:
             raise ServerError("use the client inside `async with`")
         try:
             return await self.call("nm_request", arguments)
-        except ServerError as error:  # the write may have gone out: the outcome is unknown
-            raise UnconfirmedError(str(arguments["cmd"]), error) from error
+        except (ServerError, OSError, anyio.EndOfStream, anyio.ClosedResourceError) as error:
+            # A raw transport error can contain an owner path. Keep it in the
+            # exception chain, outside the caller's recovery instructions.
+            cause = error if isinstance(error, ServerError) else "connection interrupted"
+            raise UnconfirmedError(
+                str(arguments["cmd"]), cause, stop=arguments.get("action") == "stop"
+            ) from error
 
 
 def _record(answer: Record | Refusal) -> Record:

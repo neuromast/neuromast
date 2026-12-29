@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "devices": {
+    "pot": {"kind": "fixture", "family": "pico", "values": {"soil": 27800}},
+    "room": {"kind": "fixture", "family": "esp32", "values": {"temperature": 26}},
+    "edge": {
+      "kind": "linux",
+      "models": {
+        "local": {
+          "tag": "qwen2.5:1.5b",
+          "sha256": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+          "allow_pull": false,
+          "max_tokens": 48
+        }
+      }
+    }
+  }
+}

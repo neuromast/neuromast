@@ -4,6 +4,8 @@ Read a fresh simulated soil fact and identify its producer.
 
 **Status.** Simulated plant with read-only access. Install uv and Python 3.11 or later, then open `src/` in your shell.
 
+For an agent that combines several boards and a model, try the [edge fleet walkthrough](guides/edge-fleet.md). A [Raspberry Pi Zero 2 W](guides/pi-zero-2w.md) can start with its own host measurements.
+
 ## Read the first facts
 
 <!-- include: docs/_snippets/first_fact.sh -->
@@ -34,7 +36,7 @@ Expected simulated output:
 ```text
 read grant: nm_describe nm_observe
 act grant: nm_describe nm_observe nm_objective nm_request nm_routine nm_setup
-Refused by gateway: your grant does not allow this. Next: this needs scope act or stop; your grant holds observe. This server runs the simulator: serve with --act for the act grant.
+Refused by gateway: your grant does not allow this. Use the local stop immediately. Next: this needs scope act or stop; your grant holds observe. This server runs the simulator: serve with --act for the act grant.
 ```
 
 The read grant can list and read facts. The act grant adds watch, request, routine and setup tools. The shared-account simulator refuses live agent writes.
@@ -54,6 +56,10 @@ Lose a reply in a simulator with a test authority. Read the same `cmd` until the
 ## Stop an output
 
 Latch a simulated stop on the lamp domain and read the next refusal. [Run the stop-latches story](../examples/stories/stop-latches/README.md)
+
+## Run one combined session
+
+To see a sensor program, an offline loss, a refused pulse and both stops on one connection, run `uv run python examples/fleet/one_session.py` from `src/`. The [operating guide](guides/operate-a-site.md#rehearse-an-agent-session) shows the tested simulated output. The client uses a new temporary home.
 
 ## Next
 

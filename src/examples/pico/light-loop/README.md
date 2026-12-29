@@ -68,6 +68,13 @@ loses the requester mid-pulse. M5 is the first with agent pulses in an armed win
 
 ## Parts and wiring
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../docs/figures/wiring-pico-light-loop-dark.svg">
+  <img src="../../../docs/figures/wiring-pico-light-loop-light.svg" alt="GP26 measures the light while contact A can cut LED current. Candidate Pico connections use GP15, GP16, GP10, GP26, 3V3 OUT and GND. A separate witness board observes the LED. Contact B tells the firmware to latch." width="720">
+</picture>
+
+*Scripted wiring from wiring.json. Check the pins and voltages against your own board before connecting anything.*
+
 The rig is the bench LED with a light sensor beside it. Use a dedicated Pico, a low-current LED and
 series resistor, a normally open button, and a latching stop with separate load and sense
 contacts. Add a light sensor facing the LED inside the same enclosure. Add a second sensor on its

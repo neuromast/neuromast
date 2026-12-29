@@ -1,9 +1,14 @@
-"""Scripted HTTP boundary requests against the application built by serve_http."""
+"""Scripted HTTP requests and live loopback lifecycle for the app built by serve_http."""
 
+import errno
 import json
+import signal
+import socket
+from functools import partial
 from typing import Any
 
 import anyio
+import httpx2
 import pytest
 from fake_gateway import LAMP, FakeGateway
 from mcp.server.transport_security import DEFAULT_MAX_REQUEST_BODY_SIZE
@@ -363,3 +368,176 @@ def test_the_read_token_never_lists_or_invokes_the_acting_clients_tools_in_any_s
         assert gateway.effects == []
         client.headers.update(bearer("token-act"))
         assert "nm_request" in tool_names(client.post("/mcp", headers=borrowed, json=LIST).text)
+
+
+@pytest.fixture
+def local_app(monkeypatch: pytest.MonkeyPatch) -> ASGIApp:
+    # Capture the SDK application, then restore the real listener before running the test.
+    with monkeypatch.context() as setup:
+        return build_app(setup, "localhost")
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("host", ["127.0.0.1", "::1"])
+async def test_ready_means_an_immediate_mcp_session_and_stop_drains_it(
+    local_app: ASGIApp, host: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    family = socket.AF_INET if host == "127.0.0.1" else socket.AF_INET6
+    address = host if family == socket.AF_INET else f"[{host}]"
+    if family == socket.AF_INET6:
+        try:
+            with socket.socket(family) as check:
+                check.bind((host, 0))
+        except OSError as error:
+            if error.errno in (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL):
+                pytest.skip("IPv6 loopback disabled")
+            raise
+    ready, stop = anyio.Event(), anyio.Event()
+    owner = signal.getsignal(signal.SIGTERM)
+    events: list[str] = []
+    ports: list[int] = []
+
+    def announce(port: int) -> None:
+        events.append("ready")
+        ports.append(port)
+        ready.set()
+
+    async def watch(scope: Scope, receive: Receive, send: Send) -> None:
+        async def record(message: Message) -> None:
+            if scope["type"] == "lifespan":
+                events.append(message["type"])
+            await send(message)
+
+        await local_app(scope, receive, record)
+
+    with anyio.fail_after(10):
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(partial(streamable.listen, watch, host, 0, ready=announce, stop=stop))
+            try:
+                await ready.wait()
+                (port,) = ports
+                assert signal.getsignal(signal.SIGTERM) is owner
+                url = f"http://{address}:{port}"
+                assert f"Streamable HTTP on {url}/mcp" in capsys.readouterr().err
+                async with httpx2.AsyncClient(
+                    base_url=url, headers=HEADERS, trust_env=False
+                ) as client:
+                    response = await client.post("/mcp", json=INITIALIZE)
+                    assert response.status_code == 200
+                    client.headers["mcp-session-id"] = response.headers["mcp-session-id"]
+                    note = {"jsonrpc": "2.0", "method": "notifications/initialized"}
+                    assert (await client.post("/mcp", json=note)).status_code == 202
+                    assert "nm_observe" in tool_names((await client.post("/mcp", json=LIST)).text)
+                    # Leave the session open. Shutdown owns its cleanup.
+            finally:
+                stop.set()
+
+    assert events == ["lifespan.startup.complete", "ready", "lifespan.shutdown.complete"]
+    with socket.socket(family) as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind((host, ports[0]))
+        probe.listen()
+
+
+def test_loopback_parser_accepts_ephemeral_and_rejects_malformed_or_remote_addresses() -> None:
+    assert streamable.loopback_address("localhost:0") == ("localhost", 0)
+    assert streamable.loopback_address("[::1]:65535") == ("[::1]", 65535)
+    assert streamable.loopback_address("127.0.0.2:1234") == ("127.0.0.2", 1234)
+    for address in ("", "localhost", ":1", "localhost:-1", "localhost:65536", "localhost:①"):
+        with pytest.raises(ValueError, match="HOST:PORT"):
+            streamable.loopback_address(address)
+    for address in ("0.0.0.0:0", "example.invalid:8000", "[::]:1234"):
+        with pytest.raises(ValueError, match="loopback"):
+            streamable.loopback_address(address)
+
+
+@pytest.mark.anyio
+async def test_listener_refuses_remote_and_occupied_addresses_before_starting(
+    local_app: ASGIApp,
+) -> None:
+    announced: list[int] = []
+    with pytest.raises(ValueError, match="loopback"):
+        await streamable.listen(local_app, "0.0.0.0", 0, ready=announced.append)
+    with socket.socket() as occupied:
+        occupied.bind(("127.0.0.1", 0))
+        occupied.listen()
+        port = occupied.getsockname()[1]
+        with pytest.raises(OSError) as failure:
+            await streamable.listen(local_app, "127.0.0.1", port, ready=announced.append)
+        assert failure.value.errno == errno.EADDRINUSE
+    assert not announced
+
+
+@pytest.mark.anyio
+async def test_failed_startup_does_not_announce_or_exit_the_host(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    async def fail(scope: Scope, receive: Receive, send: Send) -> None:
+        assert (await receive())["type"] == "lifespan.startup"
+        await send({"type": "lifespan.startup.failed", "message": "fixture unavailable"})
+
+    announced: list[int] = []
+    with anyio.fail_after(5), pytest.raises(OSError, match="failed to start"):
+        await streamable.listen(fail, "127.0.0.1", 0, ready=announced.append)
+    assert not announced and "Streamable HTTP on" not in capsys.readouterr().err
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("reject", [False, True], ids=["cancelled", "callback-error"])
+async def test_exceptional_exit_closes_the_lifespan_and_restores_signals(reject: bool) -> None:
+    owner = signal.getsignal(signal.SIGTERM)
+    ready = anyio.Event()
+    events: list[str] = []
+
+    def announce(port: int) -> None:
+        ready.set()
+        if reject:
+            raise ValueError("host refused the port")
+
+    async def lifespan(scope: Scope, receive: Receive, send: Send) -> None:
+        for stage in ("startup", "shutdown"):
+            events.append((await receive())["type"])
+            await send({"type": f"lifespan.{stage}.complete"})
+
+    serve = partial(streamable.listen, lifespan, "127.0.0.1", 0, ready=announce)
+    with anyio.fail_after(5):
+        if reject:
+            with pytest.raises(ValueError, match="host refused"):
+                await serve()
+        else:
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(serve)
+                await ready.wait()
+                tasks.cancel_scope.cancel()
+    assert events == ["lifespan.startup", "lifespan.shutdown"]
+    assert signal.getsignal(signal.SIGTERM) is owner
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("cancel", [False, True], ids=["stop", "cancel"])
+async def test_interrupted_startup_releases_the_pending_application(cancel: bool) -> None:
+    entered, exited, stop = anyio.Event(), anyio.Event(), anyio.Event()
+    announced: list[int] = []
+
+    async def blocked(scope: Scope, receive: Receive, send: Send) -> None:
+        assert (await receive())["type"] == "lifespan.startup"
+        try:
+            entered.set()
+            await anyio.sleep_forever()
+        finally:
+            exited.set()
+
+    with anyio.fail_after(5):
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(
+                partial(
+                    streamable.listen, blocked, "127.0.0.1", 0, stop=stop, ready=announced.append
+                )
+            )
+            await entered.wait()
+            if cancel:
+                tasks.cancel_scope.cancel()
+            else:
+                stop.set()
+    assert exited.is_set()
+    assert announced == []

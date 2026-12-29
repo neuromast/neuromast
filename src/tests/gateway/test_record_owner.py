@@ -5,7 +5,7 @@ from typing import Any
 
 from neuromast.gateway.records import errors, record_digest
 
-from .rig import AGENT, BUTTON, Rig, record
+from .rig import AGENT, BUTTON, Rig, record, rehearse
 from .test_attention import flicker, quick, watch
 from .test_objectives import acting_proposal
 
@@ -91,6 +91,7 @@ def test_another_principal_cannot_take_an_approved_acting_rule(tmp_path: Path) -
     rig = Rig(tmp_path, own_account=False)
     other_grant(rig, scopes=["observe", "watch", "act"], effects=record("grant.json")["effects"])
     rig.gateway.routine(AGENT, {"action": "propose", "rule": acting_proposal()})
+    rehearse(rig, record("rule-acting.json"))
     rig.service.put_approval(record("approval-rule.json"))
     rig.advance(1000)
     rig.gateway.tick()

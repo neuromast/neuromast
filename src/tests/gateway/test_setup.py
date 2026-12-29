@@ -13,7 +13,7 @@ from neuromast.gateway.records import errors
 from neuromast.wiring import SIM_WIRING
 
 from ..support import THING
-from .rig import AGENT, READER, SOIL, Rig, record
+from .rig import AGENT, READER, SOIL, Rig, record, rehearse
 from .test_objectives import acting_proposal
 from .test_state import basil
 
@@ -494,7 +494,8 @@ def test_recalibration_suspends_acting_rule_without_pinned_cal(tmp_path: Path, r
     proposal["inputs"][0].update(ref=ref, producer=fact["producer"], kind=fact["kind"])
     assert "cal" not in proposal["inputs"][0]
     proposal["condition"].update(op="gt", value=65000)
-    made = rig.gateway.routine(AGENT, {"action": "propose", "rule": proposal})
+    made: Any = rig.gateway.routine(AGENT, {"action": "propose", "rule": proposal})
+    rehearse(rig, made["rule"])
     approval = record("approval-rule.json")
     approval["subject_digest"] = made["digest"]
     approval["producers"] = [{"ref": ref, "producer": fact["producer"]}]

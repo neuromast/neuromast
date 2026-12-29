@@ -36,7 +36,7 @@ from neuromast.gateway.executor import Refused as Fenced
 from neuromast.gateway.gateway import Gateway
 from neuromast.gateway.records import errors, record_digest
 
-from .rig import AGENT, LAMP, Rig, record
+from .rig import AGENT, LAMP, Rig, record, rehearse
 
 RP = hashlib.sha256(b"localhost").digest()
 UP, UV, AT = 0x01, 0x04, 0x40
@@ -108,7 +108,7 @@ def ready(tmp_path: Path) -> tuple[Rig, Console, Authenticator, str]:
     owner = Authenticator(console.origin)
     console.register("code-1", owner.create(console.registration_options("code-1")))
     rule = record("rule-acting.json")
-    pending = rig.authority.ask("rule", "act", AGENT, LAMP, rule)
+    pending = rehearse(rig, rule)
     return rig, console, owner, pending
 
 

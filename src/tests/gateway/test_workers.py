@@ -8,6 +8,7 @@ import shlex
 import sys
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -95,9 +96,17 @@ def test_camera_returns_inferred_claims_and_principal_bound_expiring_evidence(
         assert "refused" in rig.gateway.evidence(READER, {"handle": handle})
         rig.service.revoke("grants", str(grant["id"]))
         assert "refused" in rig.gateway.evidence(AGENT, {"handle": handle})
-        rig.service.put_grant(grant | {"digest": record_digest(grant)})
+        rig.service.set_console_grant(
+            grant | {"revision": owner_grant["revision"] + 1, "digest": record_digest(grant)}
+        )
         rig.advance(2500)
         assert "refused" in rig.gateway.evidence(AGENT, {"handle": handle})
+        # Moving the clock back inside the lifetime cannot restore an old
+        # handle. Refuse locally before asking the worker for any bytes.
+        rig.wall.ms -= 1500
+        with patch.object(rig.gateway.evidence_store, "fetch") as fetch:
+            assert "refused" in rig.gateway.evidence(AGENT, {"handle": handle})
+            fetch.assert_not_called()
     finally:
         port.close()
 

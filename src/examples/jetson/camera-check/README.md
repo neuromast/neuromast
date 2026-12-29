@@ -17,6 +17,13 @@ The camera's microphones are never opened.
 
 ## Parts and safety
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../docs/figures/pipeline-jetson-camera-check-dark.svg">
+  <img src="../../../docs/figures/pipeline-jetson-camera-check-light.svg" alt="The camera worker discards frames after use. This scripted test uses synthetic frames and a simulated detector. It reports label counts and timing data to the gateway. The live worker uses Roboflow/rf-detr-nano." width="720">
+</picture>
+
+*The live worker uses Roboflow/rf-detr-nano under Apache-2.0. The scripted check uses synthetic frames and a simulated detector.*
+
 Use an Orin Nano Super and a Logitech C920 for the real run. The
 purpose, centre crop, mask, allowed labels and zero retention are set
 in the configuration file. For a future live run, the owner chooses

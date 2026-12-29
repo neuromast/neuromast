@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "min_interval_s": 5,
+  "devices": {
+    "pi": {"kind": "pi_zero_2w"},
+    "pot": {
+      "kind": "pico",
+      "deployment": "ram",
+      "port": "/dev/serial/by-id/REPLACE_PICO",
+      "uid": "0000000000000000",
+      "channels": {"soil": {"mode": "adc", "pin": 28}}
+    }
+  }
+}

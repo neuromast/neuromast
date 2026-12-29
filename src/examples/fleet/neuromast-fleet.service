@@ -1,0 +1,15 @@
+[Unit]
+Description=Neuromast local sensor and model supervisor
+
+[Service]
+Type=simple
+ExecStart=%h/neuromast/src/.venv/bin/neuromast fleet --home %h/.neuromast/fleet watch
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+UMask=0077
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=default.target

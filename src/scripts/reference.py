@@ -18,7 +18,9 @@ from neuromast.contract.canonical import Json as WireValue
 from neuromast.data import read_json
 from neuromast.mcp.catalogue import TOOLS, ToolSpec
 from neuromast.mcp.results import explain
+from neuromast.sim.cli import add_fixtures
 from neuromast.sim.cli import parser as sim_parser
+from scripts.recipe_catalogue import render as recipe_catalogue
 
 SRC = Path(__file__).resolve().parents[1]
 DESIGN = SRC.parent / "design" / "v0.5"
@@ -67,24 +69,30 @@ EXAMPLES: dict[str, tuple[str | None, str]] = {
 }
 
 BUILT: dict[str, str] = {
-    "nm_describe": "Built. `cal`, `recipes` and `recipe` are not returned yet, and `next` is "
-    "always `none`.",
-    "nm_observe": "Built.",
-    "nm_evidence": "Built. No shipped grant holds `evidence` yet, so neither simulator grant "
-    "lists this tool.",
+    "nm_describe": "Built. Read `next` for grant changes, camera attention, recovery and "
+    "journal warnings. It is `none` when no action is pending. An unverified journal "
+    "limits the card to diagnostics. Read `what=recipes` to find a reference guide.",
+    "nm_observe": "Built. Changes report journal writes. Expire each saved reading at "
+    "`valid_until` even if the cursor stays the same. Recheck a snapshot after a clock "
+    "correction or a gap.",
+    "nm_evidence": "Built. Neither default simulator grant lists this tool. This gateway "
+    "issues handles on fresh, authorized camera captures. The note and run-result forms "
+    "in the draft are outside this release path.",
     "nm_objective": "Built. A `wake` rule needs a route the owner registered; the simulator "
     "registers none.",
     "nm_request": "Built. `run_routine` queues an installed, approved simulated routine "
     "by exact digest and admits each write "
     "separately. A directly requested run needs fresh authenticated activity after each "
-    "wait or prior admission. Under `neuromast serve --sim` the authority shares the "
-    "server's account and refuses both direct writes and agent-requested routine runs.",
+    "wait or prior admission. Plain `neuromast serve --sim` shares the server's account "
+    "and refuses direct agent writes, renewals and agent-requested routine runs. "
+    "[Separate authority setup](../../guides/set-up-the-authority.md)",
     "nm_routine": "Built. Nothing it proposes runs until the owner approves it at the console, "
     "which `neuromast serve --sim` does not start.",
     "nm_setup": "The simulator supplies a wiring sheet and a local stop fixture. Plant "
     "calibration takes repeated `dry` and `moist` batches. The owner pairs locally.",
     "nm_artifact": "Built for the simulator. Use an owner-issued build token and the local "
-    "console to install a digest after evaluation.",
+    "console. Before installation, every output domain on the target must already be latched "
+    "with no active leases. [Simulated installation](../../troubleshooting.md#simulated-artifacts)",
 }
 """What this build does of each tool, checked against neuromast/gateway and neuromast/wiring."""
 
@@ -95,25 +103,34 @@ TOOL_ERRORS: dict[str, list[str]] = {
     "nm_observe": [
         "- `mode` `command` with a `cmd` no request or dry run was recorded with: not an error. "
         "`command` holds `refused` with `reason` `unsupported` and `field` `cmd`, and `receipt` "
-        "`rcpt:none`. Check the `cmd` you sent. A call refused for its scope is not recorded.",
+        "`rcpt:none`. Check the `cmd` you sent. The MCP scope check leaves no receipt. "
+        "The gateway checks stops separately, so a stop refusal can have a receipt.",
         "- `mode` `command` with a dry run's `cmd`: its receipt with `dry` `true`, or its "
         "refusal marked `dry`. A dry run never acts. `mode` `log` lists it as a receipt with "
         "`state` `dry`.",
-        "- `mode` `command` reads the gateway's journal and asks the device nothing. `state` "
-        "`unknown` changes only when the node reports the outcome, or when the gateway reads it "
-        "by `cmd` before the next write on that output. Read again later.",
+        "- With missing history, a command lookup may report `gap` and `command.state` "
+        "`unknown`. Keep the uncertainty even if a later sensor snapshot looks normal.",
+        "- `mode` `command` reads the recorded outcome. The gateway can update it after a "
+        "device report, readback on recovery or owner reconciliation of a native run. "
+        "Check the same `cmd` again later. "
+        "[Recover a lost reply](../../guides/recover-from-a-lost-link.md#a-request-lost-its-reply)",
     ],
     "nm_request": [
+        "- Use a fresh `cmd` for each stop. Use the local stop immediately if safety depends "
+        "on an output being off. If you look up a stop, check that the receipt matches. "
+        "`rcpt:none` cannot confirm a stop.",
         "- A lost reply: `state` `unknown` with the `cmd`, or no valid answer at all. The "
         "outcome is not confirmed. Read `nm_observe` `mode` `command` with that `cmd`. A retry "
-        "with the same `cmd` never acts twice, but read instead of retrying.",
-        "- A dry run whose reply is lost: `refused` with `reason` `fault`, `field` `reply` and "
-        "`dry` `true`, never `unknown`, because a dry run never acts. Run it again after "
-        "`retry_after_ms`.",
+        "cannot establish what the equipment actually did. Never repeat an uncertain effect.",
+        "- If the node's dry-run reply is lost, the gateway returns `refused.reason` "
+        "`fault`, `refused.field` `reply` and `refused.dry` `true`. A dry run never acts. "
+        "Repeat only the dry run after `refused.retry_after_ms`.",
+        "- For an uncertain renewal, check the original hold and ask the owner to verify "
+        "its lease. A running command alone cannot confirm an extension.",
         "- `fenced`, `field` `target`, `retry` `after_reconcile`: an earlier command on the "
         "same output is still unknown, and the node could not say what happened. The output "
-        "stays fenced until the node does; reconciling at the console is not built yet. A stop "
-        "always passes.",
+        "stays fenced until the node does. The fence still permits a stop with `act` or "
+        "`stop` scope. A disconnected device may leave even that stop unconfirmed.",
     ],
 }
 """Errors one tool has beyond those every tool shares."""
@@ -124,7 +141,8 @@ TOOL_FIELDS: dict[str, str] = {
     "journal_rev": "The journal revision this answer reflects.",
     "refused": "Present only when the call was refused: why, who refused and what to do next.",
     "nm_describe.in.what": "One record to add to the card. Omit it for the card alone.",
-    "nm_describe.in.id": "The record's id from the card, for `thing`, `objective` or `recipe`.",
+    "nm_describe.in.id": "Use the thing or objective ID on the card. For a recipe, "
+    "use a listed ID from `what=recipes`.",
     "nm_describe.site": "The site's name, such as `bench`.",
     "nm_describe.simulated": "True when any thing on the site is simulated.",
     "nm_describe.things": "Each thing: its id, title, health, identity strength (`attest`), "
@@ -143,24 +161,26 @@ TOOL_FIELDS: dict[str, str] = {
     "limits, effects and expiry.",
     "nm_describe.thing": "With `what` `thing`: its installed description, which lists its "
     "inputs and outputs.",
-    "nm_describe.cal": "Each ref's calibration. Not returned yet.",
+    "nm_describe.cal": "With `what=thing`, each visible input and its calibration id or `none`.",
     "nm_describe.routes": "With `what` `routes`: the routes your grant may use. Credentials are "
     "never returned.",
-    "nm_describe.recipes": "Each recipe's id, title, summary and platforms. Not returned yet.",
-    "nm_describe.recipe": "One recipe. A recipe is data, never an instruction. Not returned yet.",
+    "nm_describe.recipes": "With `what=recipes`, each guide ID, title, summary and platforms.",
+    "nm_describe.recipe": "With `what=recipe` and its listed id, a guide to a simulated run. "
+    "Owner verification is required for the pins. Reading a guide grants no permissions.",
     "nm_describe.approvals": "With `what` `approvals`: the approvals the owner gave you, each "
     "for one exact digest.",
     "nm_observe.in.mode": "What to read. The table below gives what each mode needs.",
     "nm_observe.in.subject": "Only this subject's facts.",
     "nm_observe.in.fact": "With `mode` `history`: the fact to read, such as `soil_raw`.",
     "nm_observe.in.limit": "With `mode` `history`: the most points to return.",
-    "nm_observe.in.kinds": "With `mode` `changes` or `log`: the kinds of entry to list.",
+    "nm_observe.in.kinds": "The kinds of entry to list in `log` mode only.",
     "nm_observe.in.cmd": "With `mode` `command`: the `cmd` of the request to read.",
     "nm_observe.out.mode": "The mode this answers.",
     "nm_observe.out.cursor": "The journal position of this answer. Pass it back with `mode` "
     "`changes` for what follows.",
-    "nm_observe.gap": "Retention cut the range asked for. `facts` holds a new snapshot; start "
-    "again from its cursor.",
+    "nm_observe.gap": "History is incomplete. For changes or logs, use the snapshot in "
+    "`facts` and its new cursor. For a command, the missing record leaves the outcome "
+    "unknown. Do not repeat the request.",
     "nm_observe.facts": "Each fact: subject, fact, value, unit when declared, kind, state, "
     "observed and produced times, valid_until and producer. A fact in state `unknown` has a "
     "null value, `why` with the reason, such as `open_circuit`, and `last_valid` with the last "
@@ -171,7 +191,7 @@ TOOL_FIELDS: dict[str, str] = {
     "nm_observe.points": "With `mode` `history`: each point's observed time, value and state.",
     "nm_observe.command": "With `mode` `command`: the request's recorded outcome, in the shape "
     "`nm_request` returns.",
-    "nm_evidence.in.handle": "The evidence handle, from a note's evidence or a request's result.",
+    "nm_evidence.in.handle": "Your evidence handle from a fresh capture fact.",
     "nm_evidence.out.handle": "The handle you asked for.",
     "nm_evidence.media": "The media type of the bytes.",
     "nm_evidence.bytes": "The size of the bytes.",
@@ -185,7 +205,8 @@ TOOL_FIELDS: dict[str, str] = {
     "nm_objective.in.rules": "With `propose`: the objective's notify rules. A notify rule names "
     "no operation and no target.",
     "nm_objective.in.id": "The `obj:` or `rule:` id the record was proposed with.",
-    "nm_objective.in.digest": "With `arm`: the digest `test` returned for this record.",
+    "nm_objective.in.digest": "Use the current objective digest from `propose` or `status` "
+    "for an objective. For a rule, use the rule digest after a passing `test`.",
     "nm_objective.out.id": "The record this answers for.",
     "nm_objective.out.digest": "The record's digest; `arm` needs it.",
     "nm_objective.state": "The record's state after this action.",
@@ -200,16 +221,19 @@ TOOL_FIELDS: dict[str, str] = {
     "nm_request.in.target": "With `dry_run` or `request`: the thing id and output ref, from "
     "`nm_describe`.",
     "nm_request.in.args": "The effect's arguments, with the unit in each name, such as `for_ms`.",
-    "nm_request.in.cmd": "Your name for this one effect. Use a new one for each new request.",
+    "nm_request.in.cmd": "Use the live hold's original `cmd` for `renew`. Give each dry run, "
+    "new effect, routine run and stop its own fresh `cmd`.",
     "nm_request.in.objective": "The objective this request serves, if any.",
     "nm_request.in.occurrence": "The note occurrence this request answers, if any.",
     "nm_request.in.routine": "With `run_routine`: the installed artifact ID from `nm_artifact`.",
     "nm_request.in.digest": "With `run_routine`: the exact digest of the installed routine bytes.",
     "nm_request.in.inputs": "With `run_routine`: input overrides inside the approved ranges.",
-    "nm_request.in.scope": "With `stop`: `<thing>/<domain>`, or `<thing>/all` for every output.",
+    "nm_request.in.scope": "With `stop`, use `<thing>/<domain>` with its `nm:stop` "
+    "domain, or `<thing>/all` for every output.",
     "nm_request.out.cmd": "The `cmd` this answers for.",
     "nm_request.out.state": "The command's state, or the stop's: `safe`, `stopping` or "
-    "`not_reached`. `unknown` means the reply was lost.",
+    "`not_reached`. An `unknown` command lacks a confirmed outcome. If a stop is refused "
+    "or unconfirmed, including `stopping`, use the local stop immediately.",
     "nm_request.basis": "How the state is known: the controller's report, a read-back, the "
     "instrument's record, or witnessed by the gateway. `unknown` has none.",
     "nm_request.latched": "With `stop`: whether the device latched the stop.",
@@ -226,8 +250,9 @@ TOOL_FIELDS: dict[str, str] = {
     "nm_request.result": "A native result, with an evidence handle for its bytes. Not returned "
     "yet.",
     "nm_request.task": "An MCP Task for a long run. Not returned yet.",
-    "nm_routine.in.rule": "With `propose`: an acting rule. Arming it needs the owner's approval "
-    "of its digest at the console.",
+    "nm_routine.in.rule": "The acting rule to propose. A rule with measured inputs that may "
+    "move away from safety must pass `test` over usable history before the owner approves "
+    "its exact digest at the console.",
     "nm_routine.in.routine": "With `propose`: a routine, a short fixed list of steps.",
     "nm_routine.in.id": "The `rule:` or `routine:` id, from `propose` or `list`.",
     "nm_routine.in.digest": "The digest the record was tested or approved at.",
@@ -243,8 +268,8 @@ TOOL_FIELDS: dict[str, str] = {
     "nm_routine.routines": "With `list`: your routines.",
     "nm_routine.approval": "The console approval's id, once the owner approved.",
     "nm_routine.out.tuned": "The values now in force.",
-    "nm_routine.replay": "With `test`: the replay window, samples, how often the rule would "
-    "have fired, whether it passed, and `arm_mode`.",
+    "nm_routine.replay": "The inhibited `test` result includes the replay window, sample and "
+    "firing counts, `would_exceed_budget`, `outputs_inhibited`, `passed` and any reasons.",
     "nm_setup.in.thing": "The thing id, from `candidates` or `nm_describe`.",
     "nm_setup.in.step": "With `check`, defaults to `health`.",
     "nm_setup.in.ref": "The input to calibrate, such as `soil_raw`.",
@@ -293,13 +318,24 @@ DEVICE_FIELDS: dict[str, str] = {
     "boot": "One power-up of the node. Admissions die with it.",
     "tick": "Milliseconds on the node's clock since boot; it wraps at 2^32.",
     "rev": "The node's control revision. A decision made against an earlier one is refused.",
-    "cmd": "One intended effect, chosen by the gateway and journalled before dispatch.",
-    "ref": "An input or output name from the manifest, such as `lamp`.",
+    "cmd": "The gateway's identifier for one intended effect.",
+    "write.params.cmd": "Use a fresh ID for each write or dry run. The gateway journals a live "
+    "write before dispatch. A dry run records a receipt afterward.",
+    "write.params_stdio.cmd": "Use a fresh ID for each write or dry run. The gateway journals a "
+    "live write before dispatch. A dry run records a receipt afterward.",
+    "ref": "An output name from the manifest, such as `lamp`.",
+    "renew.params.ref": "The output with the active hold.",
+    "renew.params.cmd": "The command ID of that hold.",
+    "renew.result.cmd": "The command ID of the extended hold.",
+    "renew.params.auth": "The authority service's tag over the renewal.",
     "refs": "The input and output names.",
     "read.params.refs": "The names to read.",
     "seq": "The sample's order within this boot.",
     "unknown": "Each name the node could not read now, with a reason, such as `open_circuit`.",
     "state": "The command's state.",
+    "stop.params.cmd": "The stop's command ID. The gateway sends the stop before "
+    "recording a receipt.",
+    "stop.result.cmd": "The command ID of the stop this answers.",
     "stop.result.state": "Whether the domain is `safe`, still `stopping`, or `not_reached`.",
     "basis": "How the state is known: the controller's report (`reported`), a sensor on the "
     "load (`read_back`) or the instrument's record (`native`). `unknown` has none.",
@@ -317,7 +353,7 @@ DEVICE_FIELDS: dict[str, str] = {
     "window_ms": "Time left in the pairing window; 0 when shut.",
     "thing": "The thing id, `urn:nm:thing:` and 16 hex characters.",
     "args": "The effect's arguments: at most 8, with the unit in each name, such as `for_ms`.",
-    "dry": "True for a dry run: the checks without the commit, with nothing recorded.",
+    "dry": "The node checks the request without committing an effect or recording the command.",
     "adm": "The admission from `challenge`: its `nonce` and `end`.",
     "auth": "The authority service's tag over the write, under the authority key.",
     "until": "The tick at which a pulse ends.",
@@ -343,7 +379,7 @@ DEVICE_FIELDS: dict[str, str] = {
     "proof": "A tag under the authority key, which the driver host cannot forge.",
     "pair.result.proof": "A tag under the new link key over the model, firmware and manifest. "
     "It shows the node holds the secret.",
-    "ttl_ms": "The admission length wanted, at most the sheet's `max_window_ms`.",
+    "ttl_ms": "The requested duration. The node caps it at the sheet's `max_window_ms`.",
     "nonce": "A fresh one-time nonce for this admission.",
     "now": "The node's tick when it issued the admission.",
     "end": "The tick at which the admission ends. A write delayed past it gains nothing.",
@@ -374,6 +410,59 @@ METHODS: dict[str, str] = {
     "event": "Report a command state change, the end of a hold, a local stop or a fault.",
 }
 """One sentence per device operation, from design/v0.5/DEVICE-CONTRACT.md sections 2.2 and 2.3."""
+
+DEVICE_NOTES = {
+    "pair.params": "Pairing requires the owner's approval and a physical pairing window. "
+    "The authority service needs exclusive access to the serial port. Keep the secret out of "
+    "the driver host, queues and logs. If the window is closed or the device is already "
+    "paired, stop and ask the owner to check the installation. "
+    "[Pair and check](../../guides/add-a-sensor-board.md#pair-and-check)",
+    "hello.result": "The session stays pending until the first valid frame under the new "
+    "session keys. The `stdio` form below uses no nonces.",
+    "describe.probe_result": "A paired reply requires `thing`. An unpaired reply requires "
+    "`manifest` and `window_ms`.",
+    "read.params": "Choose one lookup. Send `refs` for inputs, `cmd` for a command or "
+    "`handle` with `part` for a capture chunk.",
+    "read.result": "A command requires `basis` unless its state is `unknown`, when it must "
+    "omit `basis`. Never repeat an uncertain effect. "
+    "[Recover a lost reply](../../guides/recover-from-a-lost-link.md#a-request-lost-its-reply)",
+    "challenge.params": "Only an output can receive an admission. The node checks its "
+    "inhibitions and stop latch first. The `stdio` form omits `an` and `proof`.",
+    "write.params": "A live write requires both `adm` and `auth` from the authority service. "
+    "For a dry run send `dry` set to true and omit both. Only a dry run of a hold can "
+    "include `ttl_ms`.",
+    "write.params_stdio": "On the authority service's private pipe, always omit `auth`. "
+    "A live write requires `adm`. A dry run requires `dry` set to true without `adm`. "
+    "Only a dry run of a hold can include `ttl_ms`. "
+    "[Output adapter setup](../../guides/add-an-instrument-adapter.md"
+    "#run-output-drivers-under-the-authority-service)",
+    "write.result": "A finished command requires `basis`. Omit it for `accepted` or "
+    "`running`. After a missing reply, [read the original command](read.md). "
+    "Never repeat an uncertain effect.",
+    "renew.params": "Get a fresh [challenge](challenge.md) for the same `ref` and `cmd` "
+    "as the live hold. The new deadline must extend the lease within the device limits.",
+    "renew.result": "If the reply is missing, check the boot and the hold's `lease_end` in "
+    "[health](health.md) against the intended extension. Keep an uncertain result unresolved. "
+    "Use the local stop immediately if safety depends on the output being off.",
+    "stop.params": "An authenticated session can stop without an admission. Give each stop "
+    "a fresh `cmd`. If the stop is refused, still stopping or unconfirmed, "
+    "use the local stop immediately. Verify the equipment locally. "
+    "[Stop checks in simulation](../../safety.md#local-stop)",
+    "event.params": "A command event requires `cmd` and `state`. A lease event also needs "
+    "`why` and `rev`. Both require `basis` unless the state is `unknown`, when they must "
+    "omit it. A stop requires `scope`, `latched` and `rev`. A fault requires `fault`. "
+    "Check a missing event with [health](health.md) or [read by command](read.md).",
+    "report.params": "A missing reading belongs in `unknown` with a reason. After a gap, "
+    "[read the current refs](read.md) and keep prior values as history.",
+}
+"""Conditional fields and operating limits from the device contract, sections 2, 3, 4 and 7."""
+
+OUTPUT_SAFETY = (
+    "**Simulated checks only.** Before hardware acts on model output, verify a local stop "
+    "that works offline, a safe state on agent or provider loss and limits enforced by the "
+    "device or an independent controller. The owner must approve each agent-written routine "
+    "locally before it runs. [Safety requirements](../../safety.md#four-safety-requirements)"
+)
 
 Json = dict[str, Any]
 Describe = Callable[[str, Json], str]
@@ -433,7 +522,8 @@ def allowed(schema: Json) -> str:
         if word in schema:
             parts.append(f"{word} {schema[word]}")
     if "pattern" in schema:
-        parts.append(code(schema["pattern"]))
+        pattern = str(schema["pattern"])
+        parts.append("See pattern below" if "|" in pattern else code(pattern))
     return ", ".join(parts)
 
 
@@ -473,14 +563,21 @@ def properties(schema: Json, describe: Describe) -> list[str]:
         return ["No members."]
     required = set(cast(list[str], schema.get("required", [])))
     rows = ["| Name | Type | Required | Allowed | Description |", "|---|---|---|---|---|"]
+    patterns: list[str] = []
     for name, raw in found.items():
         prop = cast(Json, raw) if isinstance(raw, dict) else {}
+        # Some table renderers keep the pipe escape, turning alternation into a literal pipe.
+        pattern = str(prop.get("pattern", ""))
+        if "|" in pattern:
+            patterns.append(f"- The scripted pattern for {code(name)} is {code(pattern)}.")
         bounds = allowed(prop)
         description = describe(name, prop)
         if re.search(r"\d", bounds + description):
             description = f"Scripted schema. {description}".rstrip()
         words = [code(name), kind(prop), "yes" if name in required else "", bounds, description]
         rows.append("| " + " | ".join(cell(w) for w in words) + " |")
+    if patterns:
+        rows += ["", *patterns]
     return rows
 
 
@@ -547,7 +644,12 @@ def tool_errors(spec: ToolSpec) -> list[str]:
         "[refusal codes](../refusals.md).",
     ]
     if spec.name != "nm_request":
-        if spec.annotations.read_only_hint:
+        if spec.name == "nm_evidence":
+            lost = (
+                "A successful release leaves a retrieval entry in the journal. Check the "
+                "grant and expiry before repeating the read."
+            )
+        elif spec.annotations.read_only_hint:
             lost = "This tool changes nothing, so call it again."
         else:
             lost = "It confirms nothing: read the record's `status` before you call again."
@@ -570,7 +672,14 @@ def tool_page(spec: ToolSpec) -> str:
     description = re.sub(
         r"such as (for_ms \d+ to \d+ ms)", r"such as the scripted bound \1", spec.description
     )
+    # A tool description is plain text. Keep an entire placeholder such as
+    # <thing>/<ref> or value:<name> together, or Markdown treats it as HTML.
+    description = re.sub(
+        r"(?:\w+:)?<\w+>(?:/(?:<\w+>|\w+))*", lambda match: code(match[0]), description
+    )
     lines += [f"| In this build | {BUILT[spec.name]} |", "", "## Summary", "", description]
+    if spec.name in ("nm_request", "nm_routine"):
+        lines += ["", OUTPUT_SAFETY]
     for heading, direction, schema in (
         ("Parameters", "in", spec.input_schema),
         ("Results", "out", spec.output_schema),
@@ -605,7 +714,9 @@ def tool_page(spec: ToolSpec) -> str:
 
 
 def bindings(method: str) -> str:
-    """The bindings whose message schema lists this method."""
+    """Apply the contract's serial-only pairing rule before the shared message envelope."""
+    if method == "pair":
+        return "serial only"
     found: list[str] = []
     for name, label in (("message", "serial, tcp and mqtt"), ("message-stdio", "stdio")):
         defs = cast(Json, read_json(f"schemas/{name}.schema.json")["$defs"])
@@ -623,25 +734,35 @@ def device_page(method: str, defs: Json) -> str:
     lines = [f"# {method}", "", METHODS[method], "", NOTE, ""]
     lines += ["## Declaration", "", "| Field | Value |", "|---|---|"]
     direction = "Notification, node to gateway" if notification else "Request, gateway to node"
-    lines += [f"| Kind | {direction} |", f"| Bindings | {bindings(method)} |"]
+    lines += [f"| Kind | {direction} |", f"| Draft bindings | {bindings(method)} |"]
     lines.append(f"| Definitions | {', '.join(code(n) for n in names)} in `methods.schema.json` |")
+    if method in ("write", "renew"):
+        lines += ["", OUTPUT_SAFETY]
     for heading, part in (("Parameters", ".params"), ("Results", "result")):
         chosen = [n for n in names if part in n]
         lines += ["", f"## {heading}"] if chosen else []
         for name in chosen:
             lines += ["", f"### {name}", ""]
-            description = cast(Json, defs[name]).get("description")
+            schema = cast(Json, defs[name])
+            description = schema.get("description")
             lines += [plain(str(description)), ""] if description else []
+            if name in DEVICE_NOTES:
+                lines += [DEVICE_NOTES[name], ""]
+            if name == "write.params_stdio":
+                # Both branches forbid auth even though the shared properties list includes it.
+                fields = dict(schema["properties"])
+                fields.pop("auth", None)
+                schema = schema | {"properties": fields}
             keys = [name.removesuffix("_stdio") + ".{}", "{}"]
-            lines += members(cast(Json, defs[name]), defs, describer(defs, DEVICE_FIELDS, keys))
+            lines += members(schema, defs, describer(defs, DEVICE_FIELDS, keys))
     lines += ["", "## Errors", ""]
     lines += [
         "- A refusal uses the scripted JSON-RPC error code `-32000` with `data` in "
         "`refusal.schema.json`. It "
         "always names `reason`, `enforcer` and `retry`; a refusal for a bound also names "
         "`field`, `value` and `bound`. See [refusal codes](../refusals.md).",
-        "- Other errors use JSON-RPC 2.0 codes. An error's `id` is null only when a parse "
-        "error hid the request id.",
+        "- Other errors use JSON-RPC 2.0 codes. The node can return a null `id` when "
+        "it cannot parse the request or the request has no valid ID.",
     ]
     if notification:
         lines[-2:] = ["- A notification has no reply and no error."]
@@ -670,6 +791,12 @@ def index_page() -> str:
     ]
     lines += [""]
     lines += [NOTE, "", "## MCP tools", ""]
+    lines += [
+        "[Fleet tools for sensor programs and local models](fleet.md)",
+        "",
+        "The gateway exposes the following tools according to the current grant.",
+        "",
+    ]
     lines += [f"- [{s.name}](tools/{s.name}.md): {SUMMARIES[s.name]}" for s in TOOLS]
     lines += ["", "## Device operations", ""]
     lines += [f"- [{m}](device/{m}.md): {summary}" for m, summary in METHODS.items()]
@@ -713,6 +840,11 @@ def cli_sections(
     formatter = argparse.HelpFormatter(command)
     children: dict[str, argparse.ArgumentParser] = {}
     purposes: dict[str, str] = {}
+    fixtures: set[str] = set()
+    if command in {"neuromast serve", "neuromast sim"}:
+        inputs = argparse.ArgumentParser(add_help=False)
+        add_fixtures(inputs)
+        fixtures = set(vars(inputs.parse_args([])))
     # argparse exposes help formatting publicly but only stores the parser tree as actions.
     for action in parser._actions:  # pyright: ignore[reportPrivateUsage]
         if isinstance(action, argparse._SubParsersAction):  # pyright: ignore[reportPrivateUsage]
@@ -727,15 +859,80 @@ def cli_sections(
         invocation = formatter._format_action_invocation(action)  # pyright: ignore[reportPrivateUsage]
         help_text = action.help or ""
         help_text = ". ".join(plain(part.strip()) for part in help_text.split(";"))
-        if re.search(r"(?<![\w.])\d", help_text):
-            help_text = f"Scripted settings. {help_text}"
-        lines.append(f"| {cell(code(invocation))} | {cell(help_text)} |")
+        if action.dest in fixtures:
+            mode = " for `--sim`" if command == "neuromast serve" else ""
+            help_text = f"Scripted input{mode}. {help_text}"
+        label = code(invocation)
+        metavar = action.metavar
+        if isinstance(metavar, str) and "|" in metavar:
+            label = " or ".join(code(invocation.replace(metavar, v)) for v in metavar.split("|"))
+        lines.append(f"| {cell(label)} | {cell(help_text)} |")
     lines.append("")
     for name, child in children.items():
         if command == "neuromast" and name == "sim":
             child = sim_parser()  # neuromast sim execs the standalone entry point.
+        if command == "neuromast" and name == "agent":
+            from neuromast.agent.cli import agent_parser
+
+            child = agent_parser()
+        if command == "neuromast" and name == "fleet":
+            from neuromast.fleet.cli import fleet_parser
+
+            child = fleet_parser()
         lines += cli_sections(child, f"{command} {name}", purposes.get(name))
     return lines
+
+
+def fleet_page() -> str:
+    """Read parameters and minimum access from exactly the catalogue served over stdio."""
+    from neuromast.fleet.server import PREFIX, PROPOSE, READ_ONLY
+    from neuromast.fleet.server import TOOLS as fleet_tools
+
+    lines = [
+        "# Fleet tools",
+        "",
+        "Look up the MCP arguments and minimum access for a sensor program or local model.",
+        "",
+        "Generated by `scripts/generate` from the fleet tool catalogue and input schemas.",
+        "",
+        "Start with `nm_fleet_inventory` and `nm_fleet_status`. Calls take named arguments.",
+        "Read access is the default. Proposal access adds staging and checks. Operating access",
+        "adds approved changes and the sampling stop. The owner controls the access level",
+        "at startup and approves a revision in a different, local operation.",
+        "",
+        "| Tool | Minimum access | Required | Optional |",
+        "|---|---|---|---|",
+    ]
+    for name, (schema, _) in fleet_tools.items():
+        access = "read" if name in READ_ONLY else "propose" if name in PROPOSE else "operate"
+        required = [code(k) for k, v in schema.model_fields.items() if v.is_required()]
+        optional = [code(k) for k, v in schema.model_fields.items() if not v.is_required()]
+        lines.append(
+            f"| [`{PREFIX}{name}`](#{name}) | {access} | "
+            f"{', '.join(required) or 'None'} | {', '.join(optional) or 'None'} |"
+        )
+    lines += [
+        "",
+        "Use `if_state` on every change that accepts it. A switch after the first deployment",
+        "requires it. An exact retry returns the original receipt without sampling again.",
+        "A missing receipt leaves the outcome unknown. Never retry with a new state ID",
+        "just to clear a refusal. Check the current revision and show the owner any change.",
+        "",
+        "For an input schema, use MCP `tools/list`. For the complete program or inventory",
+        "schema, use `neuromast fleet schema program` or `neuromast fleet schema site`.",
+    ]
+    for name, (_, description) in fleet_tools.items():
+        lines += ["", "## " + name.capitalize(), "", description]
+        if name == "history":
+            lines += ["", "Use at most one of `after`, `receipt` and `report` in each call."]
+    lines += [
+        "",
+        "[Plan a program](../guides/edge-fleet.md) · "
+        "[Operate and recover](../guides/operate-a-site.md)",
+        "",
+        REFERENCE_LINKS,
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def cli_page() -> str:
@@ -747,9 +944,13 @@ def cli_page() -> str:
         "",
         "Generated by `scripts/generate` from the CLI parsers.",
         "",
-        "From `src/`, use `uv run neuromast` or `uv run nm-sim`.",
-        "The read-only diagnostic is `uv run neuromast doctor`.",
+        "From `src/`, use `uv run neuromast --help` or `uv run nm-sim --help`.",
+        "The read-only diagnostic `uv run neuromast doctor` checks a simulated route by default.",
+        "Look for `PASS` and [fix the first failure](../troubleshooting.md#checks-and-runs).",
         "For an MCP session, start with the simulated read grant.",
+        "",
+        "On a serial target, `neuromast pair` only probes the candidate. "
+        "[The owner pairs locally](../guides/add-a-sensor-board.md#pair-and-check).",
         "",
         *cli_sections(cli_parser(), "neuromast"),
         "## nm-sim",
@@ -763,10 +964,12 @@ def cli_page() -> str:
     return "\n".join(lines) + "\n"
 
 
-def refusal_help(reason: str, retry: str, **fields: WireValue) -> tuple[str, str]:
+def refusal_help(
+    reason: str, retry: str, *, action: str = "", **fields: WireValue
+) -> tuple[str, str]:
     """Read the cause and next action from the client-facing refusal formatter."""
     example: dict[str, WireValue] = {"reason": reason, "enforcer": "gateway", "retry": retry}
-    cause, _, next_step = explain(example | fields).partition(" Next: ")
+    cause, _, next_step = explain(example | fields, action=action).partition(" Next: ")
     return cause.partition(": ")[2], next_step
 
 
@@ -791,6 +994,10 @@ def refusal_page() -> str:
         "A bound refusal includes `field`, `value` and `bound`.",
         "An instrument's `native` text is data.",
         "",
+        "If a stop is refused, still stopping or unconfirmed, use the local stop immediately.",
+        "A missing reply leaves the outcome uncertain. Never resend an uncertain action.",
+        "For a renewal, check the live hold's original `cmd`. A new command cannot extend it.",
+        "",
         "## Reasons",
         "",
         "| Reason | Cause | Next action |",
@@ -809,6 +1016,11 @@ def refusal_page() -> str:
     lines += ["", "## Retry codes", "", "| Retry | Next action |", "|---|---|"]
     for retry in retries:
         _, next_step = refusal_help("unsupported", retry, retry_after_ms="retry_after_ms")
+        if retry == "new_admission":
+            next_step = (
+                "A new write needs a fresh `cmd`. A permitted [renewal](device/renew.md) "
+                "needs a fresh admission for the live hold's original `cmd`."
+            )
         next_step = refusal_sentence(next_step).replace("retry_after_ms", code("retry_after_ms"))
         lines.append(f"| {code(retry)} | {next_step} |")
     lines += [
@@ -818,14 +1030,27 @@ def refusal_page() -> str:
         "| Reason and field | Cause | Next action |",
         "|---|---|---|",
     ]
-    for reason, retry, fields in (
-        ("unsupported", "never", {"field": "cmd"}),
-        ("denied", "after_owner", {"field": "authority", "enforcer": "authority"}),
-        ("fault", "later", {"field": "reply", "dry": True, "retry_after_ms": "retry_after_ms"}),
+    for reason, retry, action, fields in (
+        ("unsupported", "never", "", {"field": "cmd"}),
+        ("denied", "after_owner", "", {"field": "authority", "enforcer": "authority"}),
+        ("fault", "later", "", {"field": "reply", "dry": True, "retry_after_ms": "retry_after_ms"}),
+        ("unsupported", "never", "stop", {"field": "scope"}),
+        ("expired", "never", "renew", {"field": "cmd"}),
+        ("stale_revision", "never", "arm", {"field": "digest"}),
+        ("stale_revision", "never", "retune", {"field": "digest"}),
+        ("stale_revision", "after_owner", "run_routine", {"field": "digest"}),
+        ("prereq", "never", "arm", {"field": "replay"}),
+        ("prereq", "later", "resume", {"field": "health", "retry_after_ms": "retry_after_ms"}),
+        ("prereq", "later", "", {"field": "gateway_recovery"}),
+        ("prereq", "after_owner", "", {"field": "restart_supervision"}),
+        ("fault", "after_owner", "", {"field": "journal_integrity"}),
+        ("fault", "after_owner", "", {"field": "journal_retention"}),
     ):
-        cause, next_step = refusal_help(reason, retry, **fields)
+        cause, next_step = refusal_help(reason, retry, action=action, **fields)
         next_step = refusal_sentence(next_step).replace("retry_after_ms", code("retry_after_ms"))
         label = f"{code(reason)} / {code(fields['field'])}"
+        if action:
+            label += f" with {code(action)}"
         lines.append(f"| {label} | {refusal_sentence(cause)} | {next_step} |")
     lines += [
         "",
@@ -905,6 +1130,7 @@ def reference(packaged: dict[Path, bytes]) -> dict[Path, bytes]:
     pages = {
         REFERENCE / "index.md": index_page(),
         REFERENCE / "cli.md": cli_page(),
+        REFERENCE / "fleet.md": fleet_page(),
         REFERENCE / "refusals.md": refusal_page(),
         REFERENCE / "capabilities.md": capability_page(capabilities),
     }
@@ -967,6 +1193,7 @@ def plan() -> tuple[dict[Path, bytes], set[Path]]:
     """What to write and what to remove."""
     packaged = copies()
     wanted = packaged | reference(packaged)
+    wanted[DATA.parent / "recipes.json"] = recipe_catalogue(SRC)
     stale = present([REFERENCE], ".md") - set(wanted)
     if DESIGN.is_dir():
         stale |= present(DATA / folder for folder in COPIED) - set(wanted)

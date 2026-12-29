@@ -1,0 +1,12 @@
+{
+  "program": {
+    "version": 1,
+    "name": "zero_memory",
+    "interval_s": 60,
+    "steps": {
+      "memory": {"op": "read", "device": "host", "channel": "memory_available_mib"},
+      "uptime": {"op": "read", "device": "host", "channel": "uptime_s"},
+      "low_memory": {"op": "threshold", "source": "memory", "test": "below", "value": 64}
+    }
+  }
+}

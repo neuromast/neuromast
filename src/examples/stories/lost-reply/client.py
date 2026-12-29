@@ -32,6 +32,7 @@ async def main(folder: Path) -> None:
         # 2. Never send it again. Read its recorded outcome by cmd.
         first: Any = await client.command("basil-blink-1")
         assert first["state"] == "unknown"
+        assert first["receipt"] == sent["receipt"] != "rcpt:none"
         print("nm_observe mode=command:", first["state"], first["receipt"])
 
         # 3. The node reports the pulse's end itself. Read again until that is recorded.
@@ -40,6 +41,7 @@ async def main(folder: Path) -> None:
             while later["state"] in ("unknown", "running"):
                 await anyio.sleep(0.5)
                 later = await client.command("basil-blink-1")
+                assert later["receipt"] == sent["receipt"]
         assert (later["state"], later["basis"]) == ("completed", "reported")
         print("nm_observe mode=command:", later["state"], later["basis"], later["receipt"])
 

@@ -4,6 +4,12 @@ Report a vulnerability in Neuromast privately, and tell us what a model, agent o
 
 The default simulator runs locally with read-only access. Device pairing, writes and stops have been tested in simulation. See the [hardware status](src/docs/status.md).
 
+The optional [fleet server](src/docs/guides/operate-a-site.md) uses local stdio. Its default access lets a client inspect the whole site's inventory, plans, readings and history. Use separate homes for groups with different read permissions. Proposal access can also store a plan, check local dependencies and replay scripted data. Operation access adds deployment, sampling, rollback and stop. Only the owner can approve a revision locally.
+
+Keep the site, approvals, adapter executables and service account outside an agent's filesystem and shell access. A state ID guards against stale requests. It is public to the site's clients and grants no authority. After an interrupted action, look up its receipt before asking the owner to resolve the outcome.
+
+A deployment can interrupt a dedicated sensor board's REPL, install a boot sampler with explicit opt-in and load local models. The USB sampler assumes physical control of the cable. A board UID can catch a wiring mix-up but cannot authenticate a board. Use the authenticated gateway for paired devices and actuator requests. Stopping a fleet ends sampling. It does not switch off a connected load.
+
 ## Report privately
 
 Use GitHub's private vulnerability reporting. Open the repository's **Security** tab, choose **Report a vulnerability**, and fill in the form. Only the maintainers see the report.

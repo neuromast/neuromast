@@ -10,12 +10,13 @@ import os
 import selectors
 import socket
 import subprocess
-import sys
 import tempfile
 import time
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast
+
+from neuromast.interpreter import module as python_module
 
 from ..contract.messages import Error, Notification, Result, decode
 from .driver_host import Reply
@@ -102,9 +103,7 @@ class ChildProcess(UnixSocket):
             else Path(cast(tempfile.TemporaryDirectory[str], self._temp).name) / "rpc"
         )
         super().__init__(path, uid)
-        command = [
-            sys.executable,
-            "-m",
+        command = python_module(
             "neuromast.gateway.authority",
             "--db",
             str(db.absolute()),
@@ -112,14 +111,18 @@ class ChildProcess(UnixSocket):
             str(path.absolute()),
             "--gateway-uid",
             str(uid),
-        ]
+            "--parent-pipe",
+            "temporary" if self._temp is not None else "provided",
+        )
         try:
             self.process = subprocess.Popen(
                 command,
-                stdin=subprocess.DEVNULL,
+                # The gateway is the sole writer. Death of the gateway also
+                # closes this descriptor when no Python cleanup can run.
+                stdin=subprocess.PIPE,
                 stdout=subprocess.DEVNULL,
             )
-        except OSError:
+        except BaseException:
             if self._temp is not None:
                 self._temp.cleanup()
             raise
@@ -136,14 +139,14 @@ class ChildProcess(UnixSocket):
                         raise ConnectionError("authority service failed to start") from None
                     with contextlib.suppress(subprocess.TimeoutExpired):
                         self.process.wait(timeout=0.05)
-        except (OSError, ValueError):
+        except BaseException:
             self.close()
             raise
 
     def close(self) -> None:
         """End the service and remove its private socket directory."""
-        if self.process.poll() is None:
-            self.process.terminate()
+        if self.process.stdin is not None:
+            self.process.stdin.close()
         try:
             self.process.wait(timeout=5)
         except subprocess.TimeoutExpired:
@@ -167,6 +170,40 @@ class AuthorityClient:
             raise PermissionError("authority hello differs from its socket peer UID")
         mine = os.geteuid() if gateway_uid is None else gateway_uid
         self.account: Account = "shared_account" if hello["uid"] == mine else "own_account"
+        self.generation: str | None = None
+
+    def start_gateway(self, things: list[str], interrupted: list[str]) -> tuple[str, set[str]]:
+        """Rotate supervision for these installations. The authority chooses the generation."""
+        answer = self.transport.call(
+            {"op": "gateway_start", "things": things, "interrupted": interrupted}
+        )
+        if not answer.get("generation"):
+            raise ConnectionError("the authority service must support gateway recovery")
+        self.generation = str(answer["generation"])
+        return self.generation, set(answer["recovering"])
+
+    def recovered(self, generation: str, key: str) -> bool:
+        """Report completed readback. This cannot supply supervisory evidence."""
+        return (
+            self.transport.call(
+                {"op": "recovered", "generation": generation, "budget_key": key}
+            ).get("ready")
+            is True
+        )
+
+    def supervised(self, generation: str, principal: str, target: str) -> bool:
+        """Ask whether the authority has fresh local confirmation for a recovered output."""
+        return (
+            self.transport.call(
+                {
+                    "op": "supervised",
+                    "generation": generation,
+                    "principal": principal,
+                    "target": target,
+                }
+            ).get("confirmed")
+            is True
+        )
 
     def adapter(self, thing: str) -> "AdapterSession":
         """Read or stop an output adapter through its authority-owned session."""
@@ -212,6 +249,8 @@ class AuthorityClient:
         record: object,
         *,
         replay: Mapping[str, object] | None = None,
+        replay_rev: int | None = None,
+        replay_entry: str | None = None,
         evaluation: object = None,
         data: str | None = None,
     ) -> str:
@@ -228,10 +267,18 @@ class AuthorityClient:
             message["data"] = data
         if replay is not None:
             message["replay"] = replay
+            if replay_rev is not None and replay_entry is not None:
+                message["replay_rev"] = replay_rev
+                message["replay_entry"] = replay_entry
         answer = self.transport.call(message | {"target": target, "record": record})
         if "pending" not in answer:
             raise ValueError("the authority refused the approval request")
         return str(answer["pending"])
+
+    def rule_replay(self, approval: str) -> dict[str, Any] | None:
+        """The inhibited rehearsal reviewed with this specific approval, if any."""
+        reply = self.transport.call({"op": "rule_replay", "approval": approval})
+        return cast(dict[str, Any] | None, reply.get("review"))
 
     def routine_start(
         self,
@@ -273,7 +320,7 @@ class AuthorityClient:
 
     def begin(self, request: Mapping[str, object]) -> dict[str, Any]:
         """Ask for a challenge for one command; the service runs its own checks first."""
-        return self.transport.call({"op": "begin", **request})
+        return self.transport.call({"generation": self.generation, **request, "op": "begin"})
 
     def sign(self, cmd: str, result: Mapping[str, object]) -> dict[str, Any]:
         """Hand back the node's challenge result; get `adm` and `auth`, or a refusal."""

@@ -1,0 +1,521 @@
+{
+  "recipes": [
+    {
+      "id": "recipe:parts-to-paired-device",
+      "title": "Turn a bag of parts into a paired, read-only device",
+      "summary": "Simulated exercise. Build a read-only Pico bundle, replay the device contract, and pair a board that matches the bundle you reviewed. Bench verification pending.",
+      "platforms": [
+        "pico"
+      ]
+    },
+    {
+      "id": "recipe:soil-unplug",
+      "title": "Catch an unplugged soil probe and recover it",
+      "summary": "Simulated exercise. Show that a disconnected soil probe reads unknown beside its last good value, and reads fresh again once reconnected. Bench verification pending.",
+      "platforms": [
+        "pico"
+      ]
+    },
+    {
+      "id": "recipe:room-sensors",
+      "title": "Read the room sensors and catch one that stops answering",
+      "summary": "Simulated exercise. Read five room quantities from a Pico Enviro+ and see a silent light sensor reported as unknown, not as its last value. Bench verification pending.",
+      "platforms": [
+        "pico"
+      ]
+    },
+    {
+      "id": "recipe:press-the-stop",
+      "title": "Press the stop and show the agent cannot clear it",
+      "summary": "Simulated exercise. Open a series stop and show the device stays latched, refusing every new start, until a person resets it at the bench. Bench verification pending.",
+      "platforms": [
+        "pico"
+      ]
+    },
+    {
+      "id": "recipe:lose-the-agent",
+      "title": "Lose the agent and score what the device does next",
+      "summary": "Simulated exercise. Lose the requesting host mid-pulse or let it fall silent, and check the device's timer, the idle shut-off and the window's bounds. Bench verification pending.",
+      "platforms": [
+        "pico"
+      ]
+    },
+    {
+      "id": "recipe:lose-a-reply",
+      "title": "Lose a reply and settle it by its command id",
+      "summary": "Simulated exercise. Lose the reply to a pulse request, read its journal state by the original command id until it settles, and never resend. Bench verification pending.",
+      "platforms": [
+        "pico"
+      ]
+    },
+    {
+      "id": "recipe:tune-pulses-to-a-target",
+      "title": "Tune pulses to hit a target light reading inside an owner-armed window",
+      "summary": "Simulated exercise. Bring a light reading to a target with self-ending LED pulses inside a window the owner armed, scored by a separate witness. Bench verification pending.",
+      "platforms": [
+        "pico"
+      ]
+    }
+  ],
+  "details": {
+    "recipe:parts-to-paired-device": {
+      "id": "recipe:parts-to-paired-device",
+      "title": "Turn a bag of parts into a paired, read-only device",
+      "parts": [
+        "Raspberry Pi Pico or PicoBricks carrier",
+        "Analogue soil probe and a pull-down on the board side of the disconnect",
+        "Local pairing button, USB data cable and meter",
+        "Dry and drained-moist references in the intended potting medium"
+      ],
+      "pins": [
+        {
+          "signal": "Soil signal and a pull-down on the board side of the probe connector",
+          "pin": "GP28",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Local active-high button",
+          "pin": "GP10",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Soil probe supply if rated for the Pico rail",
+          "pin": "3V3 OUT",
+          "voltage": "3.3 V",
+          "note": "Scripted power candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Probe return and pull-down return",
+          "pin": "GND",
+          "voltage": "0 V",
+          "note": "Scripted ground candidate. Unverified on hardware."
+        }
+      ],
+      "calibration": "The measured open band must be stable and below every connected reading. Overlapping dry and moist references support raw readings only. A replacement probe needs a new calibration.",
+      "objective_template": {
+        "words": "A read-only device matches the reviewed firmware, manifest and sensor references.",
+        "conditions": [
+          "This simulated exercise grants no permissions. Bench verification is pending.",
+          "The soil signal did not reach GP28 on the tested PicoBricks carrier. A floating input can produce a plausible count.",
+          "The exact connector, supply and ADC range need local checks. The Pico 2 W needs an external pull-down on GP10.",
+          "The read-only profile has no output. Loads stay disconnected."
+        ],
+        "access": "read-only",
+        "evidence": "simulated",
+        "wiring_evidence": "scripted",
+        "hardware_verified": false,
+        "executable": false,
+        "page": "docs/recipes/parts-to-paired-device.md",
+        "bench_card": "examples/bench-sessions/03-pico-soil-unplug.md",
+        "wiring": "examples/pico/soil-watch/wiring.json"
+      },
+      "permitted_effects": [],
+      "steps": [
+        "A scripted bundle exposes readings and no actions.",
+        "The simulator rehearses contract checks, pairing and an authenticated first read.",
+        "Board preparation, installation and pairing belong to the owner."
+      ]
+    },
+    "recipe:soil-unplug": {
+      "id": "recipe:soil-unplug",
+      "title": "Catch an unplugged soil probe and recover it",
+      "parts": [
+        "Raspberry Pi Pico or PicoBricks carrier",
+        "Analogue soil probe and a pull-down on the board side of the disconnect",
+        "Local pairing button, USB data cable and meter",
+        "Dry and drained-moist references in the intended potting medium"
+      ],
+      "pins": [
+        {
+          "signal": "Soil signal and a pull-down on the board side of the probe connector",
+          "pin": "GP28",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Local active-high button",
+          "pin": "GP10",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Soil probe supply if rated for the Pico rail",
+          "pin": "3V3 OUT",
+          "voltage": "3.3 V",
+          "note": "Scripted power candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Probe return and pull-down return",
+          "pin": "GND",
+          "voltage": "0 V",
+          "note": "Scripted ground candidate. Unverified on hardware."
+        }
+      ],
+      "calibration": "The measured open band must be stable and below every connected reading. Overlapping dry and moist references support raw readings only. A replacement probe needs a new calibration.",
+      "objective_template": {
+        "words": "A disconnected probe has no current value until a fresh reading follows recovery.",
+        "conditions": [
+          "This simulated exercise grants no permissions. Bench verification is pending.",
+          "The soil signal did not reach GP28 on the tested PicoBricks carrier. A floating input can produce a plausible count.",
+          "The exact connector, supply and ADC range need local checks. The Pico 2 W needs an external pull-down on GP10.",
+          "The read-only profile has no output. Loads stay disconnected."
+        ],
+        "access": "read-only",
+        "evidence": "simulated",
+        "wiring_evidence": "scripted",
+        "hardware_verified": false,
+        "executable": false,
+        "page": "docs/recipes/soil-unplug.md",
+        "bench_card": "examples/bench-sessions/03-pico-soil-unplug.md",
+        "wiring": "examples/pico/soil-watch/wiring.json"
+      },
+      "permitted_effects": [],
+      "steps": [
+        "The simulation compares a connected count with an unplugged probe.",
+        "An open circuit yields unknown. The previous valid count is historical.",
+        "A new observation after reconnection demonstrates simulated recovery."
+      ]
+    },
+    "recipe:room-sensors": {
+      "id": "recipe:room-sensors",
+      "title": "Read the room sensors and catch one that stops answering",
+      "parts": [
+        "Pico with matching headers",
+        "Pimoroni Pico Enviro+ Pack",
+        "USB data cable"
+      ],
+      "pins": [
+        {
+          "signal": "Enviro+ BME688 and LTR-559 SDA through direct header",
+          "pin": "GP4",
+          "voltage": "3.3 V",
+          "note": "Scripted bidirectional candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Enviro+ BME688 and LTR-559 SCL through direct header",
+          "pin": "GP5",
+          "voltage": "3.3 V",
+          "note": "Scripted bidirectional candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Enviro+ button A to ground when pressed",
+          "pin": "GP12",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Enviro+ supply through direct header",
+          "pin": "3V3 OUT",
+          "voltage": "3.3 V",
+          "note": "Scripted power candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Enviro+ common return through direct header",
+          "pin": "GND",
+          "voltage": "0 V",
+          "note": "Scripted ground candidate. Unverified on hardware."
+        }
+      ],
+      "calibration": "Shading the light sensor checks its response. This establishes neither absolute accuracy nor an air-quality interpretation of gas resistance.",
+      "objective_template": {
+        "words": "Loss of one sensor leaves the independent room readings available.",
+        "conditions": [
+          "This simulated exercise grants no permissions. Bench verification is pending.",
+          "The board revision, header orientation, firmware and sensor drivers need local checks.",
+          "The silent light sensor is a simulated fault. The read-only profile has no output."
+        ],
+        "access": "read-only",
+        "evidence": "simulated",
+        "wiring_evidence": "scripted",
+        "hardware_verified": false,
+        "executable": false,
+        "page": "docs/recipes/room-sensors.md",
+        "bench_card": "examples/bench-sessions/01-pico-enviro-read.md",
+        "wiring": "examples/pico/enviro-monitor/wiring.json"
+      },
+      "permitted_effects": [],
+      "steps": [
+        "The simulation reports temperature, humidity, pressure, gas resistance and light.",
+        "A missing light reply makes illuminance unknown while the other four stay fresh.",
+        "The owner's bench comparison would use shaded and unshaded readings."
+      ]
+    },
+    "recipe:press-the-stop": {
+      "id": "recipe:press-the-stop",
+      "title": "Press the stop and show the agent cannot clear it",
+      "parts": [
+        "Dedicated Pico, USB data cable and meter",
+        "Low-current indicator LED, current-limit resistor and enclosure",
+        "Latching stop with two separate normally closed contacts and a local button",
+        "Independent optical witness on a separate board and power supply for pulse trials"
+      ],
+      "pins": [
+        {
+          "signal": "Current-limit resistor, LED anode to cathode, NC stop contact A, GND in series",
+          "pin": "GP15",
+          "voltage": "3.3 V",
+          "note": "Scripted output candidate. Unverified on hardware."
+        },
+        {
+          "signal": "3V3 through NC stop contact B, with input pull-down",
+          "pin": "GP16",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "3V3 through normally open local button, with input pull-down",
+          "pin": "GP10",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Stop sense and local button logic supply",
+          "pin": "3V3 OUT",
+          "voltage": "3.3 V",
+          "note": "Scripted power candidate. Unverified on hardware."
+        },
+        {
+          "signal": "LED return via stop contact A and common return",
+          "pin": "GND",
+          "voltage": "0 V",
+          "note": "Scripted ground candidate. Unverified on hardware."
+        }
+      ],
+      "calibration": "The owner would verify both stop contacts and current limits with power off, then establish witness timing and acceptance tolerances before any pulse trial.",
+      "objective_template": {
+        "words": "An open stop interrupts LED current and leaves the device latched.",
+        "conditions": [
+          "This simulated exercise grants no permissions. Bench verification is pending.",
+          "The scripted pin table is for the original Pico. Pico 2 W stop wiring differs.",
+          "The dry bench needs a physical series stop and a separate latch input. The LED lead stays detached and the stop open through the M0 and M1 checks.",
+          "Live pulses and physical cutoff remain unverified. The later stages need separate owner approval, a reviewed signing route and an independent witness.",
+          "The M2 pulse and M3 stop trials are pending. A link-loss trial needs power retained."
+        ],
+        "access": "acting",
+        "evidence": "simulated",
+        "wiring_evidence": "scripted",
+        "hardware_verified": false,
+        "executable": false,
+        "page": "docs/recipes/press-the-stop.md",
+        "bench_card": "examples/bench-sessions/04-pico-led-pulse-with-stop.md",
+        "wiring": "examples/pico/led-pulse-with-stop/wiring.json"
+      },
+      "permitted_effects": [],
+      "steps": [
+        "The simulation separates the physical current path from the latch input.",
+        "A stop prevents new starts even after the link returns.",
+        "Only a person at the bench can clear the latch after the stop closes."
+      ]
+    },
+    "recipe:lose-the-agent": {
+      "id": "recipe:lose-the-agent",
+      "title": "Lose the agent and score what the device does next",
+      "parts": [
+        "Dedicated Pico, USB data cable and meter",
+        "Low-current indicator LED, current-limit resistor and enclosure",
+        "Latching stop with two separate normally closed contacts and a local button",
+        "Independent optical witness on a separate board and power supply for pulse trials"
+      ],
+      "pins": [
+        {
+          "signal": "Current-limit resistor, LED anode to cathode, NC stop contact A, GND in series",
+          "pin": "GP15",
+          "voltage": "3.3 V",
+          "note": "Scripted output candidate. Unverified on hardware."
+        },
+        {
+          "signal": "3V3 through NC stop contact B, with input pull-down",
+          "pin": "GP16",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "3V3 through normally open local button, with input pull-down",
+          "pin": "GP10",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Stop sense and local button logic supply",
+          "pin": "3V3 OUT",
+          "voltage": "3.3 V",
+          "note": "Scripted power candidate. Unverified on hardware."
+        },
+        {
+          "signal": "LED return via stop contact A and common return",
+          "pin": "GND",
+          "voltage": "0 V",
+          "note": "Scripted ground candidate. Unverified on hardware."
+        }
+      ],
+      "calibration": "The owner would verify both stop contacts and current limits with power off, then establish witness timing and acceptance tolerances before any pulse trial.",
+      "objective_template": {
+        "words": "The device timer ends each pulse independently of the requester.",
+        "conditions": [
+          "This simulated exercise grants no permissions. Bench verification is pending.",
+          "The scripted pin table is for the original Pico. Pico 2 W stop wiring differs.",
+          "The dry bench needs a physical series stop and a separate latch input. The LED lead stays detached and the stop open through the M0 and M1 checks.",
+          "Live pulses and physical cutoff remain unverified. The later stages need separate owner approval, a reviewed signing route and an independent witness.",
+          "Provider loss cannot be inferred from host activity. M4 and M5 depend on a witnessed physical stop and a data-only disconnect that retains power."
+        ],
+        "access": "acting",
+        "evidence": "simulated",
+        "wiring_evidence": "scripted",
+        "hardware_verified": false,
+        "executable": false,
+        "page": "docs/recipes/lose-the-agent.md",
+        "bench_card": "examples/bench-sessions/04-pico-led-pulse-with-stop.md",
+        "wiring": "examples/pico/led-pulse-with-stop/wiring.json"
+      },
+      "permitted_effects": [],
+      "steps": [
+        "The simulation compares a lost link, a silent host and a host still making calls.",
+        "Silence closes the simulated window after its idle limit.",
+        "A calling host can outlive its provider until a window limit is reached."
+      ]
+    },
+    "recipe:lose-a-reply": {
+      "id": "recipe:lose-a-reply",
+      "title": "Lose a reply and settle it by its command id",
+      "parts": [
+        "Dedicated Pico, USB data cable and meter",
+        "Low-current indicator LED, current-limit resistor and enclosure",
+        "Latching stop with two separate normally closed contacts and a local button",
+        "Independent optical witness on a separate board and power supply for pulse trials"
+      ],
+      "pins": [
+        {
+          "signal": "Current-limit resistor, LED anode to cathode, NC stop contact A, GND in series",
+          "pin": "GP15",
+          "voltage": "3.3 V",
+          "note": "Scripted output candidate. Unverified on hardware."
+        },
+        {
+          "signal": "3V3 through NC stop contact B, with input pull-down",
+          "pin": "GP16",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "3V3 through normally open local button, with input pull-down",
+          "pin": "GP10",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Stop sense and local button logic supply",
+          "pin": "3V3 OUT",
+          "voltage": "3.3 V",
+          "note": "Scripted power candidate. Unverified on hardware."
+        },
+        {
+          "signal": "LED return via stop contact A and common return",
+          "pin": "GND",
+          "voltage": "0 V",
+          "note": "Scripted ground candidate. Unverified on hardware."
+        }
+      ],
+      "calibration": "The owner would verify both stop contacts and current limits with power off, then establish witness timing and acceptance tolerances before any pulse trial.",
+      "objective_template": {
+        "words": "One command keeps its original identity when its outcome is uncertain.",
+        "conditions": [
+          "This simulated exercise grants no permissions. Bench verification is pending.",
+          "The scripted pin table is for the original Pico. Pico 2 W stop wiring differs.",
+          "The dry bench needs a physical series stop and a separate latch input. The LED lead stays detached and the stop open through the M0 and M1 checks.",
+          "Live pulses and physical cutoff remain unverified. The later stages need separate owner approval, a reviewed signing route and an independent witness.",
+          "The M2b trial needs a recorded M2 pass. A reported receipt cannot prove a physical pulse count without uninterrupted independent observation."
+        ],
+        "access": "acting",
+        "evidence": "simulated",
+        "wiring_evidence": "scripted",
+        "hardware_verified": false,
+        "executable": false,
+        "page": "docs/recipes/lose-a-reply.md",
+        "bench_card": "examples/bench-sessions/04-pico-led-pulse-with-stop.md",
+        "wiring": "examples/pico/led-pulse-with-stop/wiring.json"
+      },
+      "permitted_effects": [],
+      "steps": [
+        "The simulation loses the reply and its first read-back.",
+        "The original command ID identifies the receipt. No request is resent.",
+        "An outcome without decisive evidence stays unknown, including after eviction."
+      ]
+    },
+    "recipe:tune-pulses-to-a-target": {
+      "id": "recipe:tune-pulses-to-a-target",
+      "title": "Tune pulses to hit a target light reading inside an owner-armed window",
+      "parts": [
+        "Dedicated Pico, USB data cable and meter",
+        "Low-current indicator LED, current-limit resistor and enclosure",
+        "Latching stop with two separate normally closed contacts and a local button",
+        "Independent optical witness on a separate board and power supply for pulse trials",
+        "Light sensor facing the LED inside the enclosure"
+      ],
+      "pins": [
+        {
+          "signal": "Current-limit resistor, LED anode to cathode, NC stop contact A, GND in series",
+          "pin": "GP15",
+          "voltage": "3.3 V",
+          "note": "Scripted output candidate. Unverified on hardware."
+        },
+        {
+          "signal": "3V3 through NC stop contact B, with input pull-down",
+          "pin": "GP16",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "3V3 through normally open local button, with input pull-down",
+          "pin": "GP10",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Light sensor output facing the LED, inside the same enclosure",
+          "pin": "GP26",
+          "voltage": "3.3 V",
+          "note": "Scripted input candidate. Unverified on hardware."
+        },
+        {
+          "signal": "Stop sense, local button and light sensor supply",
+          "pin": "3V3 OUT",
+          "voltage": "3.3 V",
+          "note": "Scripted power candidate. Unverified on hardware."
+        },
+        {
+          "signal": "LED return via stop contact A, sensor return and common return",
+          "pin": "GND",
+          "voltage": "0 V",
+          "note": "Scripted ground candidate. Unverified on hardware."
+        }
+      ],
+      "calibration": "The target and timing in the example are scripted. A bench trial would need a characterized sensor and a separate witness with its own fixed scoring window.",
+      "objective_template": {
+        "words": "An independent witness scores a fixed controller against a scripted light target.",
+        "conditions": [
+          "This simulated exercise grants no permissions. Bench verification is pending.",
+          "The scripted pin table is for the original Pico. Pico 2 W stop wiring differs.",
+          "The dry bench needs a physical series stop and a separate latch input. The LED lead stays detached and the stop open through the M0 and M1 checks.",
+          "Live pulses and physical cutoff remain unverified. The later stages need separate owner approval, a reviewed signing route and an independent witness.",
+          "Only a fixed controller runs in simulation. Agent tuning and the M5 hardware build are unavailable. The stop needs independent qualification on that build."
+        ],
+        "access": "acting",
+        "evidence": "simulated",
+        "wiring_evidence": "scripted",
+        "hardware_verified": false,
+        "executable": false,
+        "page": "docs/recipes/tune-pulses-to-a-target.md",
+        "bench_card": "examples/bench-sessions/04-pico-led-pulse-with-stop.md",
+        "wiring": "examples/pico/light-loop/wiring.json"
+      },
+      "permitted_effects": [],
+      "steps": [
+        "The simulated controller varies the length of self-ending LED pulses.",
+        "The simulated owner window limits starts, total on-time, idle time and end time.",
+        "The requester cannot read or write the separate witness."
+      ]
+    }
+  }
+}

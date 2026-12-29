@@ -13,7 +13,55 @@ from .artifact_verification import verify_request
 from .driver_host import Launch
 from .records import Grant, errors, record_digest
 from .routes import check_route
+from .rules import passed_replay, requires_replay
 from .times import Clock, iso, parse_iso
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS secrets (thing TEXT PRIMARY KEY, s TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS routes (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS things (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS grants (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS approvals (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS verified_artifact_approvals (id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS pending (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS tally (
+    cmd TEXT PRIMARY KEY, key TEXT NOT NULL, at INTEGER NOT NULL, on_ms INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS output_tally (
+    id TEXT PRIMARY KEY, target TEXT NOT NULL, principal TEXT NOT NULL, cmd TEXT NOT NULL,
+    at INTEGER NOT NULL, deadline INTEGER NOT NULL, boot TEXT NOT NULL, end INTEGER NOT NULL,
+    renewal INTEGER NOT NULL, on_ms INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS output_history ON output_tally (target, at);
+CREATE TABLE IF NOT EXISTS admission_life (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, epoch TEXT NOT NULL,
+    deadline INTEGER, duration INTEGER NOT NULL, settling INTEGER NOT NULL,
+    nonce TEXT NOT NULL, rev INTEGER NOT NULL, request TEXT NOT NULL, refused INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS revocations (id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS revocation_waits (
+    id TEXT NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (id, seq));
+CREATE INDEX IF NOT EXISTS revocation_admission ON revocation_waits (seq);
+CREATE TABLE IF NOT EXISTS rule_shadows (
+    digest TEXT NOT NULL, action TEXT NOT NULL, started INTEGER NOT NULL, ended INTEGER NOT NULL,
+    PRIMARY KEY (digest, action));
+CREATE TABLE IF NOT EXISTS rule_routines (approval TEXT PRIMARY KEY, digest TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rule_replays (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS routine_runs (
+    cmd TEXT PRIMARY KEY, digest TEXT NOT NULL, principal TEXT NOT NULL,
+    inputs TEXT NOT NULL, started INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS routine_targets (
+    cmd TEXT NOT NULL, approval TEXT NOT NULL, day INTEGER NOT NULL, PRIMARY KEY (cmd, approval));
+CREATE TABLE IF NOT EXISTS routine_charges (
+    id TEXT PRIMARY KEY, run TEXT NOT NULL, on_ms INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS shut (key TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS void_sites (target TEXT PRIMARY KEY, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS index_overrides (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS enabled_drivers (
+    thing TEXT NOT NULL, driver TEXT NOT NULL, PRIMARY KEY (thing, driver));
+CREATE TABLE IF NOT EXISTS seen (principal TEXT PRIMARY KEY, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS reconciliations (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS supervision (
+    budget_key TEXT PRIMARY KEY, generation TEXT NOT NULL,
+    phase TEXT NOT NULL CHECK (phase IN ('normal', 'recovering', 'ready')));
+"""
 
 SELF_ENDING = ("pulse", "show")
 # The total names whose period the checks enforce as named: a grant's effect and an
@@ -37,6 +85,51 @@ class Catalogue:
 
     db: sqlite3.Connection
     clock: Clock
+
+    def _migrate_admissions(self) -> None:
+        """Old wall-clock deadlines are replaced by a full conservative wait from startup."""
+        for tally_id, target, duration in self.db.execute(
+            "SELECT id, target, MAX(0, deadline - at) FROM output_tally"
+        ):
+            action = self._action(target)
+            settling = 0 if action is None else action["nm:limits"]["settle_ms"]
+            self.db.execute(
+                "INSERT INTO admission_life "
+                "(id, epoch, deadline, duration, settling, nonce, rev, request, refused) "
+                "VALUES (?, '', 0, ?, ?, '', 0, '', 0)",
+                (tally_id, duration, settling),
+            )
+        for table in ("grants", "approvals"):
+            for record in self._all(table):
+                if "revoked" in record:
+                    self._track_revocation(table, record)
+        self.db.execute("ALTER TABLE seen ADD COLUMN elapsed INTEGER")
+        self.db.execute("ALTER TABLE seen ADD COLUMN epoch TEXT")
+        self.db.execute("PRAGMA user_version = 1")
+
+    def _migrate_grant_approvals(self) -> None:
+        """Version 1 removed completed revocations on restoration. It cannot prove
+        which non-window approvals of a later revision survived a previous grant.
+        Preserve first revisions and the windows already checked by the old console.
+        """
+        for approval in self._all("approvals"):
+            grant = self._grant(str(approval.get("principal")))
+            if (
+                grant is not None
+                and "revoked" not in grant
+                and (
+                    grant["revision"] == 1
+                    or (
+                        approval["kind"] == "direct_window"
+                        and approval["subject"] == grant["id"]
+                        and approval["subject_digest"] == record_digest(grant)
+                    )
+                )
+            ):
+                continue
+            self._retire_approval(approval)
+        self.db.execute("DELETE FROM pending")  # No legacy prompt binds the grant revision.
+        self.db.execute("PRAGMA user_version = 2")
 
     def put_thing(self, description: Mapping[str, Any]) -> None:
         """Keep the installed description the owner approved: its sheets and classes.
@@ -131,10 +224,62 @@ class Catalogue:
                 raise ValueError(f"max_total {name} has no period the authority enforces")
         self._put("grants", grant["id"], grant)
 
+    def _retire_grant(self, grant: Mapping[str, Any]) -> None:
+        """A principal has one grant. Retire its approvals under the same admission wait."""
+        principal = grant["principal"]
+        for approval in self._all("approvals"):
+            if approval.get("principal") == principal:
+                self._retire_approval(approval)
+        self.db.executemany(
+            "DELETE FROM pending WHERE id = ?",
+            ((p["id"],) for p in self._all("pending") if p.get("principal") == principal),
+        )
+        self.db.execute("DELETE FROM seen WHERE principal = ?", (principal,))
+
+    def _retire_approval(self, approval: Mapping[str, Any]) -> None:
+        if "revoked" not in approval and approval["kind"] in (
+            "direct_window",
+            "rule",
+            "routine",
+            "artifact",
+        ):
+            self._put("approvals", approval["id"], dict(approval) | {"revoked": iso(self.clock())})
+
+    def _track_revocation(self, table: str, record: Mapping[str, Any]) -> None:
+        record_id = record["id"]
+        self.db.execute("INSERT OR IGNORE INTO revocations VALUES (?)", (record_id,))
+        targets = (
+            [effect["target"] for effect in record["effects"]]
+            if table == "grants"
+            else [record.get("target")]
+        )
+        self.db.executemany(
+            "INSERT OR IGNORE INTO revocation_waits "
+            "SELECT ?, a.seq FROM admission_life a JOIN output_tally o USING (id) "
+            "WHERE o.target = ? AND a.deadline IS NOT NULL",
+            ((record_id, target) for target in targets),
+        )
+        if table == "grants":
+            # A newer revision of the grant may already have dropped an output.
+            self.db.execute(
+                "INSERT OR IGNORE INTO revocation_waits "
+                "SELECT ?, a.seq FROM admission_life a JOIN output_tally o USING (id) "
+                "WHERE o.principal = ? AND a.deadline IS NOT NULL",
+                (record_id, record["principal"]),
+            )
+
     def put_approval(self, approval: Mapping[str, Any]) -> None:
         """Keep an approval made at the console."""
         if errors(approval, "approval.schema.json"):
             raise ValueError("not an approval")
+        previous = self._get("approvals", approval["id"])
+        if previous is not None and "revoked" in previous:
+            raise ValueError("a revoked approval id cannot be reused")
+        if (
+            approval["kind"] in ("direct_window", "rule", "routine", "artifact")
+            and self._grant_stamp(str(approval.get("principal"))) is None
+        ):
+            raise ValueError("an approval requires a live grant")
         name = unenforced(approval.get("max_total", {}), DAY_TOTALS)
         if name is not None:
             raise ValueError(f"max_total {name} has no period the authority enforces")
@@ -153,16 +298,20 @@ class Catalogue:
                 "INSERT INTO approvals VALUES (?, ?)", (approval["id"], json.dumps(approval))
             )
             return
-        rule_record = next(
+        prompt = next(
             (
-                p["record"]
+                p
                 for p in self.pending()
                 if approval["kind"] == p["kind"] == "rule"
-                and p["subject_digest"] == approval["subject_digest"]
-                and p["target"] == approval["target"]
+                and p["record"]["id"] == approval["subject"]
+                and all(
+                    p[key] == approval[key]
+                    for key in ("subject_digest", "principal", "target", "scope")
+                )
             ),
             None,
         )
+        rule_record = prompt["record"] if prompt else None
         if approval["kind"] == "rule" and approval["scope"] == "act":
             action = self._action(approval["target"])
             if (
@@ -178,6 +327,22 @@ class Catalogue:
                 raise ValueError("the acting rule is outside the approval matrix")
             if "tunable" in approval and not tunable(action):
                 raise ValueError("SP-21: tunable ranges only for a benign, self-ending effect")
+            if prompt is not None and requires_replay(prompt["record"], action):
+                if not passed_replay(prompt):
+                    raise ValueError("the measured acting rule requires a successful replay")
+                review = {
+                    key: prompt[key]
+                    for key in (
+                        "subject_digest",
+                        "principal",
+                        "target",
+                        "grant_stamp",
+                        "replay_rev",
+                        "replay_entry",
+                        "replay",
+                    )
+                }
+                self._put("rule_replays", approval["id"], review)
         if rule_record is not None and (
             artifact := rule_record["effect"].get("then", {}).get("routine")
         ):
@@ -200,6 +365,24 @@ class Catalogue:
                 (approval["id"], approved.pop()),
             )
         self._put("approvals", approval["id"], approval)
+
+    def reviewed_rule_replay(self, approval_id: str) -> dict[str, Any] | None:
+        """Only an exact, live approval carries its review. Legacy approvals carry none."""
+        approval = self._get("approvals", approval_id)
+        review = self._get("rule_replays", approval_id)
+        if (
+            not approval
+            or approval["kind"] != "rule"
+            or approval["scope"] != "act"
+            or "revoked" in approval
+            or parse_iso(approval["expires"]) <= self.clock()
+            or not review
+            or not passed_replay(review)
+            or any(review.get(k) != approval[k] for k in ("subject_digest", "principal", "target"))
+            or review.get("grant_stamp") != self._grant_stamp(approval["principal"])
+        ):
+            return None
+        return review
 
     def console_approvals(self) -> list[dict[str, Any]]:
         """The approvals given at the console; an artifact's only once its bytes were verified."""
@@ -272,6 +455,28 @@ class Catalogue:
                 qualifying.add(item["id"])
         return _covered(rule["condition"], qualifying)
 
+    def queue_windows(self) -> None:
+        """Offer unsigned windows from current grants for owner confirmation."""
+        for grant in self._all("grants"):
+            if "revoked" in grant or parse_iso(grant["expires"]) <= self.clock():
+                continue
+            for effect in grant["effects"]:
+                armed = effect.get("armed")
+                if (
+                    armed
+                    and not self._get("approvals", armed["approval"])
+                    and parse_iso(armed.get("through", armed["until"])) > self.clock()
+                ):
+                    self._ask(
+                        {
+                            "kind": "direct_window",
+                            "scope": "act",
+                            "principal": grant["principal"],
+                            "target": effect["target"],
+                            "record": grant,
+                        }
+                    )
+
     def _ask(self, message: Mapping[str, Any]) -> dict[str, Any]:
         """Queue a record for the console, binding approvals to the subject's digest."""
         record: dict[str, Any] = message["record"]
@@ -284,6 +489,9 @@ class Catalogue:
         }.get(kind)
         if schema is None or errors(record, schema):
             raise ValueError("invalid approval request")
+        stamp = self._grant_stamp(message["principal"])
+        if stamp is None:
+            raise ValueError("an approval request requires a live grant")
         details: dict[str, Any] = {}
         if kind == "artifact":
             subject_digest = self._artifact_digest(message)
@@ -296,19 +504,23 @@ class Catalogue:
         else:
             subject_digest = record_digest(record)
             target_digest = digest(str(message["target"]).encode())[7:15]
-            binding = digest(f"{message['principal']}:{message['scope']}".encode())[7:15]
+            binding = digest(f"{message['principal']}:{message['scope']}:{stamp}".encode())[7:15]
             pending_id = f"pending:{record['id']}:{subject_digest[7:19]}:{target_digest}:{binding}"
         pending: dict[str, Any] = {
             "id": pending_id,
             "kind": message["kind"],
             "scope": message["scope"],
             "principal": message["principal"],
+            "grant_stamp": stamp,
             "target": message["target"],
             "record": record,
             "subject_digest": subject_digest,
         }
         if isinstance(message.get("replay"), dict):
             pending["replay"] = message["replay"]
+            if kind == "rule" and type(message.get("replay_rev")) is int:
+                pending["replay_rev"] = message["replay_rev"]
+                pending["replay_entry"] = message.get("replay_entry")
         self._put("pending", pending_id, pending | details)
         return {"pending": pending_id}
 
@@ -317,6 +529,9 @@ class Catalogue:
         return [p for p in self._all("pending") if self._valid_pending(p)]
 
     def _valid_pending(self, pending: Mapping[str, Any]) -> bool:
+        stamp = self._grant_stamp(pending["principal"])
+        if stamp is None or pending.get("grant_stamp") != stamp:
+            return False
         if pending["kind"] != "artifact":
             return True
         try:
@@ -332,6 +547,17 @@ class Catalogue:
             if grant["principal"] == principal:
                 return cast(Grant, grant)
         return None
+
+    def _grant_stamp(self, principal: str) -> str | None:
+        """The current grant identity for a private prompt, gesture or challenge.
+
+        A grant digest deliberately excludes its revision. A restored grant must use
+        a later revision even when the owner chose otherwise identical terms.
+        """
+        grant = self._grant(principal)
+        if grant is None or "revoked" in grant or parse_iso(grant["expires"]) <= self.clock():
+            return None
+        return f"{grant['id']}@{grant['revision']}"
 
     def _put(self, table: str, key: str, body: object, raw: bool = False) -> None:
         text = body if raw else json.dumps(body)

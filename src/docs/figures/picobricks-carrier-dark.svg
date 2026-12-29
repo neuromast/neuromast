@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 934" width="720" height="934" role="img" aria-labelledby="picobricks-carrier-title picobricks-carrier-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1014" width="720" height="1014" role="img" aria-labelledby="picobricks-carrier-title picobricks-carrier-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
 <title id="picobricks-carrier-title">The PicoBricks carrier gives each part its own Pico pin; one bus carries three devices</title>
 <desc id="picobricks-carrier-desc">The PicoBricks carrier gives each part its own Pico pin; one bus carries three devices: the pin map checked on the owner's board on 27 November 2026 (real), with what the first session did on each pin. GP26, Potentiometer (ADC0): read; GP27, Light sensor (LDR) (ADC1): read; GP28, Soil probe socket (ADC2): not reaching GP28 yet; GP10, Button (active-high): read; GP0, IR receiver (idles high): not used; GP7, Red LED (benign): driven; GP20, Buzzer (passive): driven; GP6, RGB pixel (WS2812) (one pixel): not driven; GP12, Relay (switches a load): not driven; I2C0 on GP4 (SDA) and GP5 (SCL) carries SHTC3 at 0x70: read; OLED at 0x3C: driven; Motor driver at 0x22: never addressed. The session ran a RAM-only script under MicroPython v1.29: nothing was written to the board's flash. Every part marked read or driven worked on its pin. The soil probe's signal does not yet reach GP28; that is still being diagnosed. The relay and the RGB pixel were not driven, and no I2C scan ran, so the motor driver was never addressed. Keep motors, servos and mains wiring off the carrier.</desc>
-<rect width="720" height="934" fill="#262624"/>
-<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">The PicoBricks carrier gives each part its own Pico pin; one bus</text>
-<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">carries three devices</text>
+<rect width="720" height="1014" fill="#262624"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">The PicoBricks carrier gives each part its own</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">Pico pin; one bus carries three devices</text>
 <rect x="24" y="82" width="672" height="34" rx="8" fill="#0B4A3C" stroke="#5DCAA5" stroke-width="1.25"/>
 <text x="360" y="104.6" font-size="16" font-weight="600" text-anchor="middle" fill="#E1F5EE">Pin map checked on the owner's board, 27 November 2026 (real)</text>
 <rect x="24" y="134" width="126" height="630" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1"/>
@@ -14,7 +14,7 @@
 <text x="164" y="200.9" font-size="14" font-weight="600" fill="#C2C0B6">Analogue inputs</text>
 <text x="164" y="356.9" font-size="14" font-weight="600" fill="#C2C0B6">Digital inputs</text>
 <text x="164" y="472.9" font-size="14" font-weight="600" fill="#C2C0B6">Outputs</text>
-<text x="164" y="668.9" font-size="14" font-weight="600" fill="#C2C0B6">I2C0 bus</text>
+<text x="164" y="668.9" font-size="14" font-weight="600" fill="#C2C0B6">Shared I2C0 bus · dots mark connections</text>
 <text x="142" y="230.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP26</text>
 <path d="M150 226 L232 226" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
 <circle cx="150" cy="226" r="4.5" fill="#5DCAA5"/>
@@ -30,11 +30,13 @@
 <text x="436" y="262.9" font-size="14" font-weight="600" fill="#E1F5EE">read</text>
 <text x="436" y="280.2" font-size="12" fill="#C2C0B6">ADC1</text>
 <text x="142" y="310.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP28</text>
-<path d="M150 306 L232 306" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
-<circle cx="150" cy="306" r="4.5" fill="#5DCAA5"/>
-<rect x="232" y="289" width="190" height="34" rx="0" fill="#0B4A3C" stroke="#5DCAA5" stroke-width="1.25" stroke-dasharray="5 4"/>
-<text x="244" y="310.9" font-size="14" fill="#9FE1CB">Soil probe socket</text>
-<text x="436" y="302.9" font-size="14" font-weight="600" fill="#E1F5EE">not reaching GP28 yet</text>
+<path d="M150 306 L179 306" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<path d="M185 300 L197 312 M185 312 L197 300" stroke="#F0997B" stroke-width="2.5" fill="none"/>
+<path d="M203 306 L232 306" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<circle cx="150" cy="306" r="4.5" fill="#A3A198"/>
+<rect x="232" y="289" width="190" height="34" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="244" y="310.9" font-size="14" fill="#D3D1C7">Soil probe socket</text>
+<text x="436" y="302.9" font-size="14" font-weight="600" fill="#C2C0B6">not reaching GP28 yet</text>
 <text x="436" y="320.2" font-size="12" fill="#C2C0B6">ADC2</text>
 <text x="142" y="386.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP10</text>
 <path d="M150 382 L232 382" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
@@ -79,35 +81,46 @@
 <text x="436" y="614.9" font-size="14" font-weight="600" fill="#C2C0B6">not driven</text>
 <text x="436" y="632.2" font-size="12" fill="#C2C0B6">switches a load</text>
 <text x="142" y="698.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP4</text>
-<path d="M150 694 L272 694" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M150 694 L612 694" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
 <circle cx="150" cy="694" r="4.5" fill="#5DCAA5"/>
 <text x="164" y="686.2" font-size="12" fill="#C2C0B6">SDA</text>
 <text x="142" y="738.9" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="end" fill="#F1EFE8" class="pin">GP5</text>
-<path d="M150 734 L272 734" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M150 734 L636 734" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
 <circle cx="150" cy="734" r="4.5" fill="#5DCAA5"/>
 <text x="164" y="726.2" font-size="12" fill="#C2C0B6">SCL</text>
-<path d="M272 688 L272 740" fill="none" stroke="#5DCAA5" stroke-width="3.5" stroke-linejoin="round"/>
-<path d="M272 714 L332 714" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
-<rect x="332" y="684" width="110" height="60" rx="0" fill="#0B4A3C" stroke="#5DCAA5" stroke-width="1.25"/>
-<text x="387" y="708.9" font-size="14" text-anchor="middle" fill="#9FE1CB">SHTC3</text>
-<text x="387" y="728.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#9FE1CB">0x70</text>
-<text x="387" y="766.9" font-size="14" font-weight="600" text-anchor="middle" fill="#E1F5EE">read</text>
-<text x="387" y="784.2" font-size="12" text-anchor="middle" fill="#C2C0B6">humidity sensor</text>
-<rect x="454" y="684" width="110" height="60" rx="0" fill="#64280F" stroke="#F0997B" stroke-width="1.25"/>
-<text x="509" y="708.9" font-size="14" text-anchor="middle" fill="#F5C4B3">OLED</text>
-<text x="509" y="728.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#F5C4B3">0x3C</text>
-<text x="509" y="766.9" font-size="14" font-weight="600" text-anchor="middle" fill="#FAECE7">driven</text>
-<text x="509" y="784.2" font-size="12" text-anchor="middle" fill="#C2C0B6">status screen</text>
-<path d="M442 714 L454 714" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
-<rect x="576" y="684" width="110" height="60" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25" stroke-dasharray="5 4"/>
-<text x="631" y="708.9" font-size="14" text-anchor="middle" fill="#D3D1C7">Motor driver</text>
-<text x="631" y="728.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#D3D1C7">0x22</text>
-<text x="631" y="766.9" font-size="14" font-weight="600" text-anchor="middle" fill="#C2C0B6">never addressed</text>
-<text x="631" y="784.2" font-size="12" text-anchor="middle" fill="#C2C0B6">moving parts</text>
-<path d="M564 714 L576 714" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
-<text x="24" y="824.9" font-size="14" fill="#C2C0B6">The session ran a RAM-only script under MicroPython v1.29: nothing was written to the board's</text>
-<text x="24" y="844.9" font-size="14" fill="#C2C0B6">flash. Every part marked read or driven worked on its pin.</text>
-<text x="24" y="868.9" font-size="14" fill="#C2C0B6">The soil probe's signal does not yet reach GP28; that is still being diagnosed. The relay and the</text>
-<text x="24" y="888.9" font-size="14" fill="#C2C0B6">RGB pixel were not driven, and no I2C scan ran, so the motor driver was never addressed. Keep</text>
-<text x="24" y="908.9" font-size="14" fill="#C2C0B6">motors, servos and mains wiring off the carrier.</text>
+<path d="M292 694 L292 729" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M292 739 L292 764" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M316 734 L316 764" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="292" cy="694" r="4.5" fill="#5DCAA5"/>
+<circle cx="316" cy="734" r="4.5" fill="#5DCAA5"/>
+<rect x="232" y="764" width="144" height="60" rx="0" fill="#0B4A3C" stroke="#5DCAA5" stroke-width="1.25"/>
+<text x="304" y="788.9" font-size="14" text-anchor="middle" fill="#9FE1CB">SHTC3</text>
+<text x="304" y="808.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#9FE1CB">0x70</text>
+<text x="304" y="846.9" font-size="14" font-weight="600" text-anchor="middle" fill="#E1F5EE">read</text>
+<text x="304" y="864.2" font-size="12" text-anchor="middle" fill="#C2C0B6">humidity sensor</text>
+<path d="M452 694 L452 729" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M452 739 L452 764" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M476 734 L476 764" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="452" cy="694" r="4.5" fill="#5DCAA5"/>
+<circle cx="476" cy="734" r="4.5" fill="#5DCAA5"/>
+<rect x="392" y="764" width="144" height="60" rx="0" fill="#64280F" stroke="#F0997B" stroke-width="1.25"/>
+<text x="464" y="788.9" font-size="14" text-anchor="middle" fill="#F5C4B3">OLED</text>
+<text x="464" y="808.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#F5C4B3">0x3C</text>
+<text x="464" y="846.9" font-size="14" font-weight="600" text-anchor="middle" fill="#FAECE7">driven</text>
+<text x="464" y="864.2" font-size="12" text-anchor="middle" fill="#C2C0B6">status screen</text>
+<path d="M612 694 L612 729" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M612 739 L612 764" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M636 734 L636 764" fill="none" stroke="#5DCAA5" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="612" cy="694" r="4.5" fill="#5DCAA5"/>
+<circle cx="636" cy="734" r="4.5" fill="#5DCAA5"/>
+<rect x="552" y="764" width="144" height="60" rx="0" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="624" y="788.9" font-size="14" text-anchor="middle" fill="#D3D1C7">Motor driver</text>
+<text x="624" y="808.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#D3D1C7">0x22</text>
+<text x="624" y="846.9" font-size="14" font-weight="600" text-anchor="middle" fill="#C2C0B6">never addressed</text>
+<text x="624" y="864.2" font-size="12" text-anchor="middle" fill="#C2C0B6">moving parts</text>
+<text x="24" y="904.9" font-size="14" fill="#C2C0B6">The session ran a RAM-only script under MicroPython v1.29: nothing was written to the board's</text>
+<text x="24" y="924.9" font-size="14" fill="#C2C0B6">flash. Every part marked read or driven worked on its pin.</text>
+<text x="24" y="948.9" font-size="14" fill="#C2C0B6">The soil probe's signal does not yet reach GP28; that is still being diagnosed. The relay and the</text>
+<text x="24" y="968.9" font-size="14" fill="#C2C0B6">RGB pixel were not driven, and no I2C scan ran, so the motor driver was never addressed. Keep</text>
+<text x="24" y="988.9" font-size="14" fill="#C2C0B6">motors, servos and mains wiring off the carrier.</text>
 </svg>

@@ -7,8 +7,8 @@ from typing import Any, cast
 from ..contract.canonical import Json, canonical_json, digest
 from .inventory import LINK_LOST, capture_detail
 from .journal import Entry, Journal, Record
-from .records import Fact, LastValid, Objective
-from .times import HOUR_MS, Clock, iso, parse_iso
+from .records import Fact, Input, LastValid, Objective
+from .times import HOUR_MS, Clock, ObservationClock, iso, parse_iso
 
 BUILDERS = ("last@1", "calibrate@1", "window@1")
 """The builders this gateway runs. `debounce`, `duration_in_state` and `count_table` are refused."""
@@ -24,8 +24,11 @@ class WorldState:
     def __init__(self, journal: Journal, clock: Clock) -> None:
         self.journal = journal
         self.clock = clock
+        self.observations = ObservationClock()
         self._facts: dict[str, Fact] = {}
         self._seq: dict[str, tuple[str, int]] = {}
+        if journal.quarantined:
+            return
         for entry in journal.entries(kinds=("fact", "setup_sample")):
             if entry.kind == "setup_sample":
                 self._restore_sequence(str(entry.key), entry.body["boot"], entry.body["seq"])
@@ -328,7 +331,7 @@ class WorldState:
             body["points_after"] = points_after
         return self._change_calibration(ref, body, records)
 
-    def calibration_dependents(self, ref: str, cal: str) -> set[str]:
+    def calibration_dependents(self, ref: str, cal: str | None) -> set[str]:
         """Fact refs whose recorded lineage depends on this calibration or raw ref."""
         affected: set[str] = set()
         frontier = {ref}
@@ -338,7 +341,7 @@ class WorldState:
                 for key, fact in self._facts.items()
                 if key not in affected
                 and fact["producer"] != ref
-                and (fact.get("cal") == cal or _sources(fact) & frontier)
+                and ((cal is not None and fact.get("cal") == cal) or _sources(fact) & frontier)
             }
             affected.update(new)
             frontier = new
@@ -374,6 +377,42 @@ class WorldState:
         """The current calibration id of a raw ref."""
         entry = self.journal.last("calibration", ref)
         return None if entry is None else cast(str | None, entry.body["cal"])
+
+    def pin_calibration(self, item: Input) -> Input | None:
+        """Bind an acting input to its current fit. Never substitute for a supplied pin.
+
+        A recalibration removes the old pin from affected facts before the next sample.
+        Follow their recorded sources through windows to the current raw calibration,
+        even in that interval. A void fit or conflicting sources cannot be approved.
+        """
+        fact = self.latest(item["ref"])
+        if fact is not None and fact["producer"] != item["producer"]:
+            fact = None
+        sources: set[str] = _sources(fact) if fact is not None else set()
+        if item["producer"].startswith("urn:nm:thing:"):
+            sources.add(item["producer"])
+        seen: set[str] = set()
+        cal: str | None = None
+        while sources:
+            source = sources.pop()
+            seen.add(source)
+            if source in self._facts:
+                sources.update(_sources(self._facts[source]) - seen)
+            elif (entry := self.journal.last("calibration", source)) is not None:
+                current = entry.body["cal"]
+                if current is None or (cal is not None and current != cal):
+                    return None
+                cal = current
+        if cal is None and fact is not None:
+            if fact.get("why") in ("calibration_void", "uncalibrated"):
+                return None
+            cal = fact.get("cal")  # A calibration supplied by the installation.
+        if "cal" in item and item["cal"] != cal:
+            return None
+        bound = item.copy()
+        if cal is not None:
+            bound["cal"] = cal
+        return bound
 
     def calibration_changed(self, ref: str, expected: str) -> bool:
         """Whether a known raw or derived input has moved off its pinned calibration."""
@@ -554,7 +593,7 @@ class WorldState:
         top = sum((t - mean_t) * (v - mean_v) for t, v in points)
         bottom = sum((t - mean_t) ** 2 for t, _ in points)
         fact["value"] = round(top / bottom * HOUR_MS, 6)
-        fact["state"] = "fresh"
+        fact["state"] = "stale" if source and source["state"] == "stale" else "fresh"
         if source is not None and "valid_until" in source:
             # As last@1 and calibrate@1 do: the trend ages out with its source.
             fact["valid_until"] = source["valid_until"]
@@ -572,17 +611,26 @@ class WorldState:
 
     def _remember(self, entry: Entry) -> Fact:
         committed = cast(Fact, entry.body | {"journal_rev": entry.rev})
+        self.observations.committed(entry.at, entry.rev)
         self._facts[cast(str, entry.key)] = committed
         return committed
 
     def _aged(self, fact: Fact) -> Fact:
+        now = self.clock()
+        continuous = self.observations.continuous(now, fact["journal_rev"])
         if fact.get("detail") == LINK_LOST and (last := fact.get("last_valid")) is not None:
-            age = max(0, self.clock() - parse_iso(last["observed"]))
-            return cast(Fact, fact | {"last_valid": last | {"age_ms": age}})
-        expired = "valid_until" in fact and self.clock() >= parse_iso(fact["valid_until"])
-        return (
-            cast(Fact, fact | {"state": "stale"}) if fact["state"] == "fresh" and expired else fact
-        )
+            elapsed = now - parse_iso(last["observed"])
+            if continuous and elapsed >= 0:
+                return cast(Fact, fact | {"last_valid": last | {"age_ms": elapsed}})
+            # A future timestamp gives no defensible age, even zero.
+            return fact
+        if fact["state"] == "fresh":
+            observed = parse_iso(fact["observed"])
+            future = observed > now or observed > parse_iso(fact["produced"])
+            expired = "valid_until" in fact and now >= parse_iso(fact["valid_until"])
+            if not continuous or future or expired:
+                return cast(Fact, fact | {"state": "stale"})
+        return fact
 
 
 def _unknown(fact: Fact, why: str, previous: Fact | None) -> Fact:

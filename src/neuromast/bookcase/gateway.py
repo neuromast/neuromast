@@ -101,6 +101,9 @@ class Bookcase(Core):
             if item["nm:site"]["installation"] == PLANT
         )
         source = f"{plant}/soil_raw"
+        if journal.quarantined:
+            self.watch = Watch(self, source, None, None)
+            return  # even the calibration pin and last link status are untrusted
         pin = journal.last(DRY_PIN, source)
         if pin is not None:
             dry_above, dry_cal = pin.body["above"], pin.body["cal"]
@@ -152,6 +155,8 @@ class Bookcase(Core):
             self.watch.tick()
 
     def tick(self) -> list[Note]:
+        if not self.journal.check():
+            return []
         self.links.refresh(self._serial_loss)
         notes = super().tick()
         for thing in list(self.links.connected):
@@ -179,11 +184,22 @@ class Bookcase(Core):
             ),
             key=lambda sample: cast(int, sample["seq"]),
         )
+        # On this read-only sensor link, a sampled response to our own
+        # read cannot be later than its receipt. If the node runs fast,
+        # move the whole batch earlier together, preserving queued reports'
+        # ages. A notification alone must never retime the session.
+        if (
+            isinstance(reply, Result)
+            and reply.id != 0
+            and reply.result in ordered
+            and cast(int, reply.result["seq"]) > session.sample_seq
+        ):
+            self.drivers.sample_ms(thing, cast(int, reply.result["tick"]), solicited=True)
         for sample in ordered:
             seq = cast(int, sample["seq"])
             if seq <= session.sample_seq:
                 continue
-            observed = self.drivers.observed_ms(thing, cast(int, sample["tick"]))
+            observed = self.drivers.sample_ms(thing, cast(int, sample["tick"]))
             with self.journal.transaction():
                 self.state.ingest(link.description, sample, observed, link.simulated)
                 previous = self.journal.last("bookcase_link", thing)
@@ -205,7 +221,8 @@ class PollOnly(Local):
         limit: int,
         max_age_ms: int | None,
     ) -> NotePage:
-        return NotePage([], await self.call(lambda core: f"j{core.journal.head()}"))
+        rev = await self.call(lambda core: core.journal.head() if core.journal.check() else 0)
+        return NotePage([], f"j{rev}")
 
 
 def _open(home: Path, settings: dict[str, Any]) -> Opened:

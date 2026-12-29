@@ -1,6 +1,6 @@
 """The Neuromast MCP server for one principal: eight scoped tools, resources, prompts, events."""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import mcp_types as types
 from mcp.server import Server
@@ -13,8 +13,12 @@ from . import prompts
 from .events import Events
 from .resources import STATIC, TEMPLATES, Resources
 from .seam import Gateway
-from .tools import Tools
+from .tools import Tools, safe_gateway_errors
 from .webhook import Webhooks
+
+if TYPE_CHECKING:
+    from .attached import Attachment
+
 
 INSTRUCTIONS = (
     "Neuromast connects you to sensors and outputs on the owner's own site. Call nm_describe "
@@ -36,6 +40,7 @@ def build_server(
     *,
     webhooks: Webhooks | None = None,
     extra: str = "",
+    fleet: "Attachment | None" = None,
     experimental: dict[str, dict[str, Any]] | None = None,
 ) -> Server[Any]:
     """The server one principal talks to; `extra` adds a line to the instructions, and
@@ -46,11 +51,16 @@ def build_server(
     async def list_tools(
         ctx: ServerRequestContext[Any], params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
-        return types.ListToolsResult(tools=await tools.listed())
+        visible = await tools.listed()
+        if fleet is not None:
+            visible.extend(await fleet.listed(gateway, principal))
+        return types.ListToolsResult(tools=visible)
 
     async def call_tool(
         ctx: ServerRequestContext[Any], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
+        if fleet is not None and fleet.handles(params.name):
+            return await fleet.invoke(gateway, principal, params)
         return await tools.call(params.name, params.arguments or {})
 
     async def list_resources(
@@ -81,6 +91,8 @@ def build_server(
         scopes = await gateway.scopes(principal)
         return prompts.render(params.name, params.arguments or {}, scopes)
 
+    if fleet is not None:
+        extra = (extra + " " + fleet.instructions).strip()
     server: Server[Any] = Server(
         "neuromast",
         version=__version__,
@@ -95,6 +107,7 @@ def build_server(
         on_list_prompts=list_prompts,
         on_get_prompt=get_prompt,
     )
+    server.middleware.append(safe_gateway_errors)
     Events(gateway, principal, webhooks).install(server)
 
     async def discover(

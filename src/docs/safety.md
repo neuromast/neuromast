@@ -4,6 +4,10 @@ See what stops an output, what enforces each limit and who approves, in this bui
 
 **Status.** The safety paths below ran against simulated equipment. The physical stop, cutoff and hardware limits await owner commissioning. [Build status](status.md)
 
+## Scope of fleet approvals
+
+[Edge fleet programs](guides/edge-fleet.md) can interrupt MicroPython, install a reviewed sensor-only boot file on an opted-in board, run pinned local adapters and ask Ollama to download or load models. A registered GPIO input can claim an unused line for a sample. An approved peer can read selected facts over SSH from another host. Keep the SSH configuration and the dedicated, restricted key with the owner. Deployment permissions live in a private fleet home. Give agents only the MCP tools. A shell in the owner's account has the owner's powers. These permissions do not authorize actuators. The controls below apply to gateway actions.
+
 ## Four safety requirements
 
 <picture>
@@ -11,7 +15,7 @@ See what stops an output, what enforces each limit and who approves, in this bui
   <img src="figures/safety-four-light.svg" alt="The LED stop lives in the circuit, the limits in the Pico, approval at the console: on the Pico LED sample, stop contact A opens the LED current without firmware, the Pico ends each pulse on its own clock and enforces the owner's caps, and the owner approves a routine's digest at the console; the agent holds no key." width="720">
 </picture>
 
-*The four safety items on one acting sample, each under the part that enforces it. The limits are scripted values in the sample, so none is shown. Simulated only.*
+*Four safeguards protect the LED circuit. Each card connects to the part that enforces it. The example uses scripted limits and simulated equipment.*
 
 The scripted design calls for four controls wherever hardware acts on model output.
 
@@ -45,6 +49,16 @@ A stop latches on the node, and only a reset at the device clears it.
 - The [stop-latches story](../examples/stories/stop-latches/README.md) shows it over MCP.
 - On the Pico, the design puts a latching physical stop in series with each load, so it cuts power without USB or firmware. This is scripted only. No board has run it.
 
+### Journal recovery and retention
+
+At startup the gateway verifies the journal before it restores facts, commands or rules. It checks the first retained revision, consecutive revisions, links and signatures. It checks again when SQLite reports a commit from another connection.
+
+A `journal_integrity` refusal means verification failed. The gateway stops using the journal and blocks new actions. An authorized stop still goes to the device. A result with `rcpt:none` has no stored receipt. Check `next` in `nm_describe` for guidance.
+
+Retention preserves command and routine execution records. When it removes only observations, sample gaps and scheduled status timers, the gateway signs a checkpoint for the first retained entry. Removing a timer starts a new reporting interval. A verified checkpoint keeps ordinary operation available. A readable older journal can lack that proof. In that case `journal_retention` blocks new actions because earlier commands may be missing. A missing command then reads as `unknown` with a gap. Pruning it again cannot establish what happened.
+
+Preserve the original database. Have the owner check the journal key, recover verified history and reconcile outstanding commands before restarting. A valid older copy can still pass local verification. Detecting a rollback to that copy requires a separate trusted record of the latest revision. [Simulated journal recovery tests](../tests/gateway/test_journal_recovery.py)
+
 ### Limits
 
 The device or an independent controller enforces every limit. No message raises one.
@@ -67,6 +81,11 @@ Only the owner approves, in person, at the console. No agent tool can reach it.
 - An approval needs WebAuthn user verification; a browser session alone approves nothing: `tests/gateway/test_console.py::test_a_gesture_without_user_verification_approves_nothing` and `tests/gateway/test_console.py::test_a_browser_session_alone_approves_nothing`.
 - No tool offers an approval action, and the authority service's interface offers no way to approve: `tests/mcp/test_mcp_results.py::test_no_tool_offers_an_approval_action` and `tests/gateway/test_authority.py::test_the_authority_interface_offers_no_way_to_approve`.
 - An approval binds one exact digest. An edited rule inherits no approval: `tests/gateway/test_objectives.py::test_an_edited_acting_rule_inherits_no_approval`.
+- Revoking a grant retires that principal's window, rule, routine and artifact approvals. It clears pending reviews and invalidates supervision gestures and outstanding challenges. A replacement grant needs a higher revision and fresh approval, even if the terms are identical. [Upgrade and recovery](guides/set-up-the-authority.md#restore-a-grant-or-upgrade-an-existing-authority) · [Simulated grant restoration tests](../tests/gateway/test_grant_restoration.py)
+- For an acting rule with any measured input and an effect away from safety, the owner must review a successful replay before approval. An unknown direction or an operation that needs a future reading counts as away. Only a qualified instrument operation with an unconditional installed direction of `towards` gets the direction exception. A rule with no measured inputs still needs the owner's approval of its digest.
+- The gateway replays journalled facts with outputs inhibited. Each measured input needs a usable sample from its pinned producer and calibration. A replay that exceeds the rule's daily starts or direct write on-time fails. The signer checks live budgets separately at each admission. An empty history cannot pass. A sample with zero firings can pass, so inspect whether the history covers the operating conditions you care about.
+- The owner gesture binds the report and the exact signed journal entry. The authority keeps this review beside the approval and checks it again before signing. The gateway compares the entry against its own verified history before arming and after restart. Earlier approvals with no review cannot authorize a measured effect away from safety. [Restore a suspended rule](guides/set-up-the-authority.md#restore-a-suspended-acting-rule) · [Simulated replay tests](../tests/gateway/test_acting_replay.py)
+- For acting rules, the gateway includes the current calibration ID for each calibrated input in the digest the owner reviews. This covers raw readings, derived values and trends. A changed or voided calibration suspends affected rules, including proposals still awaiting review. A new fit needs a new proposal, the applicable replay, a fresh console approval and a full condition hold. The gateway checks the cooldown against the previous firing. [Simulated recalibration tests](../tests/gateway/test_recalibration_pending.py)
 
 ### Keys
 
@@ -101,6 +120,24 @@ When the link goes down or the gateway restarts, the node can finish a hold at i
 - If authority is lost, the gateway cancels the remaining steps. `stop` sends a stop to the active output. `finish_step` lets the device end the step at its existing deadline. `tests/gateway/test_routines.py::test_authority_loss_cancels_future_steps_and_applies_declared_policy`.
 - When a stop follows a confirmed device reboot, the simulated node latches immediately. An unsettled child from the previous boot and its parent both record `unknown` without a basis. The output stays fenced. `tests/gateway/test_routines.py::test_a_device_reboot_makes_the_child_and_parent_unknown_and_fences_the_output`.
 
+### Scheduled status
+
+The owner can set `status_every_s` for a live grant with `observe` and `watch`. The gateway records one scheduled summary per interval on the grant's registered primary route, even when no rule fires. It spends no wake allowance and provides no evidence of agent activity. It can report the state of permitted measured inputs without their values.
+
+Only the intended principal can retrieve that status. Automated delivery requires purchase isolation for both the route and the principal. A webhook must also match the registered destination. [Reading a status](concepts/attention-and-wakes.md#read-a-scheduled-status) · [Simulated status tests](../tests/gateway/test_periodic_status.py) · [Delivery checks](../tests/mcp/test_channel_sp30.py)
+
+<a name="supervised-starts-after-a-restart"></a>
+
+### H1-X2
+
+Starting an output after a gateway restart requires fresh local supervision. If a gateway restarts during a serial hold, the node keeps its existing lease deadline. The gateway blocks starts and renewals for that output, including aliases that share its budget. Stops and command lookup remain available.
+
+The gateway reads back the original command. An unknown outcome keeps the fence in place. Recovery also needs current device health from the authenticated session. The firmware and boot must match, with no active lease or stop latch for this output. The authority waits out signed admissions and their settling times.
+
+Only then can the owner confirm supervision at the local console. The authority binds that gesture to this gateway generation, principal and target. An early gesture, an old console prompt or continuing calls from the host cannot qualify. Another restart invalidates the gesture. The authority checks freshness again before signing. A new start still needs its own command ID and all the usual checks.
+
+This software policy leaves the device stop and its local reset intact. Sites that require a physical reset after every restart need an independent interlock. The checks used simulated equipment and a software authenticator. [Recovery steps](guides/recover-from-a-lost-link.md#the-gateway-restarted-during-a-hold) · [Loss tests](../tests/gateway/test_loss_matrix.py) · [Restart tests](../tests/gateway/test_restart_supervision.py)
+
 ## Cameras and models
 
 The camera and model safeguards below ran with scripted inputs.
@@ -123,20 +160,13 @@ The deployment and physical checks below remain open.
 
 - The shared-account simulator refuses direct agent writes and agent-requested routines. The [isolated simulator exercise](guides/set-up-the-authority.md) uses the external authority account for console-approved pulses and records the observed placement.
 - The isolated UID and sudo checks exercised simulated equipment in a Linux guest. The deployment account and device permissions still need site verification.
-- H1-X2 remains a strict expected failure in simulation. The device reaches its safe state, but the policy for a new supervised start after gateway restart is open. [The open restart policy](#h1-x2)
 - Pairing at the console is not built. The console's owner operations set and revoke grants, release a fence and settle a command; none pairs a device. Pairing runs today from local owner commands: `uv run python -m neuromast.owner` pairs the simulated plant (`serve --sim` runs it once on a new home), `uv run python -m neuromast.bookcase.owner pair` pairs one approved Pico bundle for the plant bookcase, and `uv run python examples/bench-sessions/bench_route.py pair` pairs one reviewed bench bundle over serial.
-- The scheduled status is not built. The grant's attention block carries `status_every_s`, but the gateway does not read it, so no scheduled status note is sent to tell quiet from broken.
+- A stopped gateway cannot report its own outage. A missing status alone cannot distinguish a gateway failure from a route or reader failure. Use an independent monitor to detect an overdue `status_every_s` report.
 - No stop has cut real current. Physical cutoff, loss and limit tests await a session the owner authorizes at the bench. [Run a board session](guides/run-a-board-session.md)
-
-<a name="h1-x2"></a>
-
-### Supervised starts after a restart
-
-In simulation, a held output returns to its safe state when the gateway restarts. A new command may then start when the authority receives fresh evidence of supervision. Installations that require a local reset after every restart need an independent interlock. [Restart test](../tests/gateway/test_loss_matrix.py)
 
 ### Hardware action limits
 
-The device applies its hold-duration limit to each lease. Separate holds may run close together. A grant restored after revocation can also make earlier approvals effective again. An acting rule can arm through the console without a replay. Approvals also bind to the rule digest and may survive a calibration change. The instrument adapter currently has no local reset for its stop latch. Pairing, writes and stops remain simulator-tested. Use the read-only path for initial integrations.
+The device applies its hold-duration limit to each lease. Separate holds may run close together. A replay for initial approval does not establish that a later retune was rehearsed. Only benign, self-ending outputs may receive tunable ranges. The instrument adapter currently has no local reset for its stop latch. Pairing, writes and stops remain simulator-tested. Use the read-only path for initial integrations.
 
 If a device stops reporting, use the [lost link guide](guides/recover-from-a-lost-link.md).
 

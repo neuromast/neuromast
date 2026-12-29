@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 596" width="720" height="596" role="img" aria-labelledby="wiring-pico-enviro-monitor-title wiring-pico-enviro-monitor-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
-<title id="wiring-pico-enviro-monitor-title">The Enviro+ plugs straight onto the Pico header: five pins, no outputs</title>
-<desc id="wiring-pico-enviro-monitor-desc">The Enviro+ plugs straight onto the Pico header: five pins, no outputs. Candidate wiring, unverified: check against a photograph of your board. A schematic for the pico/enviro-monitor sample: the Raspberry Pi Pico on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line carries load current; a thin line is a sense, signal or supply net. Pins: GP4, bidirectional, 3.3 V: Enviro+ BME688 and LTR-559 SDA through direct header; GP5, bidirectional, 3.3 V: Enviro+ BME688 and LTR-559 SCL through direct header; GP12, input, 3.3 V: Enviro+ button A to ground when pressed; 3V3 OUT, power, 3.3 V: Enviro+ supply through direct header; GND, ground, 0 V: Enviro+ common return through direct header. Read-only: the profile exports no action, so there is nothing to stop. Seat the Enviro+ the right way round on the header: check its orientation mark. Pins and voltages are scripted, from examples/pico/enviro-monitor/wiring.json; none has been checked on a board.</desc>
+<title id="wiring-pico-enviro-monitor-title">The Enviro+ uses five Pico pins with no actuator commands</title>
+<desc id="wiring-pico-enviro-monitor-desc">The Enviro+ uses five Pico pins with no actuator commands. Candidate wiring, unverified: check against a photograph of your board. A schematic for the pico/enviro-monitor sample: the Raspberry Pi Pico on the left shows only the pins used, and each pin's net runs right through its parts. A heavy line marks the load or cutoff path. Thin lines carry signals, supply or return. GP4, bidirectional, 3.3 V. Enviro+ BME688 and LTR-559 SDA through direct header. GP5, bidirectional, 3.3 V. Enviro+ BME688 and LTR-559 SCL through direct header. GP12, input, 3.3 V. Enviro+ button A to ground when pressed. 3V3 OUT, power, 3.3 V. Enviro+ supply through direct header. GND, ground, 0 V. Enviro+ common return through direct header. Read-only: the profile exports no action, so there is nothing to stop. Seat the Enviro+ the right way round on the header: check its orientation mark. Pins and voltages are scripted, from examples/pico/enviro-monitor/wiring.json. None has been checked on a board.</desc>
 <rect width="720" height="596" fill="#262624"/>
-<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">The Enviro+ plugs straight onto the Pico header: five pins, no</text>
-<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">outputs</text>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#F0EEE6">The Enviro+ uses five Pico pins</text>
+<text x="24" y="63" font-size="20" font-weight="600" fill="#F0EEE6">with no actuator commands</text>
 <rect x="24" y="82" width="672" height="34" rx="8" fill="#6A2139" stroke="#ED93B1" stroke-width="1.25"/>
 <text x="360" y="104.6" font-size="16" font-weight="600" text-anchor="middle" fill="#FBEAF0">Candidate wiring, unverified: check against a photograph of your board</text>
 <rect x="24" y="134" width="144" height="338" fill="#3C3C39" stroke="#B4B2A9" stroke-width="1"/>
@@ -40,8 +40,8 @@
 <path d="M168 438 L470 438" fill="none" stroke="#A3A198" stroke-width="1.5" stroke-linejoin="round"/>
 <circle cx="168" cy="438" r="4.5" fill="#A3A198"/>
 <text x="480" y="442.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" fill="#D3D1C7">common return</text>
-<text x="24" y="506.9" font-size="14" fill="#C2C0B6">Read-only: the profile exports no action, so there is nothing to stop. Seat the Enviro+ the right way</text>
-<text x="24" y="526.9" font-size="14" fill="#C2C0B6">round on the header: check its orientation mark.</text>
-<text x="24" y="550.9" font-size="14" fill="#C2C0B6">Pins and voltages are scripted, from examples/pico/enviro-monitor/wiring.json; none has been</text>
-<text x="24" y="570.9" font-size="14" fill="#C2C0B6">checked on a board.</text>
+<text x="24" y="506.9" font-size="14" fill="#C2C0B6">Read-only: the profile exports no action, so there is nothing to stop. Seat the Enviro+ the</text>
+<text x="24" y="526.9" font-size="14" fill="#C2C0B6">right way round on the header: check its orientation mark.</text>
+<text x="24" y="550.9" font-size="14" fill="#C2C0B6">Pins and voltages are scripted in examples/pico/enviro-monitor/wiring.json. This circuit</text>
+<text x="24" y="570.9" font-size="14" fill="#C2C0B6">awaits bench verification.</text>
 </svg>

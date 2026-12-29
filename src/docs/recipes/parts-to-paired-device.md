@@ -18,13 +18,13 @@ A board you cannot identify should not feed readings to an agent. This recipe ta
 | Part | Role | Cost | Have or buy |
 |---|---|---|---|
 | Nothing | The simulator steps need no hardware | none | |
-| Raspberry Pi Pico or PicoBricks carrier | Node | Pico £3.80 inc. VAT (The Pi Hut, quoted 27 Nov 2026) | Owner has |
+| Raspberry Pi Pico H (RP2040), bare or on a PicoBricks carrier | Node | Pico H price unverified. The £3.80 quote including VAT (The Pi Hut, 27 Nov 2026) covers a Pico without headers | Owner has |
 | PicoBricks soil probe and a board-side pull-down | The one sensor this profile reads | Part of the PicoBricks kit; the pull-down is not priced | Owner has; check the resistor |
 | Momentary push button and two leads, for a bare Pico | The local pairing button: between 3V3 OUT and GP10 (scripted), read with the Pico's internal pull-down. A bare Pico has no usable button of its own; BOOTSEL is not this button. On the PicoBricks carrier, check which on-board button reaches GP10 | Not priced | Check |
 | Multimeter, USB data cable, a dry and a drained-moist reference pot | Bench checks and the probe's bands | Not priced | Check |
 
 - Software: this repository, Python 3.11 or later, and uv ([uv installation](https://docs.astral.sh/uv/getting-started/installation/)).
-- **Run every command from `src/`.** Run `uv sync --locked` once before step 1. It is setup for both agent and owner, not a step, so it carries no step marker. It installs the locked environment and changes nothing if that is already in place.
+- **Run every command from `src/`.** Run `uv sync --locked` once before step 1. It is setup for both agent and owner, not a step, so it carries no step marker. Use a separate development environment if you rely on optional packages. A plain sync can remove the `boards` and `gpio` extras.
 - Background reading: [Add a sensor board](../guides/add-a-sensor-board.md) and [Run a board session](../guides/run-a-board-session.md).
 - No hardware? Steps 1 to 3 run the same checks in the simulator.
 - Times are estimates. Nobody has timed this recipe: about 10 minutes in the simulator, and 2 to 3 hours for a first bench session.
@@ -54,7 +54,9 @@ This recipe never switches a pump, relay or light. Keep every load disconnected 
 
 ## Wiring
 
-Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/soil-watch/wiring.json). None has been checked on a board.
+For a [Pico 2 W](../../firmware/pico/README.md#pico-2-w-rp2350), stop before the owner steps. Its image, bundle and pull-down requirements differ from this recipe.
+
+Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/soil-watch/wiring.json). The circuit shown here awaits a bench test. In the separate [Pico H RAM trial](../status.md#first-real-board-session) the button worked but the soil signal did not reach GP28.
 
 | Candidate pin | Connection | Direction and voltage |
 |---|---|---|
@@ -87,7 +89,7 @@ mpremote connect /dev/cu.usbmodem-example cp /tmp/tmp.k3JqXw0b/pico-bundle/main.
 mpremote connect /dev/cu.usbmodem-example reset
 ```
 
-These are the four commands the owner reviews in step 5. Nothing was copied, and no port was opened. The story also checks, without printing anything, that the bundle has a `main.py` and that its manifest's `actions` is empty; if either check failed, the script would exit with an error instead of printing the commands. It leaves its temporary folder behind.
+These are examples of the four commands the owner reviews in step 5. Leave them unexecuted. Nothing was copied and no port was opened. The story prints the commands before checking `main.py` and the manifest. A failed file check can be masked by the final manifest check. In the temporary bundle folder from your run, verify that `main.py` exists and `manifest.json` has no actions.
 
 ### 2. Replay the device contract
 
@@ -198,7 +200,7 @@ uvx mpremote connect "$BENCH_PORT" exec 'import sys, os; print(sys.implementatio
 uvx mpremote connect "$BENCH_PORT" fs ls
 ```
 
-Copy any file you want to keep off the board with `uvx mpremote connect "$BENCH_PORT" cp :<name> <local path>`. Step 5 overwrites `main.py`, `firmware/` and `neuromast/` on it. If the version line is missing or the command cannot connect, find out why before installing anything: the port, the cable and a busy console fail the same way as a missing image. Only if the board has no MicroPython does the owner install the base image: the official MicroPython RP2 image for the exact Pico model ([Raspberry Pi Pico image and BOOTSEL steps](https://micropython.org/download/RPI_PICO/)). The repository's baseline is v1.29 (scripted); record the version you install. A Pico 2 W needs the `RPI_PICO2_W` image and `--board pico2w` ([Pico 2 W](../../firmware/pico/README.md#pico-2-w-rp2350)). If the board already runs a Neuromast bundle, follow [Recovering a board](../../firmware/pico/README.md#recovering-a-board) in the firmware README instead; it is unverified on hardware.
+Copy any file you want to keep off the board with `uvx mpremote connect "$BENCH_PORT" cp :<name> <local path>`. Step 5 overwrites `main.py`, `firmware/` and `neuromast/` on it. If the version line is missing or the command cannot connect, find out why before installing anything: the port, the cable and a busy console fail the same way as a missing image. Only if the board has no MicroPython does the owner install the base image: the official MicroPython RP2 image for the exact Pico model ([Raspberry Pi Pico image and BOOTSEL steps](https://micropython.org/download/RPI_PICO/)). The repository's baseline is v1.29 (scripted). Record the version you install. If the board already runs a Neuromast bundle, follow [Recovering a board](../../firmware/pico/README.md#recovering-a-board) in the firmware README instead; it is unverified on hardware.
 
 The bundle needs the probe's ADC pin and a ceiling for its open band. Run the next block **three times**, entering the same GPIO each time: with the probe in the dry reference, in the drained-moist reference, and removed at the planned disconnect point with board power and the pull-down kept. Disconnect at a connector with **no exposed live conductors**, so nothing energised can be touched, and keep the probe wiring still in each position. Each run prints ten raw counts (`read_u16`, 0 to 65535). The block also asks whether to use the Pico's internal pull-down instead; with the board-side pull-down this recipe uses, answer `no` every time. See [the soil pull-down](../../firmware/pico/README.md#the-soil-pull-down---soil-pull-down).
 
@@ -311,7 +313,7 @@ uv run python examples/bench-sessions/bench_route.py pair \
 
 On success it prints one line, `real paired urn:nm:thing:<id>`. Record the id. Errors start with `bench route: `.
 
-**If pairing fails, find out why before trying again.** Each `BENCH_HOME` allows one pairing attempt, so a retry needs a new folder. But a new folder cannot unpair a board or repair an install. Ask the board first. `uv run neuromast pair --target "serial:$BENCH_PORT"` sends the same read-only probe the pair command sends, and changes nothing on the board or in `BENCH_HOME`. It prints one JSON line with `paired`, `window_ms`, `model`, `fw` and `manifest`, then a note pointing at the owner console, and exits with status 1; that is expected. (Scripted from the code; this probe has not been run on a board.) Check the rows below in order and act on the first that matches.
+**If pairing fails, find out why before trying again.** Each `BENCH_HOME` allows one pairing attempt, so a retry needs a new folder. But a new folder cannot unpair a board or repair an install. Ask the board first. `uv run neuromast pair --target "serial:$BENCH_PORT"` sends the same read-only probe the pair command sends, and changes nothing on the board or in `BENCH_HOME`. It prints one JSON line with `paired`, `window_ms`, `model`, `fw` and `manifest`, writes `Probe complete. Follow the board's bench card to pair locally.` to standard error and exits with status 1. This is expected. (Scripted from the code; this probe has not been run on a board.) Check the rows below in order and act on the first that matches.
 
 | The probe says | What it means | Do this |
 |---|---|---|

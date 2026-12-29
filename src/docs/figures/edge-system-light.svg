@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 464" width="720" height="464" role="img" aria-labelledby="edge-system-title edge-system-desc" font-family="-apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Helvetica, Arial, sans-serif">
+<title id="edge-system-title">Two sensor boards feed one local model</title>
+<desc id="edge-system-desc">In this scripted example, the Pico reads a soil probe over its ADC. A Raspberry Pi Zero 2 W reads the Pico over USB and computes dry_index. The Jetson pulls that one value over SSH. Its ESP32 supplies temperature over a separate USB link. The classifier combines dry_index and temperature. The local qwen2.5:1.5b model uses advice and temperature to return inspect or wait. The owner approves each site's program locally. The agent reads the result over MCP.</desc>
+<defs><marker id="ah-te-l" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#16805F"/></marker></defs>
+<rect width="720" height="464" fill="#FFFFFF"/>
+<text x="24" y="37" font-size="20" font-weight="600" fill="#1F1E1D">Two sensor boards feed one local model</text>
+<text x="696" y="34.2" font-size="12" text-anchor="end" fill="#5F5E5A">Scripted example</text>
+<path d="M24 64 L166 64 L180 78 L180 140 L24 140 Z" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.25"/>
+<path d="M20 22 V13 Q20 4 34 4 Q34 16 20 15 M20 19 Q18 9 6 9 Q6 19 20 19 M7 22 H33 V26 H7 Z M10 26 L13 36 H27 L30 26" transform="translate(36 82)" aria-hidden="true" fill="none" stroke="#0F6E56" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="86" y="96.6" font-size="16" font-weight="600" fill="#085041" class="board">Pico</text>
+<text x="86" y="117.9" font-size="14" fill="#0F6E56">Soil probe</text>
+<path d="M248 64 L450 64 L464 78 L464 140 L248 140 Z" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.25"/>
+<path d="M6 7 H34 Q38 7 38 11 V29 Q38 33 34 33 H6 Q2 33 2 29 V11 Q2 7 6 7 Z M7 12 H8 M12 12 H13 M17 12 H18 M22 12 H23 M27 12 H28 M32 12 H33 M14 17 H24 V27 H14 Z M29 22 H33 M29 26 H33 M6 18 H9 V25 H6" transform="translate(260 82)" aria-hidden="true" fill="none" stroke="#0F6E56" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="310" y="96.6" font-size="16" font-weight="600" fill="#085041" class="board">Pi Zero 2 W</text>
+<text x="310" y="117.9" font-size="14" fill="#0F6E56">Computes dry index</text>
+<path d="M494 64 L682 64 L696 78 L696 140 L494 140 Z" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.25"/>
+<path d="M10 23 V8 A4 4 0 0 1 18 8 V23 A7 7 0 1 1 10 23 Z M14 16 V30 M24 10 H29 Q34 10 34 6 M24 17 H36 M24 24 H29 Q34 24 34 28" transform="translate(506 82)" aria-hidden="true" fill="none" stroke="#0F6E56" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="556" y="96.6" font-size="16" font-weight="600" fill="#085041" class="board">ESP32</text>
+<text x="556" y="117.9" font-size="14" fill="#0F6E56">Air temperature</text>
+<path d="M181 102 L245 102" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="214" y="92.9" font-size="14" font-weight="600" text-anchor="middle" fill="#5F5E5A">USB</text>
+<rect x="24" y="196" width="672" height="146" rx="10" fill="none" stroke="#8F8D86" stroke-width="1.25" stroke-dasharray="6 4"/>
+<path d="M286 141 L286 244" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="297" y="172.9" font-size="14" font-weight="600" fill="#5F5E5A">Jetson pulls via SSH</text>
+<path d="M595 141 L595 238" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="606" y="172.9" font-size="14" font-weight="600" fill="#5F5E5A">USB</text>
+<path d="M595 216 L352 216 L352 244" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<circle cx="595" cy="216" r="4.5" fill="#16805F"/>
+<path d="M7 7 H33 V33 H7 Z M14 14 H26 V26 H14 Z M13 3 V7 M20 3 V7 M27 3 V7 M13 33 V37 M20 33 V37 M27 33 V37 M3 13 H7 M3 20 H7 M3 27 H7 M33 13 H37 M33 20 H37 M33 27 H37" transform="translate(78 246)" aria-hidden="true" fill="none" stroke="#444441" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="98" y="309.6" font-size="16" font-weight="600" text-anchor="middle" fill="#1F1E1D" class="board">Jetson</text>
+<rect x="172" y="246" width="210" height="74" rx="8" fill="#F1EFE8" stroke="#7A7972" stroke-width="1.25"/>
+<text x="277" y="278.6" font-size="16" font-weight="600" text-anchor="middle" fill="#444441">Classifier</text>
+<text x="277" y="297.9" font-size="14" text-anchor="middle" fill="#5F5E5A">Dry index + temperature</text>
+<path d="M383 283 L460 283" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="422" y="272.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#5F5E5A">advice</text>
+<rect x="462" y="240" width="218" height="86" rx="8" fill="#FBEAF0" stroke="#993556" stroke-width="1.25"/>
+<text x="571" y="266.6" font-size="16" font-weight="600" text-anchor="middle" fill="#72243E">Local model</text>
+<text x="571" y="287.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#993556">qwen2.5:1.5b</text>
+<text x="571" y="309.9" font-size="14" text-anchor="middle" fill="#993556">Advice + temperature</text>
+<circle cx="48" cy="398" r="9" fill="#FBEAF0" stroke="#993556" stroke-width="1.5"/>
+<path d="M31 429 Q31 410 48 410 Q65 410 65 429 Z" fill="#FBEAF0" stroke="#993556" stroke-width="1.5"/>
+<text x="82" y="403.6" font-size="16" font-weight="600" fill="#1F1E1D">Owner</text>
+<text x="82" y="424.9" font-size="14" fill="#5F5E5A">Approves each site's program locally</text>
+<path d="M571 327 L571 374" fill="none" stroke="#16805F" stroke-width="1.5" marker-end="url(#ah-te-l)"/>
+<text x="582" y="363.9" font-size="14" font-weight="600" fill="#5F5E5A">MCP</text>
+<rect x="426" y="376" width="270" height="66" rx="33" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.25"/>
+<text x="561" y="404.6" font-size="16" font-weight="600" text-anchor="middle" fill="#3C3489">Agent reads the result</text>
+<text x="561" y="423.55" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, &#x27;Liberation Mono&#x27;, monospace" text-anchor="middle" fill="#534AB7">inspect or wait</text>
+</svg>

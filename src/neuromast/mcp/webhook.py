@@ -123,7 +123,7 @@ class Webhooks:
                 break
             if await self.gateway.webhook_route(sub.principal, sub.url) != sub.route:
                 break
-            if not await self.gateway.deliverable(sub.principal, note_id):
+            if not await self.gateway.deliverable(sub.principal, note_id, sub.route):
                 break
             timestamp_s = self.clock() // 1000
             headers = {

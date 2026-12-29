@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -117,6 +118,27 @@ class Rig:
             "expect_rev": self.link.rev,
             "expires_ms": 5000,
         }
+
+
+def rehearse(rig: Rig, rule: Mapping[str, Any]) -> str:
+    """Propose if necessary and rehearse the exact acting rule over local simulator history."""
+    previous = rig.journal.last("rule", rule["id"])
+    if previous is None or previous.body["digest"] != record_digest(rule):
+        saved = ("revision", "digest", "state", "approval", "tuned")
+        proposal = {k: v for k, v in rule.items() if k not in saved}
+        made = rig.gateway.routine(AGENT, {"action": "propose", "rule": proposal})
+        assert made.get("digest") == record_digest(rule), made
+    if not rig.journal.entries(kinds=("fact",)):
+        rig.gateway.tick()
+    tested: Any = rig.gateway.routine(AGENT, {"action": "test", "id": rule["id"]})
+    assert tested["digest"] == record_digest(rule), tested
+    report = tested["replay"]
+    assert report["passed"] and report["outputs_inhibited"] and report["samples"] > 0, report
+    return next(
+        str(p["id"])
+        for p in rig.service.pending()
+        if p["kind"] == "rule" and p["subject_digest"] == tested["digest"]
+    )
 
 
 class Dropping:

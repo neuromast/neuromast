@@ -16,6 +16,7 @@ from __future__ import annotations
 import html
 import re
 from dataclasses import dataclass, field
+from itertools import pairwise
 
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
@@ -224,12 +225,28 @@ class Fig:
 
     def headline(self, s: str, y: float = 30) -> float:
         """The message title, wrapped to the canvas; returns the y below it."""
+        # Linux fallback faces such as DejaVu Sans have wider bold capitals
+        # than Helvetica. Reserve room, then balance two-line titles.
+        available = (self.width - 48) * 0.86
+        words = s.split()
         lines: list[str] = []
-        for word in s.split():
-            if lines and text_width(f"{lines[-1]} {word}", "h") <= self.width - 48:
+        for word in words:
+            if lines and text_width(f"{lines[-1]} {word}", "h") <= available:
                 lines[-1] += f" {word}"
             else:
                 lines.append(word)
+        if len(lines) == 2:
+            splits = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
+
+            # Prefer a slightly longer first line and complete clauses when possible.
+            def score(pair: tuple[str, str]) -> float:
+                left, right = pair
+                widths = text_width(left, "h"), text_width(right, "h")
+                if max(widths) > available:
+                    return float("inf")
+                return abs(widths[0] - widths[1] * 1.12) - 90 * left.endswith((",", ":", ";"))
+
+            lines = list(min(splits, key=score))
         for i, ln in enumerate(lines):
             self.text(24, y + 26 * i, ln, "h")
         return y + 26 * (len(lines) - 1) + 24
@@ -375,14 +392,13 @@ class Fig:
                     f'stroke="{c}" stroke-width="1.5" fill="none"/>'
                 )
         elif kind in ("nc", "no", "button"):
-            self.els.append(f'<circle cx="{_num(x - 14)}" cy="{_num(y)}" r="3" fill="{c}"/>')
-            self.els.append(f'<circle cx="{_num(x + 14)}" cy="{_num(y)}" r="3" fill="{c}"/>')
             self.els.append(
-                f'<rect x="{_num(x - 13)}" y="{_num(y - 2)}" width="26" height="4" fill="{bgc}"/>'
+                f'<rect x="{_num(x - 14)}" y="{_num(y - 3)}" width="28" height="6" fill="{bgc}"/>'
             )
-            if kind == "nc":  # the blade rests across both terminals
+            if kind == "nc":  # bridge touches both terminals in the released position
                 self.els.append(
-                    f'<path d="M{_num(x - 14)} {_num(y)} L{_num(x + 17)} {_num(y + 5)}" {s}/>'
+                    f'<path class="closed-contact" d="M{_num(x - 14)} {_num(y)} v-8 h28 v8" '
+                    f'stroke="{c}" stroke-width="3" fill="none"/>'
                 )
             elif kind == "no":  # the blade rests open
                 self.els.append(
@@ -393,6 +409,8 @@ class Fig:
                     f'<path d="M{_num(x - 16)} {_num(y - 9)} H{_num(x + 16)} '
                     f'M{_num(x)} {_num(y - 9)} V{_num(y - 17)}" {s}/>'
                 )
+            for tx in (x - 14, x + 14):
+                self.els.append(f'<circle cx="{_num(tx)}" cy="{_num(y)}" r="4" fill="{c}"/>')
         elif kind == "gnd":
             self.els.append(
                 f'<path d="M{_num(x)} {_num(y)} V{_num(y + 8)} M{_num(x - 11)} {_num(y + 8)} '
@@ -414,6 +432,9 @@ class Fig:
             'fill="none" stroke="@zone@" stroke-width="1.25" stroke-dasharray="6 4"/>'
         )
         self.lines_used.add("zone|bg")
+        # A zone surrounds boxes but its border must never cut through their labels.
+        corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]
+        self.segs.extend((a, b, "zone") for a, b in pairwise(corners))
         if label:
             self.text(x + 12, y + 16, label, "tz")
 
@@ -458,13 +479,14 @@ class Fig:
     def line(
         self, x1: float, y1: float, x2: float, y2: float, colour: str = "line", dash: bool = False
     ) -> None:
-        """A plain line with no head, such as a tick or a time marker; not checked for crossings."""
+        """A plain line with no head, such as a tick or a time marker."""
         extra = ' stroke-dasharray="3 3"' if dash else ""
         self.els.append(
             f'<line x1="{_num(x1)}" y1="{_num(y1)}" x2="{_num(x2)}" y2="{_num(y2)}" '
             f'stroke="@{colour}@" stroke-width="1.5"{extra}/>'
         )
         self.lines_used.add(f"{colour}|bg")
+        self.segs.append(((x1, y1), (x2, y2), colour))
 
     def mark(self, x: float, y: float, shape: str, colour: str) -> None:
         """A small event mark: a dot, a cross or a diamond."""
@@ -486,13 +508,13 @@ class Fig:
 
     # -- output -----------------------------------------------------------------------------
 
-    def _height(self) -> int:
+    def canvas_height(self) -> int:
         bottoms = [t.rect[3] for t in self.texts] + [b.rect[3] for b in self.boxes]
         return self.height or int(max(bottoms) + 22)
 
     def tokens(self) -> str:
         """The figure in colour tokens; render() substitutes a theme."""
-        h = self._height()
+        h = self.canvas_height()
         n = self.name
         markers = [
             f'<marker id="{m}" viewBox="0 0 10 10" refX="8" refY="5" '
@@ -525,11 +547,16 @@ class Fig:
     def problems(self) -> list[str]:
         """Every layout and contrast fault; an empty list means the figure passes."""
         out = list(self.faults)
-        h = self._height()
+        h = self.canvas_height()
         for t in self.texts:
             x0, y0, x1, y1 = t.rect
             if x0 < 8 or x1 > self.width - 8 or y0 < 4 or y1 > h - 4:
                 out.append(f'text outside the canvas: "{t.text}"')
+            if t.owner is not None:
+                box = self.boxes[t.owner]
+                left, top, right, bottom = box.rect
+                if min(x0 - left, y0 - top, right - x1, bottom - y1) < 2:
+                    out.append(f'text "{t.text}" escapes the inset of box "{box.name}"')
             for i, b in enumerate(self.boxes):
                 if i != t.owner and _hit(t.rect, b.rect):
                     out.append(f'text "{t.text}" overlaps box "{b.name}"')
@@ -557,7 +584,7 @@ class Fig:
                     out.append(f'{theme}: text contrast below 4.5:1: "{t.text}"')
             for pair in sorted(self.lines_used):
                 fg, bg = pair.split("|")
-                if contrast(pal[fg], pal[bg]) < 3 and contrast(pal[fg], pal["bg"]) < 3:
+                if contrast(pal[fg], pal[bg]) < 3:
                     out.append(f"{theme}: line {fg} below 3:1")
         if min(size for size, _, _ in STYLES.values()) < MIN_FONT_PX:
             out.append("a text style is below 12 px")

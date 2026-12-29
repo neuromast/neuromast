@@ -23,7 +23,9 @@ scripts/check
 
 - Never edit `src/docs/reference/` or `src/neuromast/data/` by hand. Change their sources and run `scripts/generate`.
 - Never delete, skip or loosen a test to pass the gate. If a new test finds a real fault you cannot fix in the same change, mark it `xfail(strict=True)` with a reason that names the finding.
-- CI runs the same gate on Ubuntu and macOS for every push and pull request.
+- CI runs the same gate on Ubuntu and macOS with Python 3.11, 3.12 and 3.13 on every push and pull request.
+
+The Linux MicroPython job also runs `scripts/check-wheel` from an isolated install and `scripts/check-usb` with scripted pins. The USB check uses pseudo-terminals to exercise the serial client, generated samplers, commissioning and a combined program. It fails if a required test skips. Neither check needs a physical board.
 
 ## Build the docs site
 

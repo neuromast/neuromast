@@ -108,10 +108,31 @@ class Executor:
         self.monotonic = monotonic
         self.facts = facts
         self._sent = False
-        self._startup_rev = journal.head()
+        self._startup_rev = 0 if journal.quarantined else journal.head()
         self.reconcile = False
         """Set when a receipt could not be persisted after its write left: the gateway's next
         tick runs `recover` until the receipt is journalled (DC-26)."""
+        # Capture interrupted work *before* startup readback can close the last open hold.
+        # Each executor keeps its own generation even if a caller reuses an AuthorityClient.
+        self.generation, self.recovering = authority.start_gateway(
+            sorted(drivers.links), sorted(self._open_outputs())
+        )
+        self.awaiting_supervision: set[str] = set()
+
+    def journal_refusal(self, cmd: str) -> dict[str, Any] | None:
+        """Verify before effect admission. Never attach a receipt to untrusted history."""
+        if not self.journal.check():
+            field = "journal_integrity"
+        elif self.journal.retained_only:
+            field = "journal_retention"
+        else:
+            return None
+        return {
+            "cmd": cmd,
+            "refused": refusal("fault", "after_owner", field=field),
+            "receipt": "rcpt:none",
+            "journal_rev": 0,
+        }
 
     def request(
         self,
@@ -132,6 +153,8 @@ class Executor:
             return self._stop(principal, grant, params)
         self._sent = False
         cmd = str(params.get("cmd", "none"))
+        if blocked := self.journal_refusal(cmd):
+            return blocked
         try:
             return self._request(principal, grant, params, rule, routine, deadline_ms)
         except sqlite3.Error:
@@ -187,6 +210,8 @@ class Executor:
             self._rest(cast(Grant, grant), params, rule, link, action, effect, passed, routine)
             if not dry and not self._towards_safe(link, action, params["args"]):
                 self._fence(action)
+                self._check_recovery(principal, params["target"], action)
+            passed.append("preconditions")
             if dry:
                 return self._dry_run(principal, grant, params, link, passed)
             deadline = received_ms + params["expires_ms"] if deadline_ms is None else deadline_ms
@@ -249,6 +274,8 @@ class Executor:
 
     def command(self, cmd: str) -> dict[str, Any] | None:
         """The current outcome of one `cmd`, for any principal that may read it."""
+        if self.journal.quarantined:
+            return None
         started = self.journal.last("command", cmd)
         view = self._command_view(cmd, started)
         if started is not None and view is not None and view.get("state") in OPEN_COMMANDS:
@@ -373,6 +400,93 @@ class Executor:
             self.reconcile = True
             return
         self._startup_rev = 0
+
+    def _open_outputs(self) -> set[str]:
+        """Physical budgets still in use or unaccounted for, across all routes and aliases."""
+        if self.journal.quarantined or self.journal.retained_only:
+            return {
+                action["nm:site"]["budget_key"]
+                for link in self.drivers.links.values()
+                for action in link.description.get("actions", {}).values()
+                if action["nm:type"] in HOLD_TYPES
+            }
+        keys: set[str] = set()
+        for started in self.journal.entries(kinds=("command",)):
+            view = self._command_view(str(started.key), started)
+            if view is None or view.get("state") in OPEN_COMMANDS:
+                # Even a zero-cost request to switch off can have an unknown outcome.
+                keys.add(started.body["reservation"]["budget_key"])
+        return keys
+
+    def _idle(self, key: str) -> bool:
+        """Require fresh health for the installed output, including every local alias."""
+        found = False
+        for thing, link in self.drivers.links.items():
+            actions = {
+                ref: action
+                for ref, action in link.description["actions"].items()
+                if action["nm:site"]["budget_key"] == key
+            }
+            if not actions:
+                continue
+            found = True
+            if (
+                not isinstance(link.session, SerialSession)
+                or link.session.thing != thing
+                or link.session.keys is None
+                or link.lost
+            ):
+                return False
+            health = self.drivers.health(thing)
+            if (
+                not isinstance(health, Result)
+                or errors(health.result, "methods.schema.json", "health.result")
+                or health.result["boot"] != link.session.boot
+                or health.result["fw"] != link.description["nm:site"]["fw"]
+                or any(
+                    action["nm:stop"] in cast(list[str], health.result["latched"])
+                    for action in actions.values()
+                )
+                or any(
+                    lease["ref"] in actions
+                    for lease in cast(list[dict[str, Any]], health.result["leases"])
+                )
+            ):
+                return False
+        return found
+
+    def finish_recovery(self) -> None:
+        """Only a tick after readback can open the post-restart supervision window."""
+        if self.reconcile or not self.recovering:
+            return
+        for key in sorted(self.recovering - self._open_outputs()):
+            if not self._idle(key):
+                continue
+            try:
+                self._fence_renewals(key, None)
+            except Refused:
+                continue
+            if self.authority.recovered(self.generation, key):
+                self.recovering.remove(key)
+                self.awaiting_supervision.add(key)
+
+    def _check_recovery(self, principal: str, target: str, action: Mapping[str, Any]) -> None:
+        """No reservation or challenge until this hold has fresh supervision (H1-X2)."""
+        key = action["nm:site"]["budget_key"]
+        if key in self.recovering:
+            raise Refused(
+                "preconditions",
+                refusal("prereq", "later", field="gateway_recovery", retry_after_ms=1000),
+            )
+        if key in self.awaiting_supervision:
+            try:
+                confirmed = self.authority.supervised(self.generation, principal, target)
+            except OSError as error:
+                raise Refused("authority", _unsent()) from error
+            if not confirmed:
+                raise Refused(
+                    "preconditions", refusal("prereq", "after_owner", field="restart_supervision")
+                )
 
     def recover(self, grants: Mapping[str, Grant]) -> None:
         """Recheck open commands after a restart and reconstruct any missing receipts (DC-26)."""
@@ -621,12 +735,10 @@ class Executor:
             op = params["args"].get("op")
             if op not in site.get("qual", {}):
                 raise Refused("preconditions", refusal("unavailable", "after_owner", field="op"))
-            passed.append("preconditions")
             return
         for name in site.get("prereq", ()):
             if name not in PREREQS or "tested" not in action["nm:site"]["stop"]:
                 raise Refused("preconditions", refusal("prereq", "after_owner", field=name))
-        passed.append("preconditions")
 
     def _limits(
         self,
@@ -829,6 +941,7 @@ class Executor:
             }
         request = {
             "principal": principal,
+            "generation": self.generation,
             "cmd": cmd,
             "target": target,
             "args": args,
@@ -855,6 +968,8 @@ class Executor:
             reply = adapter_reply(checked.get("reply"))
         else:
             checked, reply = self._send_write(thing, ref, request, deadline)
+            if "adm" in checked:
+                self.awaiting_supervision.discard(action["nm:site"]["budget_key"])
         checks.append("authority")
         if checked.get("expired"):  # signed, then past the deadline: the write never left
             return self._released(
@@ -1096,6 +1211,7 @@ class Executor:
             if action["nm:type"] not in HOLD_TYPES:
                 raise Refused("limits", refusal("unsupported", "never", field="target"))
             self._fence(action, renewing=cmd)
+            self._check_recovery(principal, target, action)
             if self.authority.account == "shared_account" or (
                 self.authority.simulated and not link.simulated
             ):
@@ -1151,6 +1267,7 @@ class Executor:
                 "cmd": cmd,
                 "target": target,
                 "principal": principal,
+                "generation": self.generation,
                 "args": params["args"],
                 "origin": "direct",
                 "renew": True,
@@ -1286,8 +1403,11 @@ class Executor:
             )
             return self._stop_receipt(principal, grant, params, checks, data, None, None)
         if link is None:
-            data = refusal("denied", "after_owner", field="scope")
-            return self._stop_receipt(principal, grant, params, checks, data, None, None)
+            # Permission was checked above. This scope names an uninstalled target.
+            data = refusal("unsupported", "never", field="scope", value=params["scope"])
+            return self._stop_receipt(
+                principal, grant, params, [*checks, "device"], data, None, None
+            )
         boot = link.session.boot
         try:
             reply = self.drivers.call(thing, "stop", {"scope": domain, "cmd": cmd})

@@ -23,7 +23,7 @@ A sensor that stops answering on its bus must not leave its last number standing
 | USB data cable | Power and link | Not priced | Check |
 
 - Software: this repository, Python 3.11 or later, and uv ([uv installation](https://docs.astral.sh/uv/getting-started/installation/)).
-- **Run every command from `src/`.** Run `uv sync --locked` once before step 1. It is setup for both agent and owner, not a step, so it carries no step marker. It installs the locked environment and changes nothing if that is already in place.
+- **Run every command from `src/`.** Run `uv sync --locked` once before step 1. It is setup for both agent and owner, not a step, so it carries no step marker. Use a separate development environment if you rely on optional packages. A plain sync can remove the `boards` and `gpio` extras.
 - Background reading: [Your first Pico](../tutorials/first-pico.md) and [Facts and evidence](../concepts/facts-and-evidence.md).
 - No hardware? Steps 1 and 2 run the same checks in the simulator.
 - Times are estimates. Nobody has timed this recipe: about 10 minutes in the simulator, and about 2 hours for a first bench session.
@@ -52,7 +52,7 @@ This recipe never drives an output. Do not unplug a sensor from a powered board 
 
 ## Wiring
 
-The Enviro+ seats directly onto the Pico header. Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/enviro-monitor/wiring.json). None has been checked on a board.
+The Enviro+ seats directly onto the Pico header. Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/enviro-monitor/wiring.json). The complete circuit awaits bench verification.
 
 | Candidate pin | Connection | Direction and voltage |
 |---|---|---|

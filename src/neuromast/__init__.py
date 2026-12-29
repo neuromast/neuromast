@@ -4,7 +4,7 @@ The public API is `observe()`, `Client` and `Options`; errors subclass `Neuromas
 refusal is a `Refusal` value. The default reads the simulator and cannot act.
 """
 
-__version__ = "0.5.0.dev0"
+__version__ = "0.5.0.dev2"
 __all__ = [
     "Client",
     "NeuromastError",

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "pot_station",
+  "interval_s": 30,
+  "max_age_s": 90,
+  "steps": {
+    "memory": {"op": "read", "device": "pi", "channel": "memory_available_mib"},
+    "raw": {"op": "read", "device": "pot", "channel": "soil", "samples": 5},
+    "dry_index": {"op": "scale", "source": "raw", "factor": 0.01, "offset": -180, "unit": "%"},
+    "check_probe": {"op": "threshold", "source": "dry_index", "test": "above", "value": 85}
+  }
+}

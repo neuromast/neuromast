@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "min_interval_s": 5,
+  "devices": {
+    "pi": {"kind": "pi_zero_2w"},
+    "header": {
+      "kind": "gpio",
+      "host": "pi",
+      "chip": "/dev/gpiochip0",
+      "label": "pinctrl-bcm2835",
+      "channels": {
+        "contact": {"offset": 17, "line_name": "GPIO17", "active_low": true}
+      }
+    }
+  }
+}

@@ -38,11 +38,11 @@ PASS  route/DC-29  Simulated peer credential check passed. Account separation on
 1. **Describe it.** Write the driver record (`driver.schema.json`), the installed description (`installed-description.schema.json`) and the manifest. The fixtures in `neuromast/data/vectors/fixtures/` show one of each for nm-sim-tray, nm-sim-spectro and nm-sim-p1s.
 2. **Configure it.** The driver configuration (`driver-config.schema.json`) names the thing, who launches the driver and its own keys. Relative paths resolve beside the configuration.
 3. **Serve it.** Read requests on stdin and flush replies and notifications to stdout. Answer `hello` first. `neuromast/adapters/stdio.py` serves this loop for the drivers in this repository.
-4. **Check it.** Run `neuromast doctor --target "stdio:<command>" --read-ref <ref>` for each input, then `neuromast conformance run` with the same target.
+4. **Check it.** For a read-only driver, run `uv run neuromast doctor --target "stdio:COMMAND" --read-ref REF`. Replace `COMMAND` and `REF` as in the tray example. Supply `--thing ID` if the command lacks a configuration with a thing ID. Repeat the same flags with `uv run neuromast conformance run`.
 
 ## Run output drivers under the authority service
 
-A driver with outputs, such as the simulated spectrometer or the Bambu P1S, does not run from a shell. The authority service launches it under an account of its own, with its qualification records and an admission for each effect. Started any other way, it refuses its configuration.
+For a driver with outputs, use the [authority service](set-up-the-authority.md#launch-an-output-adapter) and a dedicated adapter account. Check the qualification records and require an admission for each protected operation. The driver checks that the configuration names `authority` as its launcher. That field alone cannot prove which account started it. Verify the account separation and credential permissions on the host before connecting equipment.
 
 The P1S driver is read-only by default. Its controls need qualification records measured on the owner's printer; the fixtures hold scripted records only.
 

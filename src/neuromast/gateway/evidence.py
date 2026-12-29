@@ -11,7 +11,7 @@ from ..contract.canonical import digest
 from ..contract.messages import Result
 from .driver_host import DriverHost
 from .records import Fact, Grant, refusal
-from .times import Clock, iso
+from .times import Clock, ObservationClock, iso, parse_iso
 
 
 @dataclass(frozen=True)
@@ -27,13 +27,15 @@ class Capture:
     media: str
     expires_ms: int
     frame_ms: int
+    journal_rev: int
 
 
 class EvidenceStore:
     """Keep node handles private and issue a separate handle for each principal."""
 
-    def __init__(self, drivers: DriverHost, clock: Clock) -> None:
+    def __init__(self, drivers: DriverHost, clock: Clock, observations: ObservationClock) -> None:
         self.drivers, self.clock = drivers, clock
+        self.observations = observations
         self.samples: dict[str, Capture] = {}
         self.handles: dict[str, tuple[str, str]] = {}
         self.issued: dict[tuple[str, str], str] = {}
@@ -53,7 +55,7 @@ class EvidenceStore:
         sheet = prop.get("nm:capture", {})
         camera = prop.get("nm:site", {}).get("camera", {})
         expires = min(
-            self.drivers.observed_ms(thing, entry["expires"]),
+            self.drivers.sample_ms(thing, entry["expires"]),
             frame_ms + 1000 * min(sheet.get("ttl_s", 0), camera.get("retention_s", 0)),
         )
         if (
@@ -61,7 +63,7 @@ class EvidenceStore:
             or not camera.get("indicator")
             or entry["media"] != sheet["media"]
             or entry["bytes"] > sheet["max_bytes"]
-            or expires <= self.clock()
+            or not frame_ms <= self.clock() < expires
         ):
             return
         sample = fact.get("inputs", [""])[0]
@@ -75,6 +77,7 @@ class EvidenceStore:
             entry["media"],
             expires,
             frame_ms,
+            fact["journal_rev"],
         )
         self.samples[sample] = capture
         for grant in grants:
@@ -84,9 +87,17 @@ class EvidenceStore:
                 self.issued[key] = handle
                 self.handles[handle] = key
 
+    def _current(self, capture: Capture, now: int) -> bool:
+        """Keep the same clock boundary for an issued handle as for its source fact."""
+        return (
+            self.observations.continuous(now, capture.journal_rev)
+            and capture.frame_ms <= now < capture.expires_ms
+        )
+
     def prune(self) -> None:
         """Drop expired node and principal handles."""
-        self.samples = {k: c for k, c in self.samples.items() if c.expires_ms > self.clock()}
+        now = self.clock()
+        self.samples = {k: c for k, c in self.samples.items() if self._current(c, now)}
         self.handles = {h: pair for h, pair in self.handles.items() if pair[1] in self.samples}
         self.issued = {pair: h for h, pair in self.handles.items()}
 
@@ -107,8 +118,10 @@ class EvidenceStore:
     def allowed(self, grant: Grant | None, capture: Capture) -> bool:
         """Check subject, expiry, scope and camera limits against the current grant."""
         link = self.drivers.links.get(capture.thing)
+        now = self.clock()
         if (
-            grant is None
+            not self._current(capture, now)
+            or grant is None
             or link is None
             or link.lost
             or link.loss_pending
@@ -129,7 +142,7 @@ class EvidenceStore:
         ]
         return (
             "revoked" not in grant
-            and grant["expires"] > iso(self.clock())
+            and parse_iso(grant["expires"]) > now
             and "evidence" in grant["scopes"]
             and subject in grant["subjects"]
             and limits["evidence_policy_max"] == "crop"
@@ -141,8 +154,7 @@ class EvidenceStore:
                 and set(sheet["classes"]) <= set(camera["classes"])
                 for sheet in detectors
             )
-            and self.clock()
-            < min(capture.expires_ms, capture.frame_ms + camera["retention_s"] * 1000)
+            and now < capture.frame_ms + camera["retention_s"] * 1000
         )
 
     def fetch(self, principal: str, handle: str) -> tuple[Capture, str, bytes] | None:
@@ -151,7 +163,7 @@ class EvidenceStore:
         if key is None or key[0] != principal or key[1] not in self.samples:
             return None
         capture = self.samples[key[1]]
-        if capture.expires_ms <= self.clock():
+        if not self._current(capture, self.clock()):
             return None
         data = bytearray()
         parts = 1

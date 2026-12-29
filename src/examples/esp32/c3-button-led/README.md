@@ -13,7 +13,7 @@ The MCP client reads the button on a simulated C3. A local press confirms one si
   <img src="../../../docs/figures/wiring-esp32-c3-button-led-light.svg" alt="Pole A cuts the LED current without firmware; pole B tells the firmware to latch: candidate wiring for the esp32/c3-button-led sample, a schematic of the ESP32-C3 development board's 5 used pins (GPIO3, GPIO10, GPIO1, GND and USB) and their parts. Stop pole A is in series with the LED current, the only part that does not depend on firmware; stop pole B, on the same latching stop, only tells the firmware to latch." width="720">
 </picture>
 
-*Pole A cuts the LED current without firmware; pole B tells the firmware to latch. Candidate wiring, unverified: check against a photograph of your board. Generated from wiring.json; pins and voltages are scripted and none has been checked on a board.*
+*Pole A cuts the LED current without firmware; pole B tells the firmware to latch. Candidate wiring, unverified: check against a photograph of your board. Pins and voltages are scripted in wiring.json. This circuit awaits bench verification.*
 
 Use a plain ESP32-C3 development board, a USB data cable, a bench LED, a momentary button, resistors and a latching stop with two normally closed poles. The pin assignments and voltages below are scripted and await bench verification. [Wiring record](wiring.json).
 

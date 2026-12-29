@@ -6,11 +6,11 @@ Pair the simulated bookcase sensors, commission the reference probe, recover not
 
 ## Rehearse without hardware
 
-From `src/`, run the simulated recipe in [testing the watch](../../../examples/plant-bookcase/README.md). Two simulated Pico nodes use local pseudo-terminals. A second simulated reader recovers the missed note after restart.
+From `src/`, use Python 3.11 or later and run `uv sync --locked` in a development checkout. Run `uv run pytest -q tests/gateway/test_bookcase.py` as in [testing the watch](../../../examples/plant-bookcase/README.md). Check that the restart and morning summary tests pass. Two simulated Pico nodes use local pseudo-terminals. A second simulated reader recovers the missed note after restart.
 
 ## Owner commissioning sequence
 
-Use these commands only during the owner's authorised commissioning session. Start with the PicoBricks read-only bundle for the actual carrier and the Enviro+ room bundle. Check each selected serial terminal, its bundle manifest and its firmware digest. Keep the gateway stopped and open the pairing window on the selected board with its physical pairing control. The owner command pairs only a device whose probe matches the approved bundle. It keeps the pairing secret in the local authority records.
+Use these commands only during the owner's authorised commissioning session. Start with two unpaired boards already running the reviewed read-only bundles from the [pin worksheet](photographed-pins.md). Work in `src/` with the gateway stopped. Set `PLANT_TTY` and `ROOM_TTY` to the current verified serial paths under `/dev/`. Set `PLANT_BUNDLE` to the corresponding build directory (`$out/plant` or `$out/plant-reduced`) and `ROOM_BUNDLE` to `$out/room`. Check the manifest and firmware digest for each board. Immediately before each `pair` command, use that board's physical pairing control to open its window. The owner command pairs only a device whose probe matches the approved bundle. It keeps the pairing secret in the local authority records.
 
 1. Set the private home with `export NEUROMAST_BOOKCASE_HOME="$HOME/.neuromast/plant-bookcase"`.
 2. Pair the plant node with `uv run python -m neuromast.bookcase.owner pair reference-pot "$PLANT_TTY" "$PLANT_BUNDLE"`.
@@ -27,7 +27,7 @@ For polling, add the scripted loopback setting `--http 127.0.0.1:8765` to the se
 
 ## Commission or replace the reference probe
 
-Stop the gateway and use the same bookcase home. Place the reference probe in the dry sample of the potting medium and run `uv run python -m neuromast.bookcase.owner calibrate-point dry`. Move it to the moist reference and run `uv run python -m neuromast.bookcase.owner calibrate-point moist`. Each command collects repeated readings from the paired plant node. If the fit separates the references, `uv run python -m neuromast.bookcase.owner calibrate-commit --dry-above "$DRY_RAW_THRESHOLD"` records the fit and pins the dry watch to it. Set `DRY_RAW_THRESHOLD` to the owner's chosen raw threshold for this probe. Start the gateway again after commissioning.
+Stop the gateway and use the same bookcase home. Place the reference probe in the dry sample of the potting medium and run `uv run python -m neuromast.bookcase.owner calibrate-point dry`. Move it to the moist reference and run `uv run python -m neuromast.bookcase.owner calibrate-point moist`. Each command collects repeated readings from the paired plant node. Set `DRY_RAW_THRESHOLD` to the owner's chosen raw threshold for this probe (an integer from 0 to 65534). Run `uv run python -m neuromast.bookcase.owner calibrate-commit --dry-above "$DRY_RAW_THRESHOLD"`. Check for `"committed": true` in the result before relying on the dry watch. If the references overlap, collect new dry and moist batches. Start the gateway again after commissioning.
 
 When replacing the probe, stop the gateway and run `uv run python -m neuromast.bookcase.owner probe-replaced` before collecting new references. The command voids the current calibration even if the node is disconnected. The dry watch stays disabled until the owner collects fresh dry and moist references and commits a new fit with a threshold. The existing observe-only tokens continue to serve raw readings and disconnect notices.
 
@@ -51,7 +51,7 @@ An authenticated `soil_raw` report or read reply with `why: open_circuit` record
 
 > Reference probe disconnected. Check the connector before using its reading. The trial is being watered by hand.
 
-Expect `unknown` with a null value and the last valid sample kept separately. With reserve available, the note's kind is `blind`. Once spent it is `summary`, and the same fault remains visible in the local poller. Keep its `occ:…` ID for the later Enviro+ `CHECK_PROBE` notice. Use the same ID when acknowledging or replaying that occurrence. The current terminal path has no LCD actuation. A missing USB session reports `no_response` with a recorded observation gap, including when rediscovery finds the same node at another terminal in the same tick. Check the fresh observation time and the paired thing ID after reconnecting.
+Expect `unknown` with a null value and the last valid sample kept separately. With purchase isolation attested and reserve available, the note's kind is `blind`. Otherwise it is `summary`, and the same fault remains visible in the local poller. Keep its `occ:…` ID for the later Enviro+ `CHECK_PROBE` notice. Use the same ID when acknowledging or replaying that occurrence. The current terminal path has no LCD actuation. A missing USB session reports `no_response` with a recorded observation gap, including when rediscovery finds the same node at another terminal in the same tick. Check the fresh observation time and the paired thing ID after reconnecting.
 
 If a reading goes unknown after commissioning, follow [Recover from a lost link](../../guides/recover-from-a-lost-link.md).
 

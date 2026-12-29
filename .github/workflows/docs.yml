@@ -1,11 +1,9 @@
 # Build the docs site from src/docs with src/site, check it, and keep it as an Actions
 # artifact. Actions are pinned by commit SHA; the comment after each pin names its tag.
 #
-# Publishing is off by default. GitHub Pages from this private repository would publish a
-# public site, and publication is the owner's decision. The deploy job runs only when the
-# owner sets the repository variable DOCS_PAGES_ENABLED to true (and DOCS_SITE_URL to the
-# site's exact base URL), and only for a push to the default branch. DOCS_REPO_URL, if set,
-# replaces the staging repository in edit and source links.
+# Pages publishing is off by default. To opt in, set DOCS_PAGES_ENABLED to true
+# and DOCS_SITE_URL to the site's exact base URL. Only default-branch runs outside
+# pull requests can deploy. DOCS_REPO_URL enables edit and source links.
 name: docs
 
 on:

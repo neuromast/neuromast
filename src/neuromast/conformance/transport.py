@@ -1,15 +1,11 @@
 """Bounded exchanges over a POSIX serial port, a child process or the plant simulator."""
 
-import fcntl
 import json
 import os
 import select
 import shlex
-import stat
 import subprocess
-import termios
 import time
-import tty
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -21,6 +17,7 @@ from neuromast.contract.frame import UNTAGGED, encode_frame, parse_frame
 from neuromast.contract.keys import link_key, same_tag, thing_id
 from neuromast.contract.messages import Error, Method, Notification, Request, Result, decode, encode
 from neuromast.contract.tags import pair_proof
+from neuromast.serial_port import open_serial as open_serial
 from neuromast.sim.port import SimPort
 
 from .schema import valid
@@ -63,7 +60,7 @@ class Target:
 
 
 @dataclass
-class _FdPort:
+class LinePort:
     source: int
     sink: int
     pending: bytearray = field(default_factory=bytearray)
@@ -116,34 +113,13 @@ class SimLinePort:
 
 
 @contextmanager
-def open_serial(address: str) -> Generator[int]:
-    """Own one POSIX terminal exclusively and put it into raw mode."""
-    fd = os.open(address, os.O_NOCTTY | os.O_NONBLOCK | os.O_RDWR)
-    try:
-        if not stat.S_ISCHR(os.fstat(fd).st_mode) or not os.isatty(fd):
-            raise ValueError("serial target must be a terminal character device")
-        fcntl.ioctl(fd, termios.TIOCEXCL)
-        previous = termios.tcgetattr(fd)
-        try:
-            tty.setraw(fd, termios.TCSANOW)
-            yield fd
-        finally:
-            try:
-                termios.tcsetattr(fd, termios.TCSANOW, previous)
-            finally:
-                fcntl.ioctl(fd, termios.TIOCNXCL)
-    finally:
-        os.close(fd)
-
-
-@contextmanager
 def open_target(target: Target) -> Generator[Port]:
     """Open the chosen transport for one local, bounded diagnostic session."""
     if target.binding == "sim":
         yield SimLinePort(SimPort())
     elif target.binding == "serial":
         with open_serial(target.address) as fd:
-            yield _FdPort(fd, fd)
+            yield LinePort(fd, fd)
     else:
         with subprocess.Popen(
             target.command,
@@ -156,7 +132,7 @@ def open_target(target: Target) -> Generator[Port]:
             os.set_blocking(source, False)
             os.set_blocking(sink, False)
             try:
-                yield _FdPort(source, sink)
+                yield LinePort(source, sink)
             finally:
                 process.stdin.close()
                 try:

@@ -273,6 +273,8 @@ class Link:
     fresh_after_ms: int | None = None
     # The route in the description as installed, kept if the link later advertises another.
     installed_route: str | None = None
+    # The device clock may run ahead. Only adjust sample times, never lease deadlines.
+    sample_offset_ms: int = 0
 
 
 class DriverHost:
@@ -294,14 +296,25 @@ class DriverHost:
         simulated: bool,
         *,
         auto_reconnect: bool = True,
+        hello_at: int | None = None,
     ) -> Link:
         """Install a thing whose session has said hello, and read its health.
+
+        Map the node's hello tick to the start of the handshake, as on
+        reconnect. Using its completion can put every sample in the future
+        by the time it took to deliver the reply. The reconnect boundary
+        itself still uses the completion time.
 
         A route with external link management drains its old reports and projects its
         own gaps before replacing a link.
         """
+        attached_at = self.clock()
         link = Link(
-            dict(description), session, simulated, self.clock(), auto_reconnect=auto_reconnect
+            dict(description),
+            session,
+            simulated,
+            attached_at if hello_at is None else hello_at,
+            auto_reconnect=auto_reconnect,
         )
         link.installed_route = served_route(description)
         thing: str = description["id"]
@@ -310,7 +323,7 @@ class DriverHost:
             self._lost(previous, "offline")
             self._notify_loss(previous)
             link.loss_pending = previous.loss_pending
-            link.fresh_after_ms = link.wall_at_hello
+            link.fresh_after_ms = attached_at
             self._reconnected.add(thing)
         self.links[thing] = link
         self.health(thing)
@@ -390,6 +403,7 @@ class DriverHost:
                 link.retry_at = self.monotonic() + link.retry_ms
             return False
         link.wall_at_hello = at
+        link.sample_offset_ms = 0
         link.fresh_after_ms = self.clock()
         link.rev = cast(int, reply.result["rev"])
         link.lost = False
@@ -445,8 +459,22 @@ class DriverHost:
                 found.append((thing, notice))
         return found
 
+    def sample_ms(self, thing: str, tick: int, *, solicited: bool = False) -> int:
+        """Map measured data and its expiry without ever moving them later.
+
+        A reply sampled for a read cannot be taken after the reply arrives.
+        Use that upper bound for a fast device. Apply the correction to all
+        frames on this session, including delayed reports. Only a solicited
+        read sets the bound. Reports, claims and deadlines cannot reset it.
+        """
+        link = self.links[thing]
+        at = self.observed_ms(thing, tick)
+        if solicited:
+            link.sample_offset_ms = max(link.sample_offset_ms, at - self.clock())
+        return at - link.sample_offset_ms
+
     def observed_ms(self, thing: str, tick: int) -> int:
-        """When a sample was taken on the gateway's clock: a delayed sample keeps its age."""
+        """Map a tick using the session anchor, including future lease deadlines."""
         link = self.links[thing]
         self._advance(link, tick)
         return link.wall_at_hello + diff(tick, link.session.tick)

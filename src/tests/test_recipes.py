@@ -187,7 +187,8 @@ BLOCK = re.compile(
 )
 STEP = re.compile(r"^### (\d+)\. .+\n\n(?:<!-- nm:step actor=(owner|agent) -->)?", re.M)
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-DURATION = (r"\bin \d+(?:\.\d+)?s\b", "in <seconds>s")
+# Pytest adds a second duration in hours, minutes and seconds after one minute.
+DURATION = (r"\bin \d+(?:\.\d+)?s\b(?: \(\d+:[0-5]\d:[0-5]\d\))?", "in <seconds>s")
 DRY_RUN = re.compile(
     r"(?P<date>\d{4}-\d\d-\d\d); (?P<agent>[^;]+); "
     r"against revision (?P<revision>[0-9a-f]{12}) at commit (?P<commit>[0-9a-f]{7,40})"
@@ -263,6 +264,12 @@ def actor_at(page: Path, offset: int) -> str | None:
 
 def masked(text: str) -> str:
     return re.sub(DURATION[0], DURATION[1], story_masked(text))
+
+
+def test_duration_display_keeps_outcomes_and_non_time_text() -> None:
+    assert masked("1 passed in 66.1s (0:01:06)\n") == "1 passed in <seconds>s\n"
+    assert masked("2 failed in 2.94s") == "2 failed in <seconds>s"
+    assert masked("2 failed in 61s (check pins)") == "2 failed in <seconds>s (check pins)"
 
 
 @functools.cache

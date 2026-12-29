@@ -63,6 +63,10 @@ NAV: list[tuple[str, list[tuple[str, list[Entry]]]]] = [
             (
                 "Devices and models",
                 [
+                    "guides/edge-fleet.md",
+                    "guides/commission-a-site.md",
+                    "guides/operate-a-site.md",
+                    "guides/pi-zero-2w.md",
                     "guides/add-a-sensor-board.md",
                     "guides/write-a-board-profile.md",
                     "guides/run-a-board-session.md",
@@ -92,6 +96,7 @@ NAV: list[tuple[str, list[tuple[str, list[Entry]]]]] = [
                 "Concepts",
                 [
                     "concepts/how-neuromast-works.md",
+                    "concepts/program-revisions.md",
                     "concepts/who-holds-what.md",
                     "concepts/facts-and-evidence.md",
                     "concepts/attention-and-wakes.md",
@@ -145,7 +150,7 @@ NAV: list[tuple[str, list[tuple[str, list[Entry]]]]] = [
     (
         "Reference",
         [
-            ("Overview", [("Reference overview", "reference/index.md")]),
+            ("Overview", [("Reference overview", "reference/index.md"), "reference/fleet.md"]),
             (
                 "MCP tools",
                 [
@@ -204,14 +209,14 @@ NAV: list[tuple[str, list[tuple[str, list[Entry]]]]] = [
     ),
 ]
 
-# Home page cards: index.md section heading -> (card title, icon, one line, link cap).
+# Home page cards: index.md section heading -> (card title, icon, one line).
 CARDS = {
     "Learn by doing": ("Learn", "graduation-cap", "Run the simulator and the samples."),
-    "Do a task": ("Do", "wrench", "Connect a client, add a board, arm a watch."),
+    "Do a task": ("Do", "wrench", "Set up a site, connect an agent and run a program."),
     "Look up an interface": ("Look up", "book-open", "Tools, device methods, refusals, CLI."),
     "Understand the system": ("Understand", "network", "Authority, evidence and attention."),
 }
-CARD_LINKS = 5
+CARD_LINKS = 6
 
 # Sections that do the same task on different platforms become content tabs:
 # page -> (new heading, the existing headings that become tabs, in order).
@@ -393,9 +398,8 @@ def home(text: str, adapter: Adapter) -> str:
         more = len(links) - len(shown)
         items = "\n".join(f"    - {link}" for link in shown)
         if more:
-            first_hidden = re.search(r"\(([^)]+)\)", links[CARD_LINKS])
-            assert first_hidden
-            items += f"\n    - [and {more} more guides in the sidebar]({first_hidden[1]})"
+            noun = "guide" if more == 1 else "guides"
+            items += f"\n\n    See the sidebar for {more} more {noun}."
         cards.append(
             f"-   :lucide-{icon}:{{ .lg .middle }} **{title}**\n\n"
             f"    ---\n\n    {line}\n\n{items}\n"
@@ -430,11 +434,13 @@ def home(text: str, adapter: Adapter) -> str:
     return adapter.links("index.md", body)
 
 
-def front_matter(page: str, summary: str, generated: bool) -> str:
+def front_matter(page: str, summary: str, ref: str | None) -> str:
     """Front matter for the staged copy: description, and a source link for generated pages."""
     lines = ["---", f"description: {json.dumps(summary)}"]
-    if generated:
+    if page.startswith("reference/"):
         lines.append("generated: true")
+        if ref:
+            lines.append(f"source_ref: {json.dumps(ref)}")
     lines.append("---\n")
     return "\n".join(lines)
 
@@ -536,13 +542,12 @@ def prepare(out: Path) -> Staged:
     adapter = Adapter(staged, repo, ref)
     for page in pages:
         source = (DOCS / page).read_text()
-        generated = page.startswith("reference/")
         text = callouts(page, source)
         text = home(text, adapter) if page == "index.md" else adapter.links(page, text)
         text = tabs(page, text)
         target = docs / page
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(front_matter(page, entries[page][1], generated) + text)
+        target.write_text(front_matter(page, entries[page][1], ref if repo else None) + text)
         staged.pages.append(page)
     figures = DOCS / "figures"
     for svg in sorted(figures.glob("*.svg")):

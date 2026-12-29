@@ -61,3 +61,29 @@ def since(text: str, now_ms: int) -> int:
         # `iso` cannot format it, and the overflow it raises is not a ValueError.
         raise ValueError(f"out of range: {text!r}")
     return moment
+
+
+class ObservationClock:
+    """Track which committed observations predate a backward clock step.
+
+    Only time and the latest fact revision are needed. Reading the clock never
+    appends an event, changes the projection or creates a per-client cursor.
+    """
+
+    def __init__(self) -> None:
+        self._last: int | None = None
+        self._head = 0
+        self._invalid_through = 0
+
+    def _advance(self, now: int) -> None:
+        if self._last is not None and now < self._last:
+            self._invalid_through = self._head
+        self._last = now
+
+    def committed(self, at: int, revision: int) -> None:
+        self._advance(at)
+        self._head = max(self._head, revision)
+
+    def continuous(self, now: int, revision: int) -> bool:
+        self._advance(now)
+        return revision > self._invalid_through

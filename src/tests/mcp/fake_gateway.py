@@ -243,7 +243,9 @@ class FakeGateway:
         end = page[-1]["cursor"] if len(wanted) > limit else f"j{self.rev}"
         return NotePage(page, end, truncated=after < self.retained_from, more=len(wanted) > limit)
 
-    async def deliverable(self, principal: str, note: str) -> bool:
+    async def deliverable(
+        self, principal: str, note: str, webhook_route: str | None = None
+    ) -> bool:
         return "observe" in self.grants.get(principal, frozenset()) and note not in self.withheld
 
     async def webhook_route(self, principal: str, url: str) -> str | None:

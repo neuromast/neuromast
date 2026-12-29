@@ -4,6 +4,7 @@ import errno
 import json
 import os
 import select
+import sqlite3
 import subprocess
 import sys
 from collections.abc import Generator, Iterator, Sequence
@@ -193,6 +194,30 @@ class Shelf:
 def shelf(tmp_path: Path) -> Iterator[Shelf]:
     with closing(Shelf(tmp_path)) as rig:
         yield rig
+
+
+@pytest.mark.parametrize("restart", [True, False])
+def test_bookcase_stops_projecting_unverified_pins_links_and_watches(
+    shelf: Shelf, restart: bool
+) -> None:
+    source = f"{shelf.plant_id}/soil_raw"
+    pin = shelf.core.journal.append(DRY_PIN, {"above": 27_000, "cal": "cal:dry"}, key=source)
+    with closing(sqlite3.connect(shelf.path / JOURNAL, isolation_level=None)) as db:
+        db.execute("DROP TRIGGER journal_no_update")
+        db.execute("UPDATE journal SET body = 'malformed' WHERE rev = ?", (pin.rev,))
+    if restart:
+        shelf.restart()
+        assert shelf.core.watch.dry_above is None
+        assert not shelf.core.state.snapshot()
+    else:
+        shelf.plant.value = 0
+        shelf.advance()
+    assert shelf.core.journal.quarantined
+    assert shelf.core.tick() == []
+    assert shelf.core.journal.head() == pin.rev
+    assert "Journal verification" in str(shelf.core.describe(PRIMARY, {})["next"])
+    with pytest.raises(OSError, match="Journal verification"):
+        shelf.core.observe(READER, {"mode": "snapshot"})
 
 
 @pytest.mark.parametrize("name", [TOKENS, JOURNAL_KEY])

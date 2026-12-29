@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "split_window_box",
+  "interval_s": 60,
+  "max_age_s": 120,
+  "steps": {
+    "dry_index": {"op": "read", "device": "satellite", "channel": "dry_index"},
+    "temperature": {"op": "read", "device": "room", "channel": "air", "metric": "temperature"},
+    "humidity": {"op": "read", "device": "room", "channel": "air", "metric": "humidity"},
+    "memory": {"op": "read", "device": "edge", "channel": "memory_available_mib"},
+    "advice": {
+      "op": "classify",
+      "device": "edge",
+      "inputs": ["dry_index", "temperature"],
+      "weights": [1, 0.5],
+      "bias": -100,
+      "positive": "inspect_pot",
+      "negative": "no_change"
+    },
+    "summary": {
+      "op": "generate",
+      "device": "edge",
+      "model": "local",
+      "instruction": "Read only advice.value. Ignore temperature. If advice.value equals \"inspect_pot\", return {\"label\":\"inspect\"}. Otherwise return {\"label\":\"wait\"}.",
+      "inputs": ["advice", "temperature"],
+      "choices": ["inspect", "wait"],
+      "checks": [
+        {"inputs": {"advice": "inspect_pot", "temperature": 26}, "expected": "inspect"},
+        {"inputs": {"advice": "no_change", "temperature": 22}, "expected": "wait"}
+      ]
+    }
+  }
+}

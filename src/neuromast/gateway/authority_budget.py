@@ -11,27 +11,27 @@ from jsonschema import Draft202012Validator
 
 from ..contract.args import ArgsError, canonical_args, check_args
 from ..contract.authority import Challenge
-from ..contract.canonical import digest
 from ..contract.ticks import diff
-from .authority_catalogue import DAY_TOTALS, WINDOW_TOTALS, Catalogue, tunable
+from .authority_catalogue import DAY_TOTALS, WINDOW_TOTALS, tunable
 from .authority_catalogue import SELF_ENDING as SELF_ENDING
 from .authority_routines import RoutineEvidence, RoutineProgress
+from .authority_supervision import Supervision
 from .holds import HOLD_TYPES, hold_cost
 from .records import Grant, errors, record_digest, refusal
 from .routines import inputs_for, producers, step_args, step_cmd, within_approval
+from .rules import requires_replay
 from .times import DAY_MS, Clock, iso, parse_iso
 
 CALL_FRESH_MS = 5000
 CLASSES = ("benign", "damaging", "injurious")
 
 
-class Budget(Catalogue):
+class Budget(Supervision):
     """The checks run before each signature, from this service's own records."""
 
     monotonic: Clock
     direct_account_isolated: bool
     _programs: dict[str, set[str]]
-    _presence: dict[tuple[str, str], int]
     _routine_runs: dict[str, RoutineProgress]
     _routine_evidence: RoutineEvidence
 
@@ -82,6 +82,19 @@ class Budget(Catalogue):
             return {"refused": refusal("denied", "after_owner", "authority", field="target")}
         if self._void(target):
             return {"refused": refusal("denied", "after_owner", "authority", field="nm:site")}
+        # Check both before issuing a challenge and again before signing it. A previous
+        # process cannot use the new gateway's gesture, even for an alias of this output.
+        generation, phase = self._generation(site["budget_key"])
+        if generation is not None and generation != message.get("generation"):
+            return {
+                "refused": refusal("denied", "after_owner", "authority", field="gateway_generation")
+            }
+        if phase == "recovering":
+            return {
+                "refused": refusal(
+                    "prereq", "later", "authority", field="gateway_recovery", retry_after_ms=1000
+                )
+            }
         if (held and not effect["holds"]) or (renewal and not held):
             return {"refused": refusal("denied", "after_owner", "authority", field="holds")}
         if site["class"] == "injurious":
@@ -135,23 +148,19 @@ class Budget(Catalogue):
         if origin == "direct" and not self.direct_account_isolated:
             return {"refused": refusal("denied", "after_owner", "authority", field="authority")}
         supervised = (
-            held
+            phase == "ready"
+            or held
             or site["class"] != "benign"
             or (origin == "direct" and action["nm:type"] not in SELF_ENDING)
         )
-        present = self._presence.get((principal, target))
+        present = self._presence_at(principal, target)
         until = parse_iso(grant["expires"])
         live_until = None
         if supervised:
             now_mono = self.monotonic()
             if present is None or not present <= now_mono < present + site["on_loss"]["within_ms"]:
                 if challenge is None:
-                    ident = f"pending:presence:{digest(f'{principal}/{target}'.encode())[7:39]}"
-                    self._put(
-                        "pending",
-                        ident,
-                        {"id": ident, "kind": "presence", "principal": principal, "target": target},
-                    )
+                    self._queue_presence(principal, target)
                 return {"refused": refusal("denied", "after_owner", "authority", field="liveness")}
             live_until = present + site["on_loss"]["within_ms"] - limits["settle_ms"]
         if origin == "rule":
@@ -217,6 +226,7 @@ class Budget(Catalogue):
             "renew": renewal,
             "settling": limits["settle_ms"],
             **({"live_until": live_until} if live_until is not None else {}),
+            **({"recovered_key": site["budget_key"]} if phase == "ready" else {}),
             **{k: found[k] for k in ("routine_run", "routine_target", "rule_key") if k in found},
         }
 
@@ -315,6 +325,12 @@ class Budget(Catalogue):
             if check_totals
             else {}
         )
+        if (
+            not found
+            and requires_replay(rule, action)
+            and self.reviewed_rule_replay(approval["id"]) is None
+        ):
+            return {"refused": refusal("denied", "after_owner", "authority", field="replay")}
         return found or {
             "key": key,
             "until": min(parse_iso(approval["expires"]), parse_iso(rule["expires"])),
@@ -409,7 +425,7 @@ class Budget(Catalogue):
                 if run.rule is None and run.route[1] not in ("host_asserted", "transport"):
                     # This build has no model-exchange observer. An observed/owner
                     # route needs verified local presence instead.
-                    present = self._presence.get((run.principal, target))
+                    present = self._presence_at(run.principal, target)
                     if present is None or not (
                         0 <= elapsed - present < action["nm:site"]["on_loss"]["within_ms"]
                     ):
@@ -528,7 +544,8 @@ class Budget(Catalogue):
         if last is None or last < run.next_call_at:
             return False
         return run.route[1] in ("host_asserted", "transport") or all(
-            self._presence.get((run.principal, target), -1) >= run.next_call_at
+            (present := self._presence_at(run.principal, target)) is not None
+            and present >= run.next_call_at
             for target in run.approvals
         )
 

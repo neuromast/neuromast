@@ -105,10 +105,11 @@ class Gateway(Protocol):
         """
         ...
 
-    async def deliverable(self, principal: str, note: str) -> bool:
-        """Recheck before each push or delivery attempt: a live grant, the route, every subject
-        the note names and purchase isolation (SP-30). A note that fails is not pushed; polling
-        still reads it (SP-10)."""
+    async def deliverable(
+        self, principal: str, note: str, webhook_route: str | None = None
+    ) -> bool:
+        """Recheck the live grant, route, subjects and purchase isolation before each push
+        (SP-30). A webhook supplies its registered destination. Polling remains separate."""
         ...
 
     async def webhook_route(self, principal: str, url: str) -> str | None:

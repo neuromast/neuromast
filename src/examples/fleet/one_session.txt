@@ -1,0 +1,5 @@
+Simulated gateway connected. The lamp has a separate stop.
+Simulated soil loss left temperature available and advice unknown.
+Deployment confirmed. Advice from simulated readings inspect_pot
+Simulated dry run refused a 900 ms pulse. The limit is 500 ms.
+Sampling stopped. Simulated lamp stop latched.

@@ -120,6 +120,9 @@ def test_camera_inventory_separates_capture_failures(
     assert (node["id"], node["simulated"], input_["ref"]) == (THING, True, REF)
     assert (input_["state"], input_["reason"]) == (state, reason)
     assert input_["cause"] and input_["next"]
+    if state == "busy":
+        assert input_["next"].startswith("Wait for the other client")
+        assert "owner" in input_["next"] and "read again" in input_["next"]
     # The registry code is named beside the condition, so the two never read as a contradiction.
     assert reason in input_["cause"]
     fact = capture(rig)
@@ -220,18 +223,31 @@ def test_the_card_names_a_scope_the_grant_no_longer_holds(tmp_path: Path) -> Non
     grant = record("grant.json")
     narrower = grant | {"revision": 5, "scopes": ["observe", "watch", "stop", "setup"]}
     rig.service.put_grant(narrower | {"digest": record_digest(narrower)})
-    assert rig.gateway.describe(AGENT, {})["next"] == (
+    card: Any = rig.gateway.describe(AGENT, {"what": "thing", "id": PLANT})
+    assert not errors(card, "tools/nm_describe.result.json")
+    # The new grant still lists a budget for this target, but cannot use it.
+    assert narrower["effects"] and card["left"]["effects"] == []
+    assert card["next"] == (
         "Your grant changed from revision 4 to 5. It no longer includes the act scope, so "
-        "nm_routine is refused. Ask the owner; only the console can change this."
+        "nm_routine is refused. Only action stop remains available on nm_request. "
+        "Ask the owner; only the console can change this."
     )
     wider = grant | {"revision": 6, "scopes": ["observe", "watch", "act", "stop", "setup"]}
     rig.service.put_grant(wider | {"digest": record_digest(wider)})
-    assert rig.gateway.describe(AGENT, {})["next"] == (
-        "Your grant changed from revision 5 to 6. It now includes act."
-    )
+    card = rig.gateway.describe(AGENT, {})
+    assert card["left"]["effects"][0]["starts_left"] == 40
+    assert card["next"] == "Your grant changed from revision 5 to 6. It now includes act."
     same = wider | {"revision": 7}
     rig.service.put_grant(same | {"digest": record_digest(same)})
     assert "Its scopes are unchanged" in str(rig.gateway.describe(AGENT, {})["next"])
+    acting = wider | {"revision": 8, "scopes": ["observe", "watch", "act", "setup"]}
+    rig.service.put_grant(acting | {"digest": record_digest(acting)})
+    card = rig.gateway.describe(AGENT, {})
+    assert "The act scope still allows nm_request action stop" in card["next"]
+    stopped = rig.gateway.request(
+        AGENT, {"action": "stop", "scope": f"{PLANT}/all", "cmd": "stop-with-act"}
+    )
+    assert stopped["state"] == "safe"
 
 
 def test_link_loss_preserves_the_last_frame_and_rejects_a_replay_after_reconnect(

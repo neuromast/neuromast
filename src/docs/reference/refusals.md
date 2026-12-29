@@ -8,6 +8,10 @@ Read `enforcer` to see which layer refused the operation.
 A bound refusal includes `field`, `value` and `bound`.
 An instrument's `native` text is data.
 
+If a stop is refused, still stopping or unconfirmed, use the local stop immediately.
+A missing reply leaves the outcome uncertain. Never resend an uncertain action.
+For a renewal, check the live hold's original `cmd`. A new command cannot extend it.
+
 ## Reasons
 
 | Reason | Cause | Next action |
@@ -37,7 +41,7 @@ An instrument's `native` text is data.
 |---|---|
 | `never` | Do not send this request again unchanged. |
 | `later` | Retry after `retry_after_ms` ms. |
-| `new_admission` | Send it again with a new cmd. |
+| `new_admission` | A new write needs a fresh `cmd`. A permitted [renewal](device/renew.md) needs a fresh admission for the live hold's original `cmd`. |
 | `after_local_reset` | A person must reset it at the device first. |
 | `after_reconcile` | Read the earlier command with nm_observe mode=command. The fence lifts once its outcome is known, and a stop still passes. |
 | `after_owner` | Ask the owner. Only the console can change this. |
@@ -46,9 +50,20 @@ An instrument's `native` text is data.
 
 | Reason and field | Cause | Next action |
 |---|---|---|
-| `unsupported` / `cmd` | No request or dry run with this cmd is recorded. | Check that the cmd is the one you sent. A call refused for its scope is not recorded. |
+| `unsupported` / `cmd` | This lookup found no receipt for the cmd. | If this was a stop, use the local stop immediately. Check the original cmd and gateway. An early scope check can reject a request before logging. A stop refusal can have a receipt. Do not resend an uncertain request. |
 | `denied` / `authority` | It runs under the server's own account, so it refuses every agent pulse. | The owner runs the authority service under its own account, as neuromast/gateway/README.md shows, and serves with --gateway. Dry runs and stops still reach the node. |
 | `fault` / `reply` | The node's reply to this dry run was lost. | A dry run never acts, so nothing moved. Run the dry run again after `retry_after_ms` ms. |
+| `unsupported` / `scope` with `stop` | The stop target is not installed on this gateway. Use the local stop immediately. | With observe permission, check the device ID in nm_describe and the nm:stop domain in nm_describe what=thing. Otherwise ask the owner to check them. |
+| `expired` / `cmd` with `renew` | The request or its window has expired. | Check the original hold with nm_observe mode=command or ask the owner. Only a live hold can be renewed, using its original cmd. Do not assume its deadline was extended. |
+| `stale_revision` / `digest` with `arm` | The digest does not match the current objective or rule. | Read nm_objective action=status with the same id and review the new digest. For a rule, run nm_objective action=test before arming. |
+| `stale_revision` / `digest` with `retune` | The digest does not match the current rule or routine. | Read nm_routine action=status with the same id and review its digest. With observe permission check nm_describe what=approvals for matching ranges. Otherwise check with the owner before retuning. |
+| `stale_revision` / `digest` with `run_routine` | The requested routine digest has no current installation. | Ask the owner to check the installed artifact and its approval before any run. |
+| `prereq` / `replay` with `arm` | This rule has no passing replay for its current digest. | Run nm_objective action=test with the rule id. Check replay.passed, replay.arm_mode and the digest before arming. |
+| `prereq` / `health` with `resume` | A rule input is blind after a model failure or replacement. | Wait `retry_after_ms` ms. With observe permission check nm_observe mode=snapshot. Otherwise ask the owner to check the producer. Wait for a fresh input before testing the rule again. |
+| `prereq` / `gateway_recovery` | The gateway is recovering an interrupted hold. | Check the original cmd and device health. Wait for recovery before a new start. |
+| `prereq` / `restart_supervision` | This output needs fresh supervision after gateway recovery. | Ask the owner to inspect the equipment and confirm supervision at the local console. Read the current boot and rev before a new request. |
+| `fault` / `journal_integrity` | The gateway could not verify its journal. | Use an authorized stop if needed. Preserve the journal and ask the owner to check its key and restore verified history before restarting. |
+| `fault` / `journal_retention` | The retained history cannot rule out earlier commands. | Use an authorized stop if needed. Ask the owner to restore verified history and reconcile earlier commands before restarting. |
 
 [Refusal schema](../../neuromast/data/schemas/refusal.schema.json) · [Scripted result](../../neuromast/data/vectors/fixtures/records/request-refused.json) · [Troubleshoot a refusal](../troubleshooting.md#a-call-is-refused)
 

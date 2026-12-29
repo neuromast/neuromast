@@ -1,0 +1,4 @@
+Pi and Pico    Soil count 27800   Dry index 98.0
+Link up       ESP32 26.0 C   Classifier inspect_pot
+Link lost     ESP32 26.0 C   Classifier unknown
+Scripted inputs only. USB, SSH and the language model stayed offline.

@@ -9,7 +9,7 @@ from neuromast.gateway.gateway import ScopeError
 from neuromast.gateway.records import errors
 
 from ..support import THING
-from .rig import AGENT, LAMP, READER, SOIL, Rig, record, regrant
+from .rig import AGENT, LAMP, READER, SOIL, Rig, record, regrant, rehearse
 
 
 def propose(rig: Rig, **rule_changes: Any) -> Any:
@@ -59,6 +59,25 @@ def test_arming_an_old_digest_is_refused(tmp_path: Path) -> None:
         AGENT, {"action": "arm", "id": "rule:basil-dry", "digest": "sha256:" + "0" * 64}
     )
     assert stale["refused"]["reason"] == "stale_revision"
+
+
+@pytest.mark.parametrize("why", ["model_health", "model_replaced"])
+def test_a_blind_model_returns_a_valid_watch_refusal(tmp_path: Path, why: str) -> None:
+    rig = Rig(tmp_path)
+    producer = "model:sha256:" + "a" * 64
+    item = record("rule-notify.json")["inputs"][0]
+    item.pop("cal")
+    item.update(ref="basil/model_check", kind="inferred", producer=producer)
+    rule = propose(rig, inputs=[item])["rules"][0]
+    rig.gateway.state.blind_models(SOIL, "basil", "model_check", {producer}, why=why)
+    answer: Any = rig.gateway.objective(
+        AGENT, {"action": "arm", "id": rule["id"], "digest": rule["digest"]}
+    )
+    result(answer)
+    refusal = answer["refused"]
+    assert (refusal["reason"], refusal["field"]) == ("prereq", "health")
+    assert refusal["retry"] == "later" and refusal["retry_after_ms"] > 0
+    assert not rig.service.pending() and rig.cable.writes == 0
 
 
 def test_a_computed_input_waits_for_a_watch_approval_at_the_console(tmp_path: Path) -> None:
@@ -151,6 +170,7 @@ def test_the_button_blinks_the_lamp_by_an_approved_rule(tmp_path: Path) -> None:
     rig.advance(100)
     rig.gateway.tick()
     assert rig.cable.writes == 0  # not approved: nothing acts
+    rehearse(rig, made["rule"])
     rig.service.put_approval(record("approval-rule.json"))  # as the console records it
     rig.advance(1000)
     rig.gateway.tick()
@@ -166,6 +186,7 @@ def test_the_button_blinks_the_lamp_by_an_approved_rule(tmp_path: Path) -> None:
 
 def test_an_edited_acting_rule_inherits_no_approval(tmp_path: Path) -> None:
     rig = Rig(tmp_path)
+    rehearse(rig, record("rule-acting.json"))
     rig.service.put_approval(record("approval-rule.json"))
     edited = acting_proposal()
     edited["effect"]["then"]["args"] = {"for_ms": 300}

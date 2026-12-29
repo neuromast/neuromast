@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "min_interval_s": 5,
+  "devices": {
+    "pot": {
+      "kind": "pico",
+      "deployment": "ram",
+      "port": "/dev/serial/by-id/REPLACE_PICO",
+      "uid": "0000000000000000",
+      "channels": {"soil": {"mode": "adc", "pin": 28}}
+    },
+    "room": {
+      "kind": "esp32",
+      "variant": "esp32-c3",
+      "deployment": "ram",
+      "port": "/dev/serial/by-id/REPLACE_ESP32",
+      "uid": "111111111111",
+      "channels": {"air": {"mode": "dht22", "pin": 4}}
+    },
+    "edge": {
+      "kind": "jetson",
+      "models": {
+        "local": {
+          "tag": "qwen2.5:1.5b",
+          "sha256": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+          "allow_pull": false,
+          "max_tokens": 48
+        }
+      }
+    }
+  }
+}

@@ -1,16 +1,18 @@
 # Dry LED bench card
 
-Commission a low-current LED with a local stop and independent observation of actual light.
+Plan a low-current LED test with a local stop and an independent witness to the light.
 
 **Status.** Candidate wiring and scripted test targets. The firmware path has run in simulation. Record measurements
 only during an owner-authorised hardware session. Use the dedicated `bench-led`
 bundle on a dry bench with only a low-current indicator LED. Keep the pump,
 relay loads, grow lamp and water away from this rig.
 
+**Owner only, Pico H (RP2040).** Follow [Press the stop](../../recipes/press-the-stop.md) in order. Keep the LED lead detached through M0 and M1. Pair with the stop open in M0. Follow the separate reset and refusal checks in M1. Attachment (M2) requires recorded passes, power-off checks, a reviewed local signing route and a separate photodiode witness. The signing route and witness are unbuilt. Keep all pulse and link-loss trials below in simulation until their [milestones](../../recipes/index.md#acting-milestones) are ready.
+
 ## Prepare and review
 
 - Confirm the Pico and leads on the [photographed-pin worksheet](photographed-pins.md).
-  For the candidate circuit, connect GP15 through a series resistor, the LED
+  The proposed circuit runs from GP15 through a series resistor, the LED
   and a labelled latching normally closed stop contact to ground. Select the
   resistor so the worst-case continuous GPIO current is within verified ratings
   even if the LED shorts. Check the actual assembly with a meter.
@@ -35,7 +37,7 @@ Keep the write credential and signing route at the local owner console.
 Keep the agent on the read-only nodes. The read-only showcase gateway has
 no owner pulse console. Leave this test on fixtures until the owner has
 a separate local route that confirms and signs the exact pulse.
-Pair with the bench button. With the series stop closed, a fresh press clears
+After pairing and the checks above, close the series stop. A fresh press clears
 the boot latch. Release the button. On each boot, wait until the node's
 `health` response no longer lists `budget_lost` in `inhibited` before the
 confirmation press.
@@ -46,8 +48,8 @@ second confirmation. Record the command ID and receipt.
 
 The requested pulse is a scripted 400 ms and the board cap is a scripted
 500 ms. A separate timer on the board cuts the LED at its admitted cutoff.
-Freeze the expected observation and cutoff before the test. Use a camera or
-photodetector on its own power and clock aimed at the actual LED. Capture the
+Freeze the expected observation and cutoff before the test. Aim the photodiode
+witness at the LED and use its own power and clock. Capture the
 stop position, data state and evidence that power remained present. Keep its
 record alongside the command and health replies.
 

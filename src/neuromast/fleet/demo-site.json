@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "devices": {
+    "pot": {"kind": "fixture", "family": "pico", "values": {"soil": 27800}},
+    "room": {"kind": "fixture", "family": "esp32", "values": {"temperature": 26}},
+    "edge": {"kind": "linux"}
+  }
+}

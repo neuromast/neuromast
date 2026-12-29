@@ -1,0 +1,11 @@
+[mcp_servers.neuromast_pi]
+command = "ssh"
+args = ["-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "-oClearAllForwardings=yes", "-oForwardAgent=no", "nm-pi-agent", "neuromast-mcp"]
+startup_timeout_sec = 90
+tool_timeout_sec = 900
+
+[mcp_servers.neuromast_jetson]
+command = "ssh"
+args = ["-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "-oClearAllForwardings=yes", "-oForwardAgent=no", "nm-jetson-agent", "neuromast-mcp"]
+startup_timeout_sec = 90
+tool_timeout_sec = 900

@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from html import escape
 from pathlib import Path
 from typing import Any, cast
 
@@ -19,11 +20,13 @@ FENCE = re.compile(r"^```.*?^```$", re.M | re.S)
 LINK = re.compile(r"\]\(([^)\s]+)\)|^\[[^\]]+\]:\s+(\S+)|(?:src|srcset)=\"([^\"]+)\"", re.M)
 
 
-def prepare(out: Path, repo: str | None = None) -> dict[str, Any]:
+def prepare(out: Path, repo: str | None = None, ref: str | None = None) -> dict[str, Any]:
     """Run prepare.py, which uses the standard library only, and read what it staged."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("DOCS_")}
     if repo:
         env["DOCS_REPO_URL"] = repo
+    if ref:
+        env["DOCS_REPO_REF"] = ref
     done = subprocess.run(
         [sys.executable, str(SITE / "prepare.py"), "--out", str(out)],
         cwd=SITE,
@@ -75,6 +78,21 @@ def test_the_navigation_covers_every_indexed_page(tmp_path: Path) -> None:
     ]
 
 
+def test_home_names_the_pi_guide_and_keeps_the_extra_count_unlinked(tmp_path: Path) -> None:
+    prepare(tmp_path)
+    home = (tmp_path / "docs/index.md").read_text()
+    assert "[Use a Raspberry Pi Zero 2 W](guides/pi-zero-2w.md)" in home
+    assert not re.search(r"\[[^\]]*more guides[^\]]*\]\(", home)
+
+
+def test_codex_links_to_the_http_server_with_separate_grants(tmp_path: Path) -> None:
+    prepare(tmp_path)
+    guide = (tmp_path / "docs/guides/connect-codex.md").read_text()
+    http = guide.split("## Connect over HTTP", 1)[1].split("\n## ", 1)[0]
+    assert "`--token-file`" in http
+    assert "(connect-any-mcp-client.md#serve-two-clients-from-one-gateway)" in http
+
+
 def test_every_staged_relative_link_resolves(tmp_path: Path) -> None:
     staged = prepare(tmp_path)
     assert staged["unresolved"] == []
@@ -110,6 +128,17 @@ def test_a_repository_url_sets_edit_and_source_links(tmp_path: Path) -> None:
     assert (config["repo_url"], config["repo_name"]) == (repo, "project")
     assert config["edit_uri"] == "edit/main/src/docs/"
     assert all(url.startswith(f"{repo}/") for url in staged["external"].values())
+
+
+def test_generated_pages_keep_the_same_ref_as_the_source_links(tmp_path: Path) -> None:
+    repo = "https://example.org/owner/project"
+    ref = "release/qa"
+    staged = prepare(tmp_path, repo, ref)
+    assert all(f"/{ref}/src/" in url for url in staged["external"].values())
+    pages = sorted((tmp_path / "docs/reference").rglob("*.md"))
+    assert pages
+    for page in pages:
+        assert f"source_ref: {json.dumps(ref)}" in page.read_text().split("---", 2)[1], page
 
 
 def test_a_malformed_repository_url_is_refused(tmp_path: Path) -> None:
@@ -153,11 +182,34 @@ def test_the_source_pages_are_unchanged_by_staging(tmp_path: Path) -> None:
     assert {page: page.read_bytes() for page in DOCS.rglob("*.md")} == before
 
 
+def check_tool_placeholders(site: Path) -> None:
+    """A raw <thing> is an invisible tag and disappears from the exported summary."""
+    search = json.loads((site / "search.json").read_text())["items"]
+    indexed = {item["location"]: item["text"] for item in search}
+    examples = {
+        "nm_request": ("<thing>/<ref>", "<thing>/<domain>", "<thing>/all"),
+        "nm_routine": ("value:<name>",),
+    }
+    for tool, labels in examples.items():
+        path = f"reference/tools/{tool}/"
+        html = (site / path / "index.html").read_text()
+        markdown = (site / path / "index.md").read_text()
+        # The tables repeat some labels and can mask a broken summary.
+        summary = html.partition('id="summary"')[2].partition("<h2")[0]
+        exported = markdown.partition("## Summary")[2].partition("## ")[0]
+        for label in labels:
+            assert escape(label) in summary
+            assert escape(label) in indexed[path + "#summary"]
+            assert label in exported
+
+
 @pytest.mark.skipif(
     not ZENSICAL.is_file(), reason="site environment not installed: see CONTRIBUTING.md"
 )
-def test_the_site_builds_and_verifies(tmp_path: Path) -> None:
-    prepare(tmp_path)
+@pytest.mark.parametrize("repo", [None, "https://example.org/owner/project"])
+def test_the_site_builds_and_verifies(tmp_path: Path, repo: str | None) -> None:
+    ref = "release/qa"
+    prepare(tmp_path, repo, ref)
     build = subprocess.run(
         [str(ZENSICAL), "build", "-f", str(tmp_path / "zensical.toml"), "--clean"],
         cwd=SITE,
@@ -172,6 +224,7 @@ def test_the_site_builds_and_verifies(tmp_path: Path) -> None:
             str(SITE / ".venv" / "bin" / "python"),
             str(SITE / "verify_site.py"),
             str(tmp_path / "site"),
+            *(["--public"] if repo else []),
         ],
         cwd=SITE,
         capture_output=True,
@@ -180,3 +233,11 @@ def test_the_site_builds_and_verifies(tmp_path: Path) -> None:
         check=False,
     )
     assert verify.returncode == 0, verify.stderr
+    check_tool_placeholders(tmp_path / "site")
+    home = (tmp_path / "site/index.html").read_text().split("<article", 1)[1]
+    assert 'href="guides/pi-zero-2w/">Use a Raspberry Pi Zero 2 W</a>' in home
+    fleet = (tmp_path / "site/reference/fleet/index.html").read_text()
+    if repo:
+        assert f'href="{repo}/blob/{ref}/src/scripts/reference.py"' in fleet
+    else:
+        assert "src/scripts/reference.py" not in fleet

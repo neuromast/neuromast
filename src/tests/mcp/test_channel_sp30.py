@@ -16,7 +16,7 @@ from neuromast.mcp.channel import ChannelShim
 from neuromast.mcp.webhook import Subscription, Webhooks
 from neuromast.wiring import Local, Opened
 from tests.gateway.rig import AGENT, Rig, record, regrant
-from tests.gateway.test_attention import flicker, quick, watch
+from tests.gateway.test_attention import ROUTE, flicker, quick, watch
 
 pytestmark = pytest.mark.anyio
 
@@ -98,6 +98,59 @@ async def test_a_scheduled_summary_is_not_pushed_to_a_principal_never_isolated(
     assert summary["origin"] == "schedule"
     assert await shim.push_once() == 1
     assert session.pushed == [] and await deliveries(local) == []
+
+
+async def test_periodic_status_reaches_only_the_registered_primary_webhook(
+    rigged: tuple[Local, Rig],
+) -> None:
+    """A second allowed route and a channel cannot carry the owner's webhook status."""
+    local, rig = rigged
+    secondary = "route:secondary"
+
+    def schedule() -> None:
+        registered = record("describe-routes.json")["routes"][0] | {"delivery": "webhook"}
+        rig.service.register_route(registered | {"webhook_url": HOOK})
+        rig.service.register_route(registered | {"id": secondary, "webhook_url": HOOK + "/other"})
+        quick(rig, status_every_s=1, routes=[ROUTE, secondary])
+        rig.gateway.tick()
+
+    await local.call(lambda _: schedule())
+    session = Session()
+    shim = ChannelShim(local, AGENT, session.notify)
+    await shim.push_once()
+    await local.call(lambda core: (rig.advance(1000), core.tick()))
+    posts: list[str] = []
+
+    async def post(url: str, body: bytes, headers: Any) -> int:
+        posts.append(url)
+        return 200
+
+    async def sleep(seconds: float) -> None:
+        pass
+
+    hooks = Webhooks(local, post, lambda: 1_800_000_000_000, sleep)
+    for destination, url in (
+        (secondary, HOOK + "/other"),
+        (ROUTE, HOOK + "/unknown"),
+        (ROUTE, HOOK),
+    ):
+        hooks.subscriptions[(AGENT, url, "{}")] = Subscription(
+            id="sub-" + destination,
+            principal=AGENT,
+            route=destination,
+            url=url,
+            key=b"k" * 32,
+            kinds=frozenset({"summary"}),
+            objective=None,
+            cursor="j0",
+            refresh_before_ms=None,
+        )
+    await hooks.run_once()
+    assert posts == [HOOK]
+    assert await shim.push_once() == 1
+    assert session.pushed == []
+    page = await local.notes(AGENT, "j0", frozenset({"summary"}), None, 10, None)
+    assert len(page.notes) == 1 and page.notes[0]["origin"] == "schedule"
 
 
 async def test_a_deliverable_note_is_still_pushed_and_journalled_as_written() -> None:

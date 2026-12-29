@@ -67,7 +67,7 @@ This recipe drives one low-current indicator LED and nothing else. Never fit a m
 
 ## Wiring
 
-Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/light-loop/wiring.json). None has been checked on a board.
+Every row is a scripted candidate from [the sample's wiring data](../../examples/pico/light-loop/wiring.json). The complete circuit awaits bench verification.
 
 | Candidate pin | Connection | Direction and voltage |
 |---|---|---|
@@ -159,7 +159,7 @@ The plant is a linear model with uniform noise. A real LED, sensor and enclosure
 
 <!-- nm:step actor=agent -->
 
-Three tests on the armed window. A pulse inside it runs, completes and carries a receipt signed under the authority's own account. An approval bound to a different grant's digest admits nothing. A request after the window's end is refused by the authority on `armed.until`.
+Three tests on the armed window. A pulse inside it runs and completes. The authority signs the admission. The gateway records `authority` as `own_account` in the simulated receipt. An approval bound to a different grant's digest admits nothing. A request after the window's end is refused by the authority on `armed.until`.
 
 <!-- nm:run sim -->
 <!-- include: docs/recipes/_snippets/window-edges-tests.sh -->

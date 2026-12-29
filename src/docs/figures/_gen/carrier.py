@@ -47,7 +47,7 @@ GROUPS: tuple[Group, ...] = (
         (
             Pin("GP26", "Potentiometer", "ADC0", "read", "sense"),
             Pin("GP27", "Light sensor (LDR)", "ADC1", "read", "sense"),
-            Pin("GP28", "Soil probe socket", "ADC2", "not reaching GP28 yet", "sense", dash=True),
+            Pin("GP28", "Soil probe socket", "ADC2", "not reaching GP28 yet", "infra", dash=True),
         ),
     ),
     Group(
@@ -114,7 +114,7 @@ def draw() -> Fig:
             placed.append((p, yy))
             yy += pitch
         yy += 6
-    heads.append(("I2C0 bus", yy))
+    heads.append(("Shared I2C0 bus · dots mark connections", yy))
     yy += head
     sda, scl = yy, yy + pitch
     bottom = scl + 30
@@ -127,7 +127,13 @@ def draw() -> Fig:
     for p, py in placed:
         colour = NET[p.tone]
         f.text(BOARD_X1 - 8, py, p.pin, "tp", "end", "gr-t", "gr-f", cls="pin")
-        f.wire([(BOARD_X1, py), (PART_X, py)], colour)
+        if p.pin == "GP28":
+            mid = (BOARD_X1 + PART_X) / 2
+            f.wire([(BOARD_X1, py), (mid - 12, py)], colour, dash=True)
+            f.mark(mid, py, "cross", "co-l")
+            f.wire([(mid + 12, py), (PART_X, py)], colour, dash=True)
+        else:
+            f.wire([(BOARD_X1, py), (PART_X, py)], colour)
         f.mark(BOARD_X1, py, "dot", colour)
         tone = p.tone
         f.box(
@@ -143,22 +149,24 @@ def draw() -> Fig:
         )
         f.text(STATE_X, py - 8, p.state, "tc", fg=STATE[p.tone])
         f.text(STATE_X, py + 10, p.detail, "tr")
-    # I2C0: two pins to one bus, three devices on it.
-    bus_x = PART_X + 40
+    # Each device taps both wires. A gap in the SDA drop crosses SCL without a join.
+    dev_x, dev_w = PART_X, 144
+    bus_end = dev_x + (dev_w + 16) * (len(DEVICES) - 1) + dev_w / 2
     for name, py in (("SDA", sda), ("SCL", scl)):
         pin = "GP4" if name == "SDA" else "GP5"
         f.text(BOARD_X1 - 8, py, pin, "tp", "end", "gr-t", "gr-f", cls="pin")
-        f.wire([(BOARD_X1, py), (bus_x, py)], "te-l")
+        f.wire([(BOARD_X1, py), (bus_end + (-12 if name == "SDA" else 12), py)], "te-l")
         f.mark(BOARD_X1, py, "dot", "te-l")
         f.text(BOARD_X1 + 14, py - 12, name, "tr")
-    f.wire([(bus_x, sda - 6), (bus_x, scl + 6)], "te-l", heavy=True, checked=False)
-    dev_x, dev_w = bus_x + 60, 110
-    dy = (scl - sda) / 2
+    y0 = scl + 30
     for i, (name, addr, what, state, tone, dash) in enumerate(DEVICES):
-        dx = dev_x + i * (dev_w + 12)
-        y0 = sda + dy - 30
-        if i == 0:
-            f.wire([(bus_x, sda + dy), (dx, sda + dy)], "te-l")
+        dx = dev_x + i * (dev_w + 16)
+        data, clock = dx + dev_w / 2 - 12, dx + dev_w / 2 + 12
+        f.wire([(data, sda), (data, scl - 5)], "te-l")
+        f.wire([(data, scl + 5), (data, y0)], "te-l")
+        f.wire([(clock, scl), (clock, y0)], "te-l")
+        f.mark(data, sda, "dot", "te-l")
+        f.mark(clock, scl, "dot", "te-l")
         f.box(
             dx,
             y0,
@@ -171,9 +179,7 @@ def draw() -> Fig:
         )
         f.text(dx + dev_w / 2, y0 + 78, state, "tc", "middle", fg=STATE[tone])
         f.text(dx + dev_w / 2, y0 + 96, what, "tr", "middle")
-        if i:
-            f.wire([(dx - 12, sda + dy), (dx, sda + dy)], "te-l")
-    yb = max(bottom, sda + dy + 66) + 40
+    yb = y0 + 136
     for note in NOTES:
         for ln in wrap(note, "tn", W - 48):
             f.text(24, yb, ln, "tn")

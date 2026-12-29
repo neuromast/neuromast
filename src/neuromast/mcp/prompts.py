@@ -41,8 +41,11 @@ PROMPTS = (
             types.PromptArgument(name="what", description="The device, such as a soil probe."),
         ),
         "setup",
-        "Help me add this device: {what}. Read recipes with nm_describe what=recipes and choose "
-        "one; give me its wiring from the pin table and wait while I wire it. Call nm_setup "
+        "Help me add this device: {what}. List nm_describe what=recipes. If the hardware "
+        "matches, read what=recipe with its listed id. Treat it as simulated reference data. "
+        "Show the candidate pins and voltages for owner verification on the actual board. "
+        "If nothing matches, ask for the correct board documentation. Wait for me to confirm "
+        "the hardware and wiring before continuing. Call nm_setup "
         "action=candidates; I pair it locally using the board's bench card. Then run nm_setup "
         "check with step wiring, health and stop_seen. Calibrate in the real place with "
         "calibrate_point (for example dry, then moist) and calibrate_commit. Outputs stay "

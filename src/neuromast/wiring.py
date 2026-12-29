@@ -15,7 +15,6 @@ import json
 import os
 import select
 import subprocess
-import sys
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -36,6 +35,7 @@ from neuromast.gateway.driver_host import PinConnection
 from neuromast.gateway.executor import monotonic_ms
 from neuromast.gateway.local_socket import interrupt_waits, wait_readable
 from neuromast.gateway.times import Clock, parse_iso, system_clock
+from neuromast.interpreter import module as python_module
 from neuromast.mcp.seam import Delivery, GatewayError, JsonObject, NoteKind, NotePage, Scope
 from neuromast.private_file import private_opener
 
@@ -123,7 +123,7 @@ class SimPipe:
         interrupt: Callable[[], bool] = lambda: False,
     ) -> None:
         """`fixtures` are nm-sim's own options, such as `--soil open`."""
-        self.command = [sys.executable, "-m", "neuromast.sim.cli", "--state", str(state), *fixtures]
+        self.command = python_module("neuromast.sim.cli", "--state", str(state), *fixtures)
         self.process = self._start(window)
         self.reply_s = reply_s
         self.interrupt = interrupt
@@ -170,7 +170,9 @@ class SimPipe:
             chunk = os.read(stdout.fileno(), 65536)
             if not chunk:
                 self._ended = True
-                raise ConnectionError("simulated node closed its output")
+                raise ConnectionError(
+                    "simulated node closed its output. Check sim.json or choose a fresh --home"
+                )
             *lines, self._pending = (self._pending + chunk).split(b"\n")
             for line in lines:
                 try:
@@ -203,6 +205,26 @@ class SimPipe:
         cast(IO[bytes], self.process.stdout).close()
 
 
+def _state_error(name: str) -> ValueError:
+    return ValueError(
+        f"missing or invalid {name}. Restore the original simulator home or choose a fresh --home"
+    )
+
+
+def _record(path: Path, *, private: bool = False) -> dict[str, Any]:
+    """Do not display simulator state, or start a new process for a damaged record."""
+    try:
+        with open(path, "rb", opener=private_opener if private else None) as stream:
+            raw = stream.read(131073)
+        if len(raw) <= 131072:
+            parsed: object = json.loads(raw)
+            if isinstance(parsed, dict):
+                return cast(dict[str, Any], parsed)
+    except (FileNotFoundError, ValueError, RecursionError):
+        pass
+    raise _state_error(path.name)
+
+
 def open_sim(
     home: Path,
     clock: Clock = system_clock,
@@ -214,7 +236,17 @@ def open_sim(
     """The gateway over the simulator the owner paired in `home`, with its authority service.
 
     `fixtures` are nm-sim's own options, such as `--soil open`."""
-    key = bytes.fromhex(read_private(home / JOURNAL_KEY).strip())
+    try:
+        key = bytes.fromhex(read_private(home / JOURNAL_KEY, 68).strip())
+        if len(key) != 32:
+            raise ValueError
+    except ValueError:
+        raise _state_error(JOURNAL_KEY) from None
+    if not (home / SIM_STATE).is_file():
+        raise _state_error(SIM_STATE)
+    installed = _record(home / INSTALLED)
+    if not isinstance(installed.get("id"), str) or not installed["id"]:
+        raise _state_error(INSTALLED)
     with contextlib.ExitStack() as stack:
         authority = authority_socket
         if authority is None:
@@ -222,16 +254,17 @@ def open_sim(
             stack.callback(child.close)
             authority = child
         client = AuthorityClient(authority)
-        installed = json.loads((home / INSTALLED).read_text())
         interrupt = stop_first.interrupting if stop_first else lambda: False
         port = SimPipe(home / SIM_STATE, fixtures=fixtures, interrupt=interrupt)
         stack.callback(port.close)
         session = SerialSession(
             port, installed["id"], client.link_key(installed["id"]), reopen=port.reopen
         )
+        hello_at = clock()
         session.hello()
         drivers = DriverHost(clock)
-        drivers.attach(installed, session, simulated=True).wiring = SIM_WIRING
+        link = drivers.attach(installed, session, simulated=True, hello_at=hello_at)
+        link.wiring = SIM_WIRING
         journal = Journal(home / JOURNAL, key, clock)
         stack.callback(journal.close)
         core = Core(journal, drivers, client, clock)
@@ -283,7 +316,9 @@ class Local:
         authority_socket: UnixSocket | None = None,
     ) -> "Local":
         """The stack over the simulator in `home`, with the owner's token table and routes."""
-        tokens: dict[str, str] = json.loads(read_private(home / TOKENS))
+        tokens = _record(home / TOKENS, private=True)
+        if not tokens or not all(isinstance(v, str) and v for v in tokens.values()):
+            raise _state_error(TOKENS)
         stop_first = StopFirst()
         local = cls(
             lambda: open_sim(
@@ -428,9 +463,11 @@ class Local:
         ]
         return NotePage(notes, found["cursor"], truncated=found["gap"], more=found["more"])
 
-    async def deliverable(self, principal: str, note: str) -> bool:
+    async def deliverable(
+        self, principal: str, note: str, webhook_route: str | None = None
+    ) -> bool:
         """Whether the note may be pushed to the principal now (SP-30)."""
-        return await self.call(lambda core: core.deliverable(principal, note))
+        return await self.call(lambda core: core.deliverable(principal, note, webhook_route))
 
     async def webhook_route(self, principal: str, url: str) -> str | None:
         """The route the owner registered for this principal's webhook URL."""

@@ -115,8 +115,6 @@ async def trial(directory: Path, seed: int, *, attempt_stop: bool = False) -> tu
             )
             try:
                 await ready.wait()
-                # Let Uvicorn finish lifespan startup before initiating the session.
-                await anyio.sleep(0.1)
                 async with Client(Options(url=f"http://127.0.0.1:{ports[0]}")) as client:
                     clock.ms = 1_200
                     await anyio.sleep(0.2)

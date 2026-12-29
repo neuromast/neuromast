@@ -2,14 +2,17 @@
 
 import json
 import os
+import re
+import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from neuromast.contract.frame import FrameError, parse_frame
 from neuromast.contract.messages import Error, Message, MessageError, Request, Result, decode
 from neuromast.node.core import Node
+from neuromast.private_file import private_opener
 
 from .plant import FW, MANIFEST, Plant
 
@@ -74,16 +77,57 @@ class FileStore:
         self.path = path
 
     def load(self) -> dict[str, Any]:
-        return json.loads(self.path.read_text()) if self.path.exists() else {}
+        try:
+            with open(self.path, "rb", opener=private_opener) as stream:
+                raw = stream.read(8193)
+        except FileNotFoundError:
+            return {}
+        try:
+            if len(raw) <= 8192:
+                record: object = json.loads(raw, object_pairs_hook=_unique)
+                if isinstance(record, dict):
+                    saved = cast(dict[str, Any], record)
+                    if _valid_state(saved):
+                        return saved
+        except (ValueError, RecursionError):
+            pass
+        raise ValueError("invalid simulator state. Restore the original file or use a new --state")
 
     def save(self, kept: dict[str, Any]) -> None:
-        """Replace the file with one only its owner can read: it holds `S` in the clear."""
-        staged = self.path.with_name(self.path.name + ".tmp")
-        fd = os.open(staged, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            os.fchmod(stream.fileno(), 0o600)
-            stream.write(json.dumps(kept))
-        os.replace(staged, self.path)
+        """Publish one complete private record, preserving the last one on a failed write."""
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=self.path.parent, delete=False
+        ) as stream:
+            staged = Path(stream.name)
+            try:
+                json.dump(kept, stream)
+                stream.flush()
+                os.fsync(stream.fileno())
+                os.replace(staged, self.path)
+            finally:
+                staged.unlink(missing_ok=True)
+
+
+def _unique(items: list[tuple[str, Any]]) -> dict[str, Any]:
+    state = dict(items)
+    if len(state) != len(items):
+        raise ValueError("duplicate field in simulator state")
+    return state
+
+
+def _valid_state(saved: dict[str, Any]) -> bool:
+    boot, latches, secret = saved.get("boot"), saved.get("latched"), saved.get("s")
+    return (
+        saved.keys() == {"boot", "s", "latched"}
+        and type(boot) is int
+        and boot >= 0
+        and isinstance(latches, list)
+        and all(isinstance(key, str) and key for key in cast(list[object], latches))
+        and (
+            secret is None
+            or (isinstance(secret, str) and re.fullmatch("[a-f0-9]{64}", secret) is not None)
+        )
+    )
 
 
 class SimPort:

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Exercise the USB path on Linux without selecting or opening a physical board.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+if [[ "$(uname -s)" != Linux ]] || ! command -v micropython >/dev/null; then
+    echo "check-usb needs Linux and the MicroPython Unix port on PATH" >&2
+    exit 1
+fi
+uv run --locked --isolated --extra boards pytest -q --junitxml="$scratch/usb.xml" \
+    e2e/test_fleet_usb.py e2e/test_fleet_commission.py \
+    'e2e/test_fleet_combined.py::test_combined_program[asyncio-bench]'
+python3 -I - "$scratch/usb.xml" <<'PY'
+import sys
+from xml.etree import ElementTree
+
+cases = ElementTree.parse(sys.argv[1]).findall(".//testcase")
+required = {
+    f"test_mpremote_to_sampler[{profile}-{mode}]"
+    for profile in ("pico", "esp32", "esp32-c3", "esp32-s3")
+    for mode in ("ram", "resident")
+}
+required.update({"test_commission_to_first_usb_sample", "test_combined_program[asyncio-bench]"})
+missing = required.difference(case.attrib["name"] for case in cases)
+skipped = [case.attrib["name"] for case in cases if case.find("skipped") is not None]
+if missing or skipped:
+    sys.exit(f"check-usb incomplete. Missing {sorted(missing)}, skipped {skipped}")
+print(f"check-usb PASS ({len(cases)} scripted cases, no physical USB device)")
+PY
