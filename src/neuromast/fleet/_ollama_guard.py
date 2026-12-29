@@ -18,6 +18,8 @@ from tempfile import TemporaryDirectory
 def _exited(pid: int) -> bool:
     # Keep the group leader unreaped until all group signals have been sent.
     # This prevents PID reuse even when the daemon exits before its runners.
+    if sys.platform != "linux":
+        raise RuntimeError("managed Ollama requires Linux")
     return os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
 
 

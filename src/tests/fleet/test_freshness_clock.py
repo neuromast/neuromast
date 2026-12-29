@@ -15,6 +15,17 @@ from neuromast.gateway.times import parse_iso
 from .test_runtime import candidate, demo, setup
 
 
+def test_elapsed_uses_suspend_aware_clock_where_available(monkeypatch: pytest.MonkeyPatch) -> None:
+    with patch.object(freshness.time, "clock_gettime_ns", return_value=5_123_456) as read:
+        monkeypatch.setattr(freshness.time, "CLOCK_BOOTTIME", 77, raising=False)
+        assert freshness.elapsed_ms() == 5
+        read.assert_called_once_with(77)
+        monkeypatch.delattr(freshness.time, "CLOCK_BOOTTIME")
+        with patch.object(freshness.time, "monotonic_ns", return_value=2_345_678):
+            assert freshness.elapsed_ms() == 2
+        read.assert_called_once()
+
+
 @dataclass
 class Clock:
     wall: int = parse_iso("2026-01-01T00:00:00Z")

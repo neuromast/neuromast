@@ -25,8 +25,9 @@ def boot() -> str | None:
 
 
 def elapsed_ms() -> int:
-    if hasattr(time, "CLOCK_BOOTTIME"):
-        return time.clock_gettime_ns(time.CLOCK_BOOTTIME) // 1_000_000
+    boot_clock = getattr(time, "CLOCK_BOOTTIME", None)
+    if isinstance(boot_clock, int):
+        return time.clock_gettime_ns(boot_clock) // 1_000_000
     return time.monotonic_ns() // 1_000_000
 
 
