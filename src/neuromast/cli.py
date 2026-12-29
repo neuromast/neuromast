@@ -1,7 +1,6 @@
 """Run the Neuromast server, simulator and local diagnostic tools."""
 
 import argparse
-import base64
 import errno
 import importlib
 import importlib.util
@@ -9,19 +8,12 @@ import json
 import os
 import pwd
 import re
-import secrets
-import signal
-import socket
 import sqlite3
-import subprocess
 import sys
-import threading
 from collections.abc import Callable, Coroutine, Mapping
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import IO, TYPE_CHECKING, Any, cast
 
-from neuromast.data import VECTORS as DEFAULT_VECTORS
 from neuromast.errors import NeuromastError
 from neuromast.interpreter import module as python_module
 
@@ -32,6 +24,8 @@ if TYPE_CHECKING:
     from neuromast.mcp.seam import Gateway
 
 
+# Agent and fleet commands skip the package resource reader used by conformance.
+DEFAULT_VECTORS = Path(__file__).resolve().parent / "data" / "vectors"
 _SERVER_ENTRY = "neuromast.mcp.serve"
 _CONTROL = re.compile("[\x00-\x1f\x7f-\x9f]")
 
@@ -54,6 +48,9 @@ def _account_uid(user: str) -> int:
 
 
 def _serve(args: argparse.Namespace) -> int:
+    import subprocess
+    from tempfile import TemporaryDirectory
+
     from neuromast.gateway.admission import UnixSocket
     from neuromast.mcp.streamable import loopback_address
     from neuromast.wiring import ACT_TOKEN, JOURNAL_KEY, READ_TOKEN, Local, default_home, read_token
@@ -154,6 +151,8 @@ def _until_closed(
     """Serve with the gateway's own loop beside the server, if it has one (`run`), and close
     the gateway afterwards, if it can be closed (`close`)."""
     import asyncio
+    import signal
+    import threading
 
     loop, close = getattr(gateway, "run", None), getattr(gateway, "close", None)
     run = cast("Callable[[], Coroutine[None, None, None]] | None", loop if callable(loop) else None)
@@ -236,6 +235,8 @@ async def _run(
 
 
 def _pair(args: argparse.Namespace) -> int:
+    import secrets
+
     from neuromast.conformance.transport import (
         Exchange,
         SimLinePort,
@@ -398,6 +399,8 @@ async def _doctor_http(url: str, token_file: Path | None) -> Mapping[str, Any]:
 
 
 def _doctor_route(route: "ReadRoute") -> Mapping[str, Any]:
+    import base64
+
     from neuromast.conformance.transport import Exchange, Target, open_target
     from neuromast.contract.canonical import digest
     from neuromast.gateway.inventory import absent, capture_diagnostic, unavailable
@@ -493,6 +496,8 @@ def _print_cameras(inventory: Mapping[str, Any], output: IO[str]) -> None:
 
 
 def _authority_check(args: argparse.Namespace, report: "Report") -> None:
+    import socket
+
     from neuromast.gateway.admission import UnixSocket
     from neuromast.gateway.local_socket import require_peer
 
