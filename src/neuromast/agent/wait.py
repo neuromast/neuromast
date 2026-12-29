@@ -102,7 +102,5 @@ async def wait_notes(
                     await asyncio.sleep(delay / 1000)
         except Exception:
             # Protocol and connection errors may include account, path or note contents.
-            raise ValueError(
-                "wake check interrupted, inspect pending and retry this source"
-            ) from None
+            raise ValueError("wake check interrupted, retry the same source and inbox") from None
     return dispatch(inbox, receiver, delay)

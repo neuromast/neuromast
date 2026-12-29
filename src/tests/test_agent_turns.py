@@ -14,6 +14,7 @@ from neuromast.agent.cli import main
 from neuromast.agent.inbox import Checkpoint, NotesWake, identity, latest, locked
 from neuromast.agent.turns import serve
 from neuromast.agent.wait import wait_fleet
+from neuromast.client import Client
 from neuromast.fleet import Fleet
 from neuromast.fleet.cli import initialize_demo
 
@@ -288,3 +289,32 @@ def test_inconsistent_turn_state_fails_closed(
     _rejected(capsys, "receipt", *state)
     _rejected(capsys, "run", *args, "--runner", *runner(tmp_path))
     assert len((tmp_path / "turns").read_text().splitlines()) == 1
+
+
+def test_interrupted_gateway_poll_preserves_checkpoint_and_retries_the_same_source(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    state = tmp_path / "inbox"
+    command = [
+        "run",
+        "--sim-home",
+        str(tmp_path / "sim"),
+        "--state",
+        str(state),
+        "--once",
+        "--runner",
+        *runner(tmp_path),
+    ]
+    assert _call(capsys, *command)["receipt"] is None
+    checkpoint = state / "state.json"
+    saved = checkpoint.read_bytes()
+    with patch.object(Client, "__aenter__", side_effect=OSError("private-notice")):
+        assert main(command) == 1
+    error = capsys.readouterr()
+    assert not error.out
+    assert json.loads(error.err) == {
+        "error": "wake check interrupted, retry the same source and inbox"
+    }
+    assert checkpoint.read_bytes() == saved
+    assert _call(capsys, *command)["receipt"] is None
+    assert not (tmp_path / "turns").exists()
