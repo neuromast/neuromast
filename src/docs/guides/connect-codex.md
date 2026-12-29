@@ -12,6 +12,14 @@ Codex has no channel for server notes. Serve with `--no-channel`. To follow chan
 
 To program sensor boards or deploy a local model, [connect Codex to a fleet](operate-a-site.md#choose-the-connection). The fleet uses stdio and starts with read-only access.
 
+## Wake a local host
+
+Generate a profile with `uv run neuromast agent setup codex --home SITE`. The TOML configures the MCP connection. Starting a new turn also needs an owner-operated host. The profile's `wake.owner_run` and `wake.turn_receipt` describe the [pinned runner interface](operate-a-site.md#run-a-turn-on-a-wake).
+
+For a read-only runner, use the wake ID to deduplicate host requests. Read inventory and status through the host. Check the access, active revision, age and simulated flag before preparing a prompt. Keep the returned thread and turn IDs in the host's log. Wait for completion on that same thread and turn, verify the result and only then confirm the wake ID. A request to start a turn can succeed even if its completion reply is lost.
+
+An [offline check](../status.md#edge-fleet-checks) used a local CPU model to repeat one simulated number. Tool calls came from the host. Rehearse the handoff without a model with `uv run python examples/fleet/rehearse_turn.py`.
+
 ## Connect over stdio
 
 Codex starts the server itself. Put this table in `~/.codex/config.toml`, and replace the placeholder with the absolute path to `src/`.

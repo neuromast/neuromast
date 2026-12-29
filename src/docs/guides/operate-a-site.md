@@ -83,6 +83,29 @@ An owner can add `--receiver /absolute/program SHA256` to wait. Choose a reviewe
 
 Only a separate run record can show that the host started a turn. If the host lacks a wake interface, have the agent check changes on its next turn. [Choose an agent profile](connect-any-mcp-client.md#choose-an-agent-profile)
 
+### Run a turn on a wake
+
+Use this route when the owner has a local program that can start a host turn and check how it ended. For a working example, run `uv run python examples/fleet/rehearse_turn.py` from `src/`. It runs a [read-only MCP client](../../examples/fleet/read_turn.py) against a temporary simulation. The client checks the revision and fresh advice. An unchanged poll starts no second turn. The example uses no model or account.
+
+1. Keep the runner, its interpreter, working directory and dependencies under owner control. Use a trusted absolute executable path. Pin the file's SHA-256 digest as 64 lowercase hexadecimal characters. A pin checks the program file only. Use a dedicated account with the permissions and spending limits you intend. The runner runs as the caller.
+2. Run `neuromast agent run --home SITE --state TURN_INBOX --runner /absolute/program SHA256 --once`. Use a new private directory for this runner. A first check can already see an alert. An idle check returns `receipt` as null. For a gateway, replace `--home SITE` with the loopback URL and token file options from the wait example.
+3. The program receives one wake as JSON on standard input. It gets only PATH and LANG in the environment. Keep the host configuration outside the wake. Use the wake ID as the host's deduplication key. Check current access, revision and freshness through MCP. Keep an independent record of the ID and the host result.
+4. After the host reports success, print exactly `{"completed":"ID"}` with the matching ID and exit with code zero. A queue acceptance is insufficient. Read `neuromast agent receipt --state TURN_INBOX` for the most recent attempt. A completed receipt records the runner's report. Check the host record separately for the actual turn and answer.
+
+Without `--once`, the command waits for one wake. Use `--turns 3` to serve three turns, one at a time. It prints one JSON line per completion. The limit is 64 per invocation. The default `--timeout 120` bounds each runner in seconds. The wait for a wake can be indefinite. The default `--cooldown 30` sets a minimum pause between runs in the same invocation. A slower source takes precedence. A scheduler must respect `next_poll_ms`, limit restarts and enforce its own total budget.
+
+### Resolve an uncertain turn
+
+Neuromast records `unconfirmed` before starting the program. You can read the receipt while the runner is active. A timeout, interruption or invalid response leaves the turn blocked. A runner can outlive a killed parent. Check that it has stopped, then compare the exact wake ID with the host log.
+
+| Host evidence | Owner action |
+|---|---|
+| Still running or unknown | Leave the inbox blocked. Preserve the local state and the host log. |
+| Verified completion | Use `neuromast agent resolve --state TURN_INBOX ID owner_confirmed`. |
+| The owner has decided to drop this delivery | Use `neuromast agent resolve --state TURN_INBOX ID abandoned`. This closes the wake without asserting success. |
+
+Resolution records the decision and clears the wake together. It never reruns the program. Check any separate device command by its own receipt. A turn inbox uses format 2. Older clients and the queue commands cannot consume it. Reconcile an outstanding queue item with its original receiver before changing modes. Never start a second consumer to repeat an uncertain turn.
+
 ## Recover a lost reply
 
 Reconnect to the same site. Ask `nm_fleet_history` for `receipt` equal to the original `if_state`, or run `neuromast fleet --home PATH history --receipt STATE_ID`. In Python, `FleetOutcomeUnknown` from `neuromast.errors` carries the original state ID. The CLI can print a receipt on stdout and exit with status `1` for `unknown`, `failed`, `cancelled` or `degraded`. Read the outcome before deciding what to do. A sampling stop has no receipt ID. For that action read `running` and the latest stop event. A gateway output request instead uses [its command ID](recover-from-a-lost-link.md).

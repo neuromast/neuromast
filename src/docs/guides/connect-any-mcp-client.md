@@ -25,6 +25,8 @@ By default a local profile reads the simulated plant. The default simulator has 
 
 After reconnecting, compare the host's tools and access with the profile. Run its `first_read` calls in order. Check freshness and confirm simulated flags before relying on a value. [Set up wake delivery](operate-a-site.md#wake-an-agent)
 
+For an existing fleet, the profile also includes `wake.owner_run` and `wake.turn_receipt`. These are templates for the owner. [Run a turn on a wake](operate-a-site.md#run-a-turn-on-a-wake) explains the program contract, rate limits and recovery. Keep program selection and approval outside the agent's account.
+
 ## Use stdio
 
 Configure the client to launch `uv run --directory "$PWD" neuromast serve --sim --no-channel`. In a client configuration, use the absolute path to `src/` in place of the shell variable. Set the command to `uv` and supply the remaining words as separate arguments. Standard output carries MCP. Diagnostics go to stderr.

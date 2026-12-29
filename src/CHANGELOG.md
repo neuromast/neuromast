@@ -2,7 +2,7 @@
 
 Track changes to the Neuromast gateway, device contract and client.
 
-## 0.5.0.dev2
+## 0.5.0.dev3
 
 ### Before upgrading
 
@@ -12,7 +12,15 @@ Put equipment in a safe state and stop the services. Keep a private backup of th
 - An [older pruned journal](docs/safety.md#journal-recovery-and-retention) can block new actions. Preserve the original history and reconcile uncertain commands before proceeding.
 - For an existing fleet, [review interrupted operations](docs/guides/operate-a-site.md#upgrade-an-existing-site) before restarting the watcher.
 
+A queue inbox with an outstanding wake must be reconciled with its original receiver before moving it to turn mode. Use a separate inbox per mode and source. Earlier clients cannot open a turn inbox.
+
 ### Changes
+
+- [Run a bounded turn](docs/guides/operate-a-site.md#run-a-turn-on-a-wake) with an owner-selected executable. Read the latest receipt even while the runner is active. A missing or invalid completion blocks further turns until local inspection.
+- Inspect the [hardware checks](docs/guides/edge-fleet.md#read-the-preflight-result) for each program before deployment. Trace unavailable inputs to affected steps and identify checks that need a physical witness.
+- Separate cycle reservation, device work and publication. A concurrent stop can still cancel the result at the last permission check.
+
+## 0.5.0.dev2
 
 - [Print agent settings and test a connection](docs/guides/connect-any-mcp-client.md#choose-an-agent-profile) using an isolated Python process. Rehearse a lost wake in a temporary fleet.
 - [Resume a wake](docs/guides/operate-a-site.md#wake-an-agent) across restarts. Check freshness transitions or authorized gateway notes. Keep a private checkpoint until a host accepts the delivery.

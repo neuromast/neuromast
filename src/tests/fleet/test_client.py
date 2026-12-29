@@ -73,7 +73,7 @@ async def test_python_client_reconnects_and_reads_back_an_operation(
         assert sum(e["action"] == "started" for e in site.history()) == 1
 
 
-@pytest.mark.parametrize("name", ["agent", "one_session"])
+@pytest.mark.parametrize("name", ["agent", "one_session", "rehearse_turn"])
 def test_documented_agent_examples_use_the_real_local_protocol(name: str) -> None:
     directory = Path(__file__).resolve().parents[2] / "examples" / "fleet"
     done = subprocess.run(
@@ -84,5 +84,5 @@ def test_documented_agent_examples_use_the_real_local_protocol(name: str) -> Non
         timeout=45,
         check=True,
     )
-    expected = "output.txt" if name == "agent" else "one_session.txt"
+    expected = "output.txt" if name == "agent" else f"{name}.txt"
     assert done.stdout == (directory / expected).read_text()

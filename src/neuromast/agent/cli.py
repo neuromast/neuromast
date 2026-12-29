@@ -1,11 +1,14 @@
-"""Generate host settings or hand one recoverable wake to an agent host."""
+"""Connect an agent, deliver a wake or run a bounded owner-approved turn."""
 
 import argparse
 import json
 import sqlite3
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .inbox import Inbox
 
 
 def agent_parser() -> argparse.ArgumentParser:
@@ -37,24 +40,56 @@ def agent_parser() -> argparse.ArgumentParser:
     check.add_argument("host", choices=local, help="local MCP profile")
     check.add_argument("--home", required=True, type=Path, help="existing local fleet")
     wait = actions.add_parser("wait", help="wait for one delivery, replay pending before new work")
-    target = wait.add_mutually_exclusive_group(required=True)
-    target.add_argument("--home", type=Path, help="local fleet, watch health and revision changes")
-    target.add_argument("--sim-home", type=Path, help="dedicated simulation, poll gateway notes")
-    target.add_argument("--url", help="running loopback HTTP gateway with MCP Events")
-    wait.add_argument("--token-file", type=Path, help="owner-only observe token for --url")
-    wait.add_argument("--step", help="include a boolean fleet condition and loss of freshness")
-    wait.add_argument("--interval", type=int, help="seconds between fleet checks, 1 to 3600")
-    wait.add_argument("--once", action="store_true", help="check once and return, even when idle")
+    run = actions.add_parser("run", help="run an owner-pinned turn for each wake, one by default")
+    for source in (wait, run):
+        target = source.add_mutually_exclusive_group(required=True)
+        target.add_argument(
+            "--home", type=Path, help="local fleet, watch health and revision changes"
+        )
+        target.add_argument(
+            "--sim-home", type=Path, help="dedicated simulation, poll gateway notes"
+        )
+        target.add_argument("--url", help="running loopback HTTP gateway with MCP Events")
+        source.add_argument("--token-file", type=Path, help="owner-only observe token for --url")
+        source.add_argument(
+            "--step", help="include a boolean fleet condition and loss of freshness"
+        )
+        source.add_argument("--interval", type=int, help="seconds between fleet checks, 1 to 3600")
+        source.add_argument(
+            "--once", action="store_true", help="check once and return, even when idle"
+        )
     wait.add_argument(
         "--receiver",
         nargs=2,
         metavar=("EXECUTABLE", "SHA256"),
         help="offer JSON to a pinned owner program and require an exact acceptance",
     )
+    run.add_argument(
+        "--runner",
+        required=True,
+        nargs=2,
+        metavar=("EXECUTABLE", "SHA256"),
+        help="owner program that confirms a completed turn with the wake ID",
+    )
+    run.add_argument("--timeout", type=int, default=120, help="seconds per turn, 1 to 900")
+    run.add_argument("--turns", type=int, default=1, help="stop after 1 to 64 completed turns")
+    run.add_argument(
+        "--cooldown", type=int, default=30, help="minimum seconds between turns, 1 to 3600"
+    )
+    receipt = actions.add_parser("receipt", help="read the latest durable turn outcome offline")
+    resolve = actions.add_parser(
+        "resolve", help="settle an unconfirmed turn after local inspection"
+    )
+    resolve.add_argument("id", help="exact ID of the unconfirmed turn")
+    resolve.add_argument(
+        "outcome",
+        choices=("owner_confirmed", "abandoned"),
+        help="owner decision without repeating a turn",
+    )
     pending = actions.add_parser("pending", help="read an outstanding delivery offline")
     ack = actions.add_parser("ack", help="confirm host acceptance of one matching delivery ID")
     ack.add_argument("id", help="outstanding wake ID, never a device command")
-    for child in (wait, pending, ack):
+    for child in (wait, pending, ack, run, receipt, resolve):
         child.add_argument(
             "--state",
             required=True,
@@ -80,37 +115,59 @@ def _run(args: argparse.Namespace) -> Any:
             demo(args.host) if args.action == "demo" else check(args.host, args.home)
         )
 
-    from .inbox import locked
-    from .wait import wait_fleet, wait_notes
+    from .inbox import latest, locked
 
-    if args.action == "wait":
+    if args.action == "receipt":
+        turn = latest(args.state)
+        return {"receipt": turn.model_dump() if turn else None}
+    if args.action in ("wait", "run"):
         source_home = args.home or args.sim_home
         if source_home and args.state.resolve() == source_home.resolve():
             raise ValueError("choose a separate inbox directory for this source")
     with locked(args.state) as inbox:
+        if args.action in ("wait", "pending", "ack"):
+            inbox.require_queue()
         if args.action == "pending":
             return {"pending": inbox.pending.model_dump() if inbox.pending else None}
         if args.action == "ack":
             return inbox.ack(args.id)
-        if (args.url is None) != (args.token_file is None):
-            raise ValueError("use --url and --token-file together")
-        if args.home is not None:
-            if args.interval is not None and not 1 <= args.interval <= 3600:
-                raise ValueError("choose --interval from 1 to 3600 seconds")
-            return wait_fleet(
-                inbox, args.home, args.step, args.once, args.receiver, args.interval or 2
+        if args.action == "resolve":
+            return {"receipt": inbox.finish(args.id, args.outcome).model_dump()}
+        inbox.require_settled()
+        if args.action == "run":
+            from .turns import serve
+
+            return serve(
+                inbox,
+                lambda: _poll(args, inbox, None),
+                args.runner,
+                timeout=args.timeout,
+                turns=args.turns,
+                cooldown=args.cooldown,
+                once=args.once,
             )
-        if args.step is not None or args.interval is not None:
-            raise ValueError("--step and --interval require --home")
+        return _poll(args, inbox, args.receiver)
 
-        import asyncio
 
-        from neuromast.client import Options
-        from neuromast.wiring import read_token
+def _poll(args: argparse.Namespace, inbox: "Inbox", receiver: list[str] | None) -> dict[str, Any]:
+    from .wait import wait_fleet, wait_notes
 
-        token = read_token(args.token_file) if args.url is not None else None
-        options = Options(home=args.sim_home, url=args.url, token=token, timeout_s=90)
-        return asyncio.run(wait_notes(inbox, options, args.once, args.receiver))
+    if (args.url is None) != (args.token_file is None):
+        raise ValueError("use --url and --token-file together")
+    if args.home is not None:
+        if args.interval is not None and not 1 <= args.interval <= 3600:
+            raise ValueError("choose --interval from 1 to 3600 seconds")
+        return wait_fleet(inbox, args.home, args.step, args.once, receiver, args.interval or 2)
+    if args.step is not None or args.interval is not None:
+        raise ValueError("--step and --interval require --home")
+    import asyncio
+
+    from neuromast.client import Options
+    from neuromast.wiring import read_token
+
+    token = read_token(args.token_file) if args.url is not None else None
+    options = Options(home=args.sim_home, url=args.url, token=token, timeout_s=90)
+    return asyncio.run(wait_notes(inbox, options, args.once, receiver))
 
 
 def main(argv: list[str] | None = None) -> int:

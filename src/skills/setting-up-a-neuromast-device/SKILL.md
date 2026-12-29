@@ -23,6 +23,8 @@ Once installed, use `neuromast agent demo` for a temporary simulated fleet and a
 
 The owner can run `neuromast agent wait --home SITE --state INBOX` with a separate private inbox per consumer. The host queues the pending ID once, then confirms that delivery with `neuromast agent ack --state INBOX ID`. Reopening after a lost reply replays a pending delivery. A host or bridge must start the turn. On wake recheck the site, principal, scope, revision and fresh facts. On a gap request a snapshot. Leave lost history unknown. A wake grants nothing and an inbox ID cannot resolve a device command.
 
+For a host that runs turns directly, the owner can configure [a pinned runner](../../docs/guides/operate-a-site.md#run-a-turn-on-a-wake) with a separate turn inbox. Never choose the executable, change the pin or resolve the turn yourself. If the last turn is unconfirmed, keep it blocked and have the owner inspect the host by wake ID. Check equipment outcomes separately.
+
 ## Install when needed
 
 In a Neuromast source checkout, run commands from `src/`. Use Python 3.11 or later. For a development environment run `uv sync --locked`. On a small Linux host use `uv sync --locked --no-dev`. Keep required extras on every sync, adding `--extra boards` for MicroPython USB or `--extra gpio` for Linux GPIO. Use the installed `.venv/bin/` commands after setup.

@@ -1,0 +1,4 @@
+Idle baseline. No turn.
+Read-only MCP turn. Fresh simulated advice to inspect the pot.
+Host record and completed receipt share the wake ID.
+Unchanged site. No second turn.

@@ -10,6 +10,8 @@ Keep the site, approvals, adapter executables and service account outside an age
 
 A deployment can interrupt a dedicated sensor board's REPL, install a boot sampler with explicit opt-in and load local models. The USB sampler assumes physical control of the cable. A board UID can catch a wiring mix-up but cannot authenticate a board. Use the authenticated gateway for paired devices and actuator requests. Stopping a fleet ends sampling. It does not switch off a connected load.
 
+The local [turn runner](src/docs/guides/operate-a-site.md#run-a-turn-on-a-wake) is an owner command. The runner inherits the calling account's privileges and working directory. Protect its file, interpreter, dependencies, inbox and host configuration from agent edits. Keep prompts and equipment permissions outside wake payloads. A completed receipt records what the runner reported. After an interruption check the actual host before resolving the wake.
+
 ## Report privately
 
 Use GitHub's private vulnerability reporting. Open the repository's **Security** tab, choose **Report a vulnerability**, and fill in the form. Only the maintainers see the report.

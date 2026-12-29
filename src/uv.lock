@@ -689,7 +689,7 @@ wheels = [
 
 [[package]]
 name = "neuromast"
-version = "0.5.0.dev2"
+version = "0.5.0.dev3"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },

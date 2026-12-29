@@ -130,6 +130,30 @@ def _wake(host: str, home: Path | None) -> dict[str, Any]:
             )
         else:
             source = ["--home", str(home.resolve(strict=True))]
+        if home is not None:
+            wake["owner_run"] = [
+                "neuromast",
+                "agent",
+                "run",
+                *source,
+                "--state",
+                "PRIVATE_TURN_INBOX",
+                "--runner",
+                "OWNER_PROGRAM",
+                "SHA256",
+                "--once",
+            ]
+            wake["turn_receipt"] = [
+                "neuromast",
+                "agent",
+                "receipt",
+                "--state",
+                "PRIVATE_TURN_INBOX",
+            ]
+            requirements.append(
+                "Only an owner may bind a trusted runner. Keep its inbox separate from queue "
+                "delivery. A missing completion blocks retries. Inspect the host by wake ID."
+            )
         wake["local_wait"] = ["neuromast", "agent", "wait", *source, "--state", "PRIVATE_INBOX"]
         requirements.append(
             "Replace PRIVATE_INBOX with a separate private directory. A running host or "

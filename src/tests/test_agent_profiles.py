@@ -144,6 +144,26 @@ async def test_fleet_connection_preserves_access_without_activating_the_staged_p
     assert profile["target"] == "fleet" and profile["wake"]["mode"] == "poll"
     assert "nm_fleet_history" in profile["wake"]["fallback"]
     assert profile["wake"]["local_wait"][3:5] == ["--home", str(home.resolve())]
+    assert profile["wake"]["owner_run"] == [
+        "neuromast",
+        "agent",
+        "run",
+        "--home",
+        str(home.resolve()),
+        "--state",
+        "PRIVATE_TURN_INBOX",
+        "--runner",
+        "OWNER_PROGRAM",
+        "SHA256",
+        "--once",
+    ]
+    assert profile["wake"]["turn_receipt"] == [
+        "neuromast",
+        "agent",
+        "receipt",
+        "--state",
+        "PRIVATE_TURN_INBOX",
+    ]
     assert str(home.resolve()) in _server(profile)["args"]
     inventory, status = await _read(profile, tmp_path, {PREFIX + name for name in tools})
     assert inventory["access"] == access

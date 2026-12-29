@@ -2,7 +2,7 @@
 
 Neuromast lets an AI agent program sensor boards, deploy local models and monitor edge devices across Linux hosts through the Model Context Protocol (MCP).
 
-**[0.5.0.dev2](src/CHANGELOG.md) · [Quickstart](src/docs/quickstart.md) · [Hardware status](src/docs/status.md) · [Agent setup](src/docs/guides/connect-any-mcp-client.md#choose-an-agent-profile) · [Before upgrading](src/CHANGELOG.md#before-upgrading)**
+**[0.5.0.dev3](src/CHANGELOG.md) · [Quickstart](src/docs/quickstart.md) · [Hardware status](src/docs/status.md) · [Agent setup](src/docs/guides/connect-any-mcp-client.md#choose-an-agent-profile) · [Before upgrading](src/CHANGELOG.md#before-upgrading)**
 
 In the greenhouse example, a Raspberry Pi Zero 2 W reads a Pico soil probe. A Jetson combines the Pi's dry index with an ESP32 temperature reading and runs a local model. If the Pi loses its connection, the room reading still updates and the recommendation becomes unknown.
 
@@ -45,9 +45,11 @@ To try the [Pi and Jetson setup](src/docs/guides/pi-zero-2w.md) before connectin
 
 **Test a wake and reconnect.** Run `uv run neuromast agent demo codex`. The demo reopens the inbox before acknowledgement, recovers the same wake ID and checks read-only access over MCP. Try `claude-code` or `mcp` in place of `codex`. The host app stays closed. A live host or a bridge you operate must start the agent turn.
 
+**Follow a wake through completion.** Run `uv run python examples/fleet/rehearse_turn.py` to see a read-only client check fresh simulated advice, record a result and avoid a duplicate turn. To connect your own host, [configure an owner-approved runner](src/docs/guides/operate-a-site.md#run-a-turn-on-a-wake). An uncertain result blocks automatic retries.
+
 **Print settings for review.** Run `uv run neuromast agent setup codex` for read-only simulator settings in TOML. Add `--home PATH` for an existing fleet. Setup leaves your client files alone. Claude Code has a registration command. Other compatible clients can use generic stdio settings. Dots needs your own authenticated remote endpoint. [Choose a host](src/docs/guides/connect-any-mcp-client.md#choose-an-agent-profile) · [Wake an agent](src/docs/guides/operate-a-site.md#wake-an-agent)
 
-On your edge host, start with **`.venv/bin/neuromast fleet commission`**. This previews a plan using the host's own readings. It leaves USB ports closed and stores nothing. [Choose sensors and set up a model](src/docs/guides/commission-a-site.md)
+On your edge host, start with **`.venv/bin/neuromast fleet commission`**. This previews a plan using the host's own readings. It leaves USB ports closed and stores nothing. [Choose sensors and set up a model](src/docs/guides/commission-a-site.md) · [Check missing inputs and hardware requirements](src/docs/guides/edge-fleet.md#read-the-preflight-result)
 
 Register [the fleet MCP server](src/docs/guides/edge-fleet.md#connect-an-agent) for program deployment. It starts read-only. The owner can enable operating tools and review individual revisions locally. A separate watcher can keep sampling between conversations. Each result distinguishes measurements, calculations and inferences, with an expiry time and a record of simulated inputs.
 

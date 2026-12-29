@@ -19,14 +19,14 @@ from neuromast.gateway.times import system_clock
 from neuromast.wiring import JOURNAL, JOURNAL_KEY
 
 
-def _call(capsys: pytest.CaptureFixture[str], *argv: str) -> dict[str, Any]:
+def agent_call(capsys: pytest.CaptureFixture[str], *argv: str) -> dict[str, Any]:
     status = main(list(argv))
     output = capsys.readouterr()
     assert status == 0, output.err
     return json.loads(output.out)
 
 
-def _rejected(capsys: pytest.CaptureFixture[str], *argv: str) -> None:
+def agent_rejected(capsys: pytest.CaptureFixture[str], *argv: str) -> None:
     assert main(list(argv)) != 0
     output = capsys.readouterr()
     assert not output.out and output.err
@@ -39,13 +39,13 @@ def test_only_one_wake_is_outstanding_until_the_exact_id_is_accepted(
     plan = initialize_demo(home, run=False)
     state = ["--state", str(tmp_path / "inbox")]
     wait = ["wait", "--home", str(home), *state, "--once"]
-    assert _call(capsys, "pending", *state) == {"pending": None}
-    initial = _call(capsys, *wait)
+    assert agent_call(capsys, "pending", *state) == {"pending": None}
+    initial = agent_call(capsys, *wait)
     assert initial["pending"] is None and initial["next_poll_ms"] > 0
-    assert _call(capsys, *wait)["pending"] is None
+    assert agent_call(capsys, *wait)["pending"] is None
     with Fleet(home) as fleet:
         assert fleet.deploy(plan["revision"])["outcome"] == "ok"
-        wake = _call(capsys, *wait)["pending"]
+        wake = agent_call(capsys, *wait)["pending"]
         assert wake["kind"] == "fleet"
         assert wake["current"] == {
             "active": plan["revision"],
@@ -57,14 +57,14 @@ def test_only_one_wake_is_outstanding_until_the_exact_id_is_accepted(
         fleet.stop()
         delivery = wake["id"]
         wrong = ("0" if delivery[0] != "0" else "1") + delivery[1:]
-        _rejected(capsys, "ack", *state, wrong)
-        assert _call(capsys, "pending", *state)["pending"] == wake
-        assert _call(capsys, *wait)["pending"] == wake
-        assert _call(capsys, "ack", *state, delivery) == {"accepted": delivery}
-        stopped = _call(capsys, *wait)["pending"]
+        agent_rejected(capsys, "ack", *state, wrong)
+        assert agent_call(capsys, "pending", *state)["pending"] == wake
+        assert agent_call(capsys, *wait)["pending"] == wake
+        assert agent_call(capsys, "ack", *state, delivery) == {"accepted": delivery}
+        stopped = agent_call(capsys, *wait)["pending"]
         assert stopped["current"]["health"] == "stopped" and stopped["id"] != delivery
-        _call(capsys, "ack", *state, stopped["id"])
-        assert _call(capsys, *wait)["pending"] is None
+        agent_call(capsys, "ack", *state, stopped["id"])
+        assert agent_call(capsys, *wait)["pending"] is None
 
 
 def test_wait_observes_a_watcher_and_only_the_selected_boolean_condition(
@@ -88,24 +88,24 @@ def test_wait_observes_a_watcher_and_only_the_selected_boolean_condition(
     with Fleet(home) as fleet:
         revision = fleet.plan(program)["revision"]
         assert fleet.deploy(revision)["outcome"] == "ok"
-        initial = _call(capsys, *wait, "--step", "dry")["pending"]
+        initial = agent_call(capsys, *wait, "--step", "dry")["pending"]
         assert initial["current"]["condition"] == "true"
-        _call(capsys, "ack", *state, initial["id"])
-        assert _call(capsys, *wait, "--step", "dry")["pending"] is None
-        _rejected(capsys, *wait)  # A different filter needs its own checkpoint.
+        agent_call(capsys, "ack", *state, initial["id"])
+        assert agent_call(capsys, *wait, "--step", "dry")["pending"] is None
+        agent_rejected(capsys, *wait)  # A different filter needs its own checkpoint.
         with fleet.supervisor():
-            pending = _call(capsys, *wait, "--step", "dry")["pending"]
+            pending = agent_call(capsys, *wait, "--step", "dry")["pending"]
             assert pending["current"]["watching"] is True
             assert pending["current"]["condition"] == "true"
             assert set(pending["current"]) == {"active", "condition", "health", "watching"}
-            _call(capsys, "ack", *state, pending["id"])
+            agent_call(capsys, "ack", *state, pending["id"])
             assert fleet.run(revision)["outcome"] == "ok"
-            assert _call(capsys, *wait, "--step", "dry")["pending"] is None
-        left = _call(capsys, *wait, "--step", "dry")["pending"]
+            assert agent_call(capsys, *wait, "--step", "dry")["pending"] is None
+        left = agent_call(capsys, *wait, "--step", "dry")["pending"]
         assert not left["current"]["watching"]
-        _call(capsys, "ack", *state, left["id"])
+        agent_call(capsys, "ack", *state, left["id"])
         fleet.stop()
-        stopped = _call(capsys, *wait, "--step", "dry")["pending"]
+        stopped = agent_call(capsys, *wait, "--step", "dry")["pending"]
         assert stopped["current"]["condition"] == "unknown"
 
 
@@ -116,9 +116,9 @@ def test_receiver_retains_the_wake_after_a_bad_pin_or_uncertain_reply(
     initialize_demo(home, run=False)
     state = ["--state", str(tmp_path / "inbox")]
     wait = ["wait", "--home", str(home), *state, "--once"]
-    assert _call(capsys, *wait)["pending"] is None
+    assert agent_call(capsys, *wait)["pending"] is None
     with Fleet(home) as fleet, fleet.supervisor():
-        wake = _call(capsys, *wait)["pending"]
+        wake = agent_call(capsys, *wait)["pending"]
     receiver = tmp_path / "test receiver"
     received = tmp_path / "received.json"
     command = [*wait, "--receiver", str(receiver)]
@@ -138,19 +138,19 @@ def test_receiver_retains_the_wake_after_a_bad_pin_or_uncertain_reply(
 
     good = "print(json.dumps({'accepted': item['id']}))"
     pin = install(good)
-    _rejected(capsys, *command, "0" * 64)
+    agent_rejected(capsys, *command, "0" * 64)
     assert not received.exists()
     for reply in (
         "print(json.dumps({'accepted': 'wrong'}))",
         good + "\nprint('{}')",
         good + "\nsys.exit(1)",
     ):
-        _rejected(capsys, *command, install(reply))
+        agent_rejected(capsys, *command, install(reply))
         assert json.loads(received.read_text()) == wake
-        assert _call(capsys, "pending", *state)["pending"] == wake
+        assert agent_call(capsys, "pending", *state)["pending"] == wake
     assert install(good) == pin
-    assert _call(capsys, *command, pin) == {"accepted": wake["id"]}
-    assert _call(capsys, "pending", *state) == {"pending": None}
+    assert agent_call(capsys, *command, pin) == {"accepted": wake["id"]}
+    assert agent_call(capsys, "pending", *state) == {"pending": None}
 
 
 def test_simulator_delivers_only_authorized_note_kinds_without_console_text(
@@ -170,14 +170,14 @@ def test_simulator_delivers_only_authorized_note_kinds_without_console_text(
     owner.setup(home)
     state = ["--state", str(tmp_path / "inbox")]
     wait = ["wait", "--sim-home", str(home), *state, "--once"]
-    assert _call(capsys, *wait)["pending"] is None
+    assert agent_call(capsys, *wait)["pending"] is None
     key = bytes.fromhex((home / JOURNAL_KEY).read_text())
     with closing(Journal(home / JOURNAL, key, system_clock)) as journal:
         attention = Attention(journal, system_clock)
         attention.approval_needed("other", "private", "route:other")
         attention.approval_needed("visible", "private", "route:second-host")
-    pending = _call(capsys, *wait)["pending"]
+    pending = agent_call(capsys, *wait)["pending"]
     assert pending["kind"] == "notes" and pending["kinds"] == ["approval_needed"]
     assert "private" not in json.dumps(pending)
-    _call(capsys, "ack", *state, pending["id"])
-    assert _call(capsys, *wait)["pending"] is None
+    agent_call(capsys, "ack", *state, pending["id"])
+    assert agent_call(capsys, *wait)["pending"] is None

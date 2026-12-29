@@ -116,6 +116,46 @@ wait for one delivery, replay pending before new work
 | `--receiver EXECUTABLE SHA256` | Offer JSON to a pinned owner program and require an exact acceptance |
 | `--state STATE` | Private inbox directory for one consumer and source |
 
+## neuromast agent run
+
+run an owner-pinned turn for each wake, one by default
+
+| Flag | Purpose |
+|---|---|
+| `-h, --help` | Show this help message and exit |
+| `--home HOME` | Local fleet, watch health and revision changes |
+| `--sim-home SIM_HOME` | Dedicated simulation, poll gateway notes |
+| `--url URL` | Running loopback HTTP gateway with MCP Events |
+| `--token-file TOKEN_FILE` | Owner-only observe token for --url |
+| `--step STEP` | Include a boolean fleet condition and loss of freshness |
+| `--interval INTERVAL` | Seconds between fleet checks, 1 to 3600 |
+| `--once` | Check once and return, even when idle |
+| `--runner EXECUTABLE SHA256` | Owner program that confirms a completed turn with the wake ID |
+| `--timeout TIMEOUT` | Seconds per turn, 1 to 900 |
+| `--turns TURNS` | Stop after 1 to 64 completed turns |
+| `--cooldown COOLDOWN` | Minimum seconds between turns, 1 to 3600 |
+| `--state STATE` | Private inbox directory for one consumer and source |
+
+## neuromast agent receipt
+
+read the latest durable turn outcome offline
+
+| Flag | Purpose |
+|---|---|
+| `-h, --help` | Show this help message and exit |
+| `--state STATE` | Private inbox directory for one consumer and source |
+
+## neuromast agent resolve
+
+settle an unconfirmed turn after local inspection
+
+| Flag | Purpose |
+|---|---|
+| `-h, --help` | Show this help message and exit |
+| `id` | Exact ID of the unconfirmed turn |
+| `{owner_confirmed,abandoned}` | Owner decision without repeating a turn |
+| `--state STATE` | Private inbox directory for one consumer and source |
+
 ## neuromast agent pending
 
 read an outstanding delivery offline

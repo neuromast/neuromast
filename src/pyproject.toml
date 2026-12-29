@@ -1,6 +1,6 @@
 [project]
 name = "neuromast"
-version = "0.5.0.dev2"
+version = "0.5.0.dev3"
 description = "Set up sensors and local models, keep watch between agent calls and request bounded device actions."
 readme = "README.md"
 requires-python = ">=3.11"
