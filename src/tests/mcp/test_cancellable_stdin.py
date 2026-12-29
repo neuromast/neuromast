@@ -17,9 +17,15 @@ import anyio, os, sys
 from neuromast.mcp.cancellable_stdin import cancellable_stdin
 async def echo():
     original = os.fstat(0)
+    saved = os.dup(0)
     inherited = os.get_inheritable(0)
+    # A duplicated descriptor shares its blocking mode. Anonymous pipe inode
+    # numbers need not distinguish two different pipes on every POSIX host.
+    assert os.get_blocking(saved)
     async with cancellable_stdin() as stop:
-        assert os.fstat(0).st_ino != original.st_ino
+        os.set_blocking(saved, False)
+        assert os.get_blocking(0)
+        os.set_blocking(saved, True)
         await anyio.sleep(0.05)
         while True:
             await anyio.wait_readable(0)
@@ -30,6 +36,10 @@ async def echo():
         stop()
     assert os.fstat(0).st_ino == original.st_ino
     assert os.get_inheritable(0) == inherited
+    os.set_blocking(saved, False)
+    assert not os.get_blocking(0)
+    os.set_blocking(saved, True)
+    os.close(saved)
 anyio.run(echo)
 """
     process = subprocess.run(

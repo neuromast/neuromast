@@ -5,7 +5,17 @@ from unittest.mock import patch
 
 import pytest
 
-from neuromast.fleet import Fleet, Program, Site, boards, cycle, initialize, peers, runtime
+from neuromast.fleet import (
+    Fleet,
+    Program,
+    Site,
+    boards,
+    cycle,
+    freshness,
+    initialize,
+    peers,
+    runtime,
+)
 from neuromast.fleet.models import Generation, Ollama
 from neuromast.fleet.schema import Generate, Model, Obj, decode
 from neuromast.gateway.times import system_clock
@@ -84,6 +94,7 @@ def test_lost_link_and_recovery_match_every_cell_of_the_freshness_figure(tmp_pat
     with (
         patch.object(cycle, "system_clock", side_effect=lambda: now),
         patch.object(runtime, "system_clock", side_effect=lambda: now),
+        patch.object(freshness, "elapsed_ms", side_effect=lambda: now),
         patch.object(boards, "host_info", return_value={"pi_zero_2w": True, "jetson": True}),
         patch.object(boards, "sample", return_value=example("pi-pico-readings")) as usb,
         patch.object(cycle, "host_read", return_value=1024),

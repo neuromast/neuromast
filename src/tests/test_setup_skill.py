@@ -15,6 +15,7 @@ from neuromast.fleet import Fleet, Site, boards, cycle, initialize, peers
 from neuromast.fleet.models import Ollama
 from neuromast.fleet.schema import Obj, decode
 from neuromast.fleet.server import Surface
+from tests.fleet.test_preflight_host import scripted_host_metadata
 from tests.fleet.test_runtime import candidate, setup
 
 SRC = Path(__file__).resolve().parents[1]
@@ -41,12 +42,13 @@ def invoke(surface: Surface, tool: str, body: Obj) -> Obj:
 
 
 def test_proposal_example_survives_a_missing_counter_without_approving_or_sampling(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     initialize(
         tmp_path,
         Site.model_validate({"version": 1, "devices": {"host": {"kind": "pi_zero_2w"}}}),
     )
+    scripted_host_metadata(tmp_path, monkeypatch)
     surface = Surface(tmp_path, "propose")
     assert PI_REQUEST.read_text() in GUIDE
     with (
