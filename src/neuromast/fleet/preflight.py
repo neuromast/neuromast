@@ -182,11 +182,13 @@ def preflight(plan: Plan) -> list[Obj]:
             try:
                 present = managed.cached(device.managed_ollama, model)
             except managed.ManagedError as error:
+                state = "digest_mismatch" if str(error) == "managed_pin_changed" else "unknown"
                 check(name, key, False, error.next)
-                checks[-1]["reason"] = str(error)
+                checks[-1].update(reason=str(error), model_state=state)
                 continue
             if present:
                 check(name, key, True, "manifest matched, weights and GPU untested")
+                checks[-1]["model_state"] = "manifest_matched"
                 continue
             available: dict[str, str] | None = {}
         else:
@@ -198,7 +200,9 @@ def preflight(plan: Plan) -> list[Obj]:
             available = tags[port_number]
         if available is None:
             check(name, key, False, "start local Ollama and check its loopback port")
+            checks[-1]["model_state"] = "unknown"
         elif model.tag not in available:
+            # A permitted deployment-time pull is not evidence of installed weights.
             check(
                 name,
                 key,
@@ -207,8 +211,11 @@ def preflight(plan: Plan) -> list[Obj]:
                 if model.allow_pull
                 else "install the pinned model locally, downloads are disabled",
             )
+            checks[-1]["model_state"] = "missing"
         elif available[model.tag] != model.sha256:
             check(name, key, False, "installed digest differs from the owner pin")
+            checks[-1]["model_state"] = "digest_mismatch"
         else:
             check(name, key, True, "digest matched, inference and GPU untested")
+            checks[-1]["model_state"] = "digest_matched"
     return checks

@@ -36,7 +36,31 @@ def test_full_cli_lifecycle_and_restart(tmp_path: Path, capsys: pytest.CaptureFi
         return json.loads(result.out or result.err)
 
     rev = command("init", "--demo")["revision"]
-    assert command("preflight", rev) == {"revision": rev, "checks": [], "next": "deploy"}
+    assert command("preflight", rev) == {
+        "revision": rev,
+        "checks": [],
+        "next": "deploy",
+        "readiness": {
+            "physical_verification": "requires_separate_witness",
+            "fixture_dependent_steps": ["raw", "warmth", "dry_index", "advice"],
+            "blocked_steps": [],
+            "devices": {
+                "pot": {
+                    "kind": "fixture",
+                    "family": "pico",
+                    "steps": ["raw"],
+                    "owner_checks": [],
+                },
+                "room": {
+                    "kind": "fixture",
+                    "family": "esp32",
+                    "steps": ["warmth"],
+                    "owner_checks": [],
+                },
+                "edge": {"kind": "linux", "steps": ["advice"], "owner_checks": []},
+            },
+        },
+    }
     assert "exists" in command("init", "--demo", code=1)["error"]
     assert command("review", rev)["next"] == "deploy"
     assert command("deploy", rev)["outcome"] == "ok"
@@ -79,7 +103,10 @@ async def test_real_stdio_agent_sees_only_allowed_tools(tmp_path: Path) -> None:
         assert (await client.call_tool("nm_fleet_approve", {})).is_error
         assert (await client.call_tool("nm_fleet_plan", {"program": {}})).is_error
         revision = (await call("plan", program=demo("program")))["revision"]
-        assert (await call("preflight", revision=revision))["next"] == "deploy"
+        checked = await call("preflight", revision=revision)
+        assert checked["next"] == "deploy"
+        assert "advice" in checked["readiness"]["fixture_dependent_steps"]
+        assert checked["readiness"]["physical_verification"] == "requires_separate_witness"
         assert (await call("review", revision=revision))["next"] == "deploy"
         loss = await call("replay", revision=revision, readings={"raw": None, "warmth": 26})
         assert loss["facts"]["advice"]["state"] == "unknown"

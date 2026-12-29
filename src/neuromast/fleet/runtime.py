@@ -8,6 +8,7 @@ import stat
 import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
 
@@ -20,6 +21,7 @@ from .managed import ManagedError, Runtimes
 from .overview import clock_ready, cycle_advice, overview, reviewed_change
 from .plan import Plan
 from .preflight import preflight
+from .readiness import readiness
 from .report import summarize
 from .schema import Obj, Program, Replay, Site, decode
 
@@ -81,6 +83,19 @@ def _state_file(path: Path) -> Path:
     else:
         os.close(fd)
     return path
+
+
+@dataclass(frozen=True)
+class _Attempt:
+    """The start record and checks that must survive the gap between transactions."""
+
+    action: str
+    plan: Plan
+    started: int
+    generation: tuple[int, int]
+    operation: str
+    tracked: bool
+    scheduled: bool
 
 
 class Fleet:
@@ -258,6 +273,7 @@ class Fleet:
         return {
             "revision": revision,
             "checks": checks,
+            "readiness": readiness(plan, checks),
             "next": "resolve_checks" if any(not c["ok"] for c in checks) else review["next"],
         }
 
@@ -372,65 +388,15 @@ class Fleet:
         *,
         scheduled_after: str | None = None,
     ) -> Obj:
+        """Hold the runner lock across both commits, with device work between them."""
         if not self.available():
             raise PermissionError("session unavailable before starting the operation")
         with self._exclusive():
             with self.db:
                 self.db.execute("BEGIN IMMEDIATE")
-                # Read approval and both generations in one snapshot. A concurrent
-                # revocation must either prevent this start or cancel it in flight.
-                if if_state is not None:
-                    previous = self.ledger.check(action, revision, if_state, agent=agent)
-                    if previous is not None:
-                        return previous
-                plan, approved = self._get(revision)
-                if approved is False or (not plan.local_only and approved is None):
-                    raise PermissionError("owner approval required for this exact revision")
-                slot = self._slot()
-                if action == "run" and (not slot["running"] or slot["active"] != revision):
-                    raise ValueError("run needs the active, running revision")
-                if scheduled_after is not None and scheduled_after != slot["last_at"]:
-                    raise ValueError("a newer sample already satisfied this interval")
-                if action == "rollback" and revision != slot["previous"]:
-                    raise ValueError("rollback needs the previous revision from status")
-                started = system_clock()
-                if not plan.local_only and not clock_ready(slot, started):
-                    raise ValueError("synchronize the host clock before sampling")
-                if self.ledger.pending():
-                    raise PermissionError(
-                        "owner inspection required after an unconfirmed operation"
-                    )
-                if action == "deploy" and slot["running"] and slot["active"] == revision:
-                    return {
-                        "revision": revision,
-                        "outcome": "already_active",
-                        "next": "read_status",
-                    }
-                if if_state is None:
-                    self.ledger.check(action, revision, None, agent=agent)
-                generation = self._generation(revision)
-                if not plan.local_only:
-                    due = slot["last_io"] + plan.site.min_interval_s * 1000
-                    if due > started:
-                        raise ValueError(f"device cooldown, retry in {due - started} ms")
-                    self.db.execute("UPDATE slot SET last_io=?", (started,))
-                tracked = action != "run" or if_state is not None
-                operation = self.ledger.reserve(tracked=tracked)
-                start = self._event(
-                    "started", revision, {"operation": action, "operation_id": operation}
-                )
-                self.ledger.record_start(start)
-
-            def unchanged() -> bool:
-                if not plan.local_only and system_clock() < started:
-                    return False
-                if self._generation(revision) != generation:
-                    return False
-                try:
-                    return self.site() == plan.site
-                except (ValueError, OSError):
-                    # Losing the inventory cancels this attempt just like a different binding.
-                    return False
+                attempt = self._start_cycle(action, revision, if_state, agent, scheduled_after)
+            if not isinstance(attempt, _Attempt):
+                return attempt  # A previous receipt or an already active deployment.
 
             # A transient loss is final for this attempt, even if a driver treats a
             # failed check as optional or the grant is restored before publication.
@@ -438,11 +404,11 @@ class Fleet:
 
             def current() -> bool:
                 nonlocal cancelled
-                cancelled = cancelled or not self.available() or not unchanged()
+                cancelled = cancelled or not self.available() or not self._unchanged(attempt)
                 return not cancelled
 
             began = time.monotonic_ns()
-            cycle = Cycle(plan, current)
+            cycle = Cycle(attempt.plan, current)
             runtimes = Runtimes(current)
             try:
                 with runtimes:
@@ -458,45 +424,123 @@ class Fleet:
             granted = not cancelled and self.available()
             with self.db:
                 self.db.execute("BEGIN IMMEDIATE")
-                if not granted or not unchanged():
+                if not granted or not self._unchanged(attempt):
                     result = {"outcome": "cancelled"}
-                elif "facts" in result:
-                    # A slow runtime shutdown or grant check can outlive the inputs.
-                    cycle.clock.age(result["facts"], system_clock())
-                    healthy = all(f["state"] == "fresh" for f in result["facts"].values())
-                    result.update(outcome="ok" if healthy else "degraded", work_ms=cycle.work_ms)
-                if action != "run" and result["outcome"] != "cancelled":
-                    if result["outcome"] == "ok":
-                        self.db.execute(
-                            "UPDATE slot SET previous=CASE "
-                            "WHEN active=? THEN previous ELSE active END, "
-                            "active=?, running=1, epoch=epoch+1",
-                            (revision, revision),
-                        )
-                    else:
-                        result["outcome"] = "failed"
-                result["elapsed_ms"] = elapsed
-                if scheduled_after is not None:
-                    result["scheduled"] = True
-                if cycle.checks and result["outcome"] != "cancelled":
-                    result["checks"] = cycle.checks
-                if runtimes.report():
-                    result["runtimes"] = runtimes.report()
-                # Only a tracked completion offers a lasting receipt under "operation".
-                result["operation" if tracked else "operation_id"] = operation
-                event = self._event(action, revision, result)
-                self.ledger.finish(operation, event, tracked=tracked)
-                if tracked:
-                    event["state_id"] = self.ledger.current()["state_id"]
-                if result["outcome"] != "cancelled" and (
-                    action == "run" or result["outcome"] == "ok"
-                ):
-                    self.ledger.remember(result, replace=action != "run")
-                    cached = cycle.clock.cache(result, self._slot() if action == "run" else None)
-                    self.db.execute(
-                        "UPDATE slot SET last_at=?, last_result=?",
-                        (event["at"], cached),
-                    )
-                if not plan.local_only:
-                    self.db.execute("UPDATE slot SET last_io=MAX(last_io,?)", (system_clock(),))
-                return event
+                return self._finish_cycle(attempt, cycle, runtimes, result, elapsed)
+
+    def _start_cycle(
+        self,
+        action: str,
+        revision: str,
+        if_state: str | None,
+        agent: bool,
+        scheduled_after: str | None,
+    ) -> _Attempt | Obj:
+        """In the opening transaction, resolve retries or reserve a new operation."""
+        # Read approval and both generations in one snapshot. A concurrent
+        # revocation must either prevent this start or cancel it in flight.
+        # Resolve a lost reply before checking whether the action is still possible.
+        if if_state is not None:
+            previous = self.ledger.check(action, revision, if_state, agent=agent)
+            if previous is not None:
+                return previous
+        plan, approved = self._get(revision)
+        if approved is False or (not plan.local_only and approved is None):
+            raise PermissionError("owner approval required for this exact revision")
+        slot = self._slot()
+        if action == "run" and (not slot["running"] or slot["active"] != revision):
+            raise ValueError("run needs the active, running revision")
+        if scheduled_after is not None and scheduled_after != slot["last_at"]:
+            raise ValueError("a newer sample already satisfied this interval")
+        if action == "rollback" and revision != slot["previous"]:
+            raise ValueError("rollback needs the previous revision from status")
+        started = system_clock()
+        if not plan.local_only and not clock_ready(slot, started):
+            raise ValueError("synchronize the host clock before sampling")
+        if self.ledger.pending():
+            raise PermissionError("owner inspection required after an unconfirmed operation")
+        if action == "deploy" and slot["running"] and slot["active"] == revision:
+            return {
+                "revision": revision,
+                "outcome": "already_active",
+                "next": "read_status",
+            }
+        # An already active deployment above needs no new review or device call.
+        if if_state is None:
+            self.ledger.check(action, revision, None, agent=agent)
+        generation = self._generation(revision)
+        if not plan.local_only:
+            due = slot["last_io"] + plan.site.min_interval_s * 1000
+            if due > started:
+                raise ValueError(f"device cooldown, retry in {due - started} ms")
+            self.db.execute("UPDATE slot SET last_io=?", (started,))
+        tracked = action != "run" or if_state is not None
+        operation = self.ledger.reserve(tracked=tracked)
+        start = self._event("started", revision, {"operation": action, "operation_id": operation})
+        self.ledger.record_start(start)
+        return _Attempt(
+            action=action,
+            plan=plan,
+            started=started,
+            generation=generation,
+            operation=operation,
+            tracked=tracked,
+            scheduled=scheduled_after is not None,
+        )
+
+    def _unchanged(self, attempt: _Attempt) -> bool:
+        """Check local state between device calls and again in the closing transaction."""
+        if not attempt.plan.local_only and system_clock() < attempt.started:
+            return False
+        if self._generation(attempt.plan.revision) != attempt.generation:
+            return False
+        try:
+            return self.site() == attempt.plan.site
+        except (ValueError, OSError):
+            # Losing the inventory cancels this attempt just like a different binding.
+            return False
+
+    def _finish_cycle(
+        self, attempt: _Attempt, cycle: Cycle, runtimes: Runtimes, result: Obj, elapsed: int
+    ) -> Obj:
+        """Publish the slot, evidence and receipt in the same transaction."""
+        action = attempt.action
+        revision = attempt.plan.revision
+        if "facts" in result:
+            # A slow runtime shutdown or grant check can outlive the inputs.
+            cycle.clock.age(result["facts"], system_clock())
+            healthy = all(f["state"] == "fresh" for f in result["facts"].values())
+            result.update(outcome="ok" if healthy else "degraded", work_ms=cycle.work_ms)
+        if action != "run" and result["outcome"] != "cancelled":
+            if result["outcome"] == "ok":
+                self.db.execute(
+                    "UPDATE slot SET previous=CASE "
+                    "WHEN active=? THEN previous ELSE active END, "
+                    "active=?, running=1, epoch=epoch+1",
+                    (revision, revision),
+                )
+            else:
+                result["outcome"] = "failed"
+        result["elapsed_ms"] = elapsed
+        if attempt.scheduled:
+            result["scheduled"] = True
+        if cycle.checks and result["outcome"] != "cancelled":
+            result["checks"] = cycle.checks
+        if report := runtimes.report():
+            result["runtimes"] = report
+        # Only a tracked completion offers a lasting receipt under "operation".
+        result["operation" if attempt.tracked else "operation_id"] = attempt.operation
+        event = self._event(action, revision, result)
+        self.ledger.finish(attempt.operation, event, tracked=attempt.tracked)
+        if attempt.tracked:
+            event["state_id"] = self.ledger.current()["state_id"]
+        if result["outcome"] != "cancelled" and (action == "run" or result["outcome"] == "ok"):
+            self.ledger.remember(result, replace=action != "run")
+            cached = cycle.clock.cache(result, self._slot() if action == "run" else None)
+            self.db.execute(
+                "UPDATE slot SET last_at=?, last_result=?",
+                (event["at"], cached),
+            )
+        if not attempt.plan.local_only:
+            self.db.execute("UPDATE slot SET last_io=MAX(last_io,?)", (system_clock(),))
+        return event

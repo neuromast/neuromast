@@ -50,6 +50,8 @@ For a commissioned Zero 2 W named `host` with the two listed channels, send the 
 
 Use the full `sha256:` revision returned by the plan in place of `REV`. For each replay supply every read step, keyed by step name. Replay is scripted. A missing input is null.
 
+Report `readiness.blocked_steps`, `fixture_dependent_steps` and the device-specific `owner_checks` from preflight. A missing model can pass that check if a later approved download is allowed. Check the reported model state. Leave physical verification open until the owner has witnessed it.
+
 1. `nm_fleet_preflight({"revision":"REV"})` checks host and dependencies. It can query loopback model tags. It never opens a board or downloads weights.
 2. `nm_fleet_replay({"revision":"REV","readings":{"memory":120,"uptime":600}})` should give `low_memory` false.
 3. `nm_fleet_replay({"revision":"REV","readings":{"memory":null,"uptime":600}})` should give unknown memory and threshold while uptime remains fresh.

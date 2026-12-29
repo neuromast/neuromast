@@ -101,6 +101,26 @@ Run the remaining commands on the edge host from `src/`. The commands use `~/.ne
 
 The inventory, program, compiler version and operations bind the approval to this site. Changing the inventory requires a new plan. An isolated demo inventory can run fixtures with local arithmetic or a portable classifier without approval. A program that reads live Linux counters needs approval. The owner can preview host counters locally with `fleet commission` before choosing a program. Use `fleet revoke REVISION` locally to withdraw permission.
 
+## Read the preflight result
+
+`fleet preflight REVISION` and `nm_fleet_preflight` return the same `readiness` object. Start with `checks` to find the cause of a failure, then use `readiness.blocked_steps` to see which steps depend on it. In the [two-site example](pi-zero-2w.md#let-the-jetson-read-one-pi-value), missing local SSH configuration affects `dry_index`, `advice` and `summary`. The ESP32 temperature and humidity steps are independent. Preflight leaves the link untested. Activation still requires a fresh first cycle for the whole program.
+
+- `devices` groups the steps by public device name. Use each device's `owner_checks` to plan the [board checks](add-a-sensor-board.md#dedicated-usb-inputs), [Pi input checks](pi-zero-2w.md#read-a-digital-input-directly) or [model trial](#deploy-a-local-model). A GPIO step also appears under its host. A failed GPIO prerequisite affects its inputs and their dependants. A failed site clock check blocks every step.
+- `fixture_dependent_steps` traces simulated inputs through calculations and model calls. For a gateway or peer, check the actual reading's `simulated` flag after sampling. An empty list cannot establish physical origin.
+- `physical_verification` always says `requires_separate_witness`. Keep the owner's [operating record](operate-a-site.md#collect-an-operating-record) alongside the observations from the bench.
+
+For each model that preflight inspects, read `model_state` in its `checks` entry. A failed managed runtime check can prevent inspection altogether.
+
+| Model state | What the owner can conclude |
+|---|---|
+| `digest_matched` | The local service reported the expected digest. |
+| `manifest_matched` | The cached manifest matched. The weights still need a loading test. |
+| `missing` | The model was absent from the checked inventory. With `allow_pull`, `ok` can be true because an approved deployment may download it. |
+| `digest_mismatch` | The digest differs from the registered pin. Verify the model and review the binding before proceeding. |
+| `unknown` | The inventory or cache could not be checked. Resolve the reported problem and repeat preflight. |
+
+Preflight leaves inference, memory use, timing and GPU allocation unverified.
+
 ## Combine both boards and a Jetson
 
 Use the Jetson inventory and combined program above. Check the USB wiring and model prerequisites below before approving anything. The example uses temporary samplers and expects cached weights. It keeps the measurements and local classifier separate from the generated label.

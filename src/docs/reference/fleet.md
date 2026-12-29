@@ -59,7 +59,7 @@ Test the staged graph offline. Supply every read step by name, null for a loss. 
 
 ## Preflight
 
-Check dependencies and local model tags. No serial I/O, downloads, inference or worker execution. Resolve failed checks before deployment.
+Check dependencies and local model tags. No serial I/O, downloads, inference or worker execution. Resolve failed checks before deployment. Use readiness for blocked steps, fixture inputs and physical checks the owner still needs to witness.
 
 ## Deploy
 

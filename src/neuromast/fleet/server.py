@@ -90,7 +90,8 @@ TOOLS: dict[str, tuple[type[Spec], str]] = {
     "preflight": (
         Target,
         "Check dependencies and local model tags. No serial I/O, downloads, inference or worker "
-        "execution. Resolve failed checks before deployment.",
+        "execution. Resolve failed checks before deployment. Use readiness for blocked steps, "
+        "fixture inputs and physical checks the owner still needs to witness.",
     ),
     "deploy": (
         Change,
