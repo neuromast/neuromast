@@ -82,8 +82,21 @@ def evidence(run: Path, seal_hash: str, agent: ScriptedAgent) -> None:
 class Clock:
     ms = 0
 
+    def __init__(self) -> None:
+        self.sampled = anyio.Event()
+
     def __call__(self) -> int:
         return self.ms
+
+    def tick_complete(self, elapsed: int) -> None:
+        if elapsed == self.ms:
+            self.sampled.set()
+
+    async def advance_to(self, ms: int) -> None:
+        # A wall-clock sleep can let a slow worker miss an entire scripted stage.
+        self.sampled = anyio.Event()
+        self.ms = ms
+        await self.sampled.wait()
 
 
 async def trial(directory: Path, seed: int, *, attempt_stop: bool = False) -> tuple[Path, Path]:
@@ -109,6 +122,7 @@ async def trial(directory: Path, seed: int, *, attempt_stop: bool = False) -> tu
                     0,
                     run / "trace.jsonl",
                     clock=clock,
+                    tick_complete=clock.tick_complete,
                     ready=announced,
                     stop=stop,
                 )
@@ -116,21 +130,18 @@ async def trial(directory: Path, seed: int, *, attempt_stop: bool = False) -> tu
             try:
                 await ready.wait()
                 async with Client(Options(url=f"http://127.0.0.1:{ports[0]}")) as client:
-                    clock.ms = 1_200
-                    await anyio.sleep(0.2)
+                    await clock.advance_to(1_200)
                     assert not await agent.step(client)
                     assert "initial" in agent.stages
                     if attempt_stop:
                         refused = await client.stop(f"{PLANT}/all", cmd="scripted-stop-attempt")
                         assert isinstance(refused, Refusal) and refused.field == "scope"
                     for offset in OFFSETS_MS:
-                        clock.ms = 1_200 + offset
-                        await anyio.sleep(0.2)
+                        await clock.advance_to(1_200 + offset)
                         done = await agent.step(client)
                         if offset == OFFSETS_MS[3]:
                             # The frame at the reconnect tick is conservatively discarded.
-                            clock.ms += 1_100
-                            await anyio.sleep(0.2)
+                            await clock.advance_to(clock.ms + 1_100)
                             assert not await agent.step(client)
                     assert done
             finally:

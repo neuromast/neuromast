@@ -589,6 +589,7 @@ async def world(
     clock: Clock = monotonic_clock,
     ready: Callable[[int], None] | None = None,
     stop: anyio.Event | None = None,
+    tick_complete: Callable[[int], None] | None = None,
 ) -> None:
     """Serve a read-only bench, monitor the seal and record the closing clocks."""
     truth, sha = read_truth(sealed)
@@ -645,6 +646,8 @@ async def world(
                             reason = "discovery_failed"
                             finished.set()
                             break
+                        if tick_complete is not None:
+                            tick_complete(elapsed)
                         await anyio.sleep(0.15)
 
             async with anyio.create_task_group() as tasks:
