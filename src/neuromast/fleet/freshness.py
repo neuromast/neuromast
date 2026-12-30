@@ -5,7 +5,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from neuromast.gateway.times import parse_iso
+from neuromast.gateway.times import Clock, parse_iso
 
 from .schema import Obj
 
@@ -29,6 +29,18 @@ def elapsed_ms() -> int:
     if isinstance(boot_clock, int):
         return time.clock_gettime_ns(boot_clock) // 1_000_000
     return time.monotonic_ns() // 1_000_000
+
+
+def read_pair(wall: Clock) -> tuple[int, int]:
+    """Retry once if a scheduling pause could look like a backward clock step."""
+    before = elapsed_ms()
+    now = wall()
+    tick = elapsed_ms()
+    if tick - before > _CLOCK_SLOP_MS:
+        # Keep the original sample's basis and expiry. Only replace the delayed
+        # pair of reads, so a real correction or an expired deadline still wins.
+        return wall(), elapsed_ms()
+    return now, tick
 
 
 def _project(basis: Obj, now: int, tick: int) -> int | None:
@@ -74,8 +86,8 @@ class SampleClock:
     def __init__(self) -> None:
         self._basis: Obj = {}
 
-    def age(self, facts: Obj, now: int) -> None:
-        tick = elapsed_ms()
+    def age(self, facts: Obj, wall: Clock) -> int:
+        now, tick = read_pair(wall)
         if not self._basis:
             self._basis = {"wall": now, "elapsed": tick}
         projected = _project(self._basis, now, tick)
@@ -84,6 +96,7 @@ class SampleClock:
         else:
             self._basis.update(wall=projected, elapsed=tick)
         _age(facts, now, projected)
+        return now
 
     def cache(self, result: Obj, previous: sqlite3.Row | None) -> str:
         """Remember which last-valid steps still have an age on this boot."""

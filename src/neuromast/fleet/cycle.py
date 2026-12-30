@@ -334,8 +334,7 @@ class Cycle:
             if not self.current():
                 raise Unavailable("stopped")
             step = self.plan.program.steps[ref]
-            now = system_clock()
-            self.clock.age(self.facts, now)
+            now = self.clock.age(self.facts, system_clock)
             inputs: list[Obj] = [self.facts[n] for n in sources(step)]
             expires = min((parse_iso(i["valid_until"]) for i in inputs), default=now + self.ttl_ms)
             kind = (
@@ -386,7 +385,7 @@ class Cycle:
                 finally:
                     self.work_ms[ref] = (time.monotonic_ns() - began) // 1_000_000
             self.facts[ref] = fact
-        self.clock.age(self.facts, system_clock())
+        self.clock.age(self.facts, system_clock)
         return self.facts
 
 

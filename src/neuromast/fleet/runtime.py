@@ -340,9 +340,7 @@ class Fleet:
 
     def status(self, since: str | None = None) -> Obj:
         with self._snapshot(may_expire=True):
-            return overview(
-                self._slot(), self.ledger, self._get, self._locked, system_clock(), since
-            )
+            return overview(self._slot(), self.ledger, self._get, self._locked, system_clock, since)
 
     def _locked(self, name: str) -> bool:
         with open(_state_file(self.home / name), "a", opener=private_opener) as lock:
@@ -512,7 +510,7 @@ class Fleet:
         revision = attempt.plan.revision
         if "facts" in result:
             # A slow runtime shutdown or grant check can outlive the inputs.
-            cycle.clock.age(result["facts"], system_clock())
+            cycle.clock.age(result["facts"], system_clock)
             healthy = all(f["state"] == "fresh" for f in result["facts"].values())
             result.update(outcome="ok" if healthy else "degraded", work_ms=cycle.work_ms)
         if action != "run" and result["outcome"] != "cancelled":

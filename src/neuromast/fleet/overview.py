@@ -4,7 +4,7 @@ import json
 import sqlite3
 from collections.abc import Callable
 
-from neuromast.gateway.times import iso, parse_iso
+from neuromast.gateway.times import Clock, iso, parse_iso
 
 from . import freshness
 from .ledger import Ledger
@@ -112,11 +112,11 @@ def overview(
     ledger: Ledger,
     get: Callable[[str], tuple[Plan, bool | None]],
     locked: Callable[[str], bool],
-    now: int,
+    wall: Clock,
     since: str | None,
 ) -> Obj:
     # Take both timestamps before site validation or lock checks can delay the view.
-    tick = freshness.elapsed_ms()
+    now, tick = freshness.read_pair(wall)
     control = ledger.current()
     active = slot["active"]
     ready = clock_ready(slot, now)

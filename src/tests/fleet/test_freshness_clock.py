@@ -48,6 +48,38 @@ def clock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Clock:
     return clock
 
 
+@pytest.mark.parametrize(
+    ("pause", "wall", "expected"),
+    [(95, 95, "healthy"), (95, 0, "degraded"), (1000, 1000, "degraded")],
+)
+def test_delayed_clock_read_distinguishes_preemption_from_correction_or_expiry(
+    tmp_path: Path, clock: Clock, pause: int, wall: int, expected: str
+) -> None:
+    program = Program.model_validate(demo("program") | {"max_age_s": 1})
+    with Fleet(tmp_path) as fleet:
+        assert fleet.deploy(fleet.plan(program)["revision"])["outcome"] == "ok"
+        original = fleet.status()
+        reads = 0
+
+        def preempted() -> int:
+            nonlocal reads
+            now = clock.wall
+            reads += 1
+            if reads == 1:
+                clock.advance(pause, wall=wall)
+            return now
+
+        with patch.object(runtime, "system_clock", preempted):
+            status = fleet.status()
+        assert status["health"] == fleet.status()["health"] == expected
+        assert status["cursor"] == original["cursor"]
+        if expected == "healthy":
+            assert status["last"]["facts"]["raw"]["age_ms"] == pause
+            assert fleet.status(original["view"])["unchanged"]
+        else:
+            assert status["issues"]["raw"] == "expired_or_clock_changed"
+
+
 def test_elapsed_expiry_prevents_dependent_inference(tmp_path: Path, clock: Clock) -> None:
     program = Program.model_validate(demo("program") | {"max_age_s": 1})
 
