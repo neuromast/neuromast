@@ -2,7 +2,15 @@
 
 Register the Neuromast MCP server with Claude Code and read the simulated plant.
 
-**Status.** The server command is tested against the simulated plant. Claude Code itself awaits a host trial. Install the Claude Code CLI and put uv on `PATH`.
+**Status.** The gateway example uses the simulated plant. Claude Code 2.1.358 also registered and connected to a read-only simulated fleet on Linux. That check ended at connection health. A Claude turn and channel delivery remain unverified. Install the Claude Code CLI and put uv on `PATH`.
+
+## Check a fleet connection
+
+For an existing fleet, run `uv run neuromast agent setup claude-code --home SITE` from `src/`. Replace `SITE` with its directory. Review `register_argv` and run that command in the intended project. Keep each argument separate. This registers `neuromast_fleet` with local project scope.
+
+Use `claude mcp list` and `claude mcp get neuromast_fleet`. Check that the server is connected and uses stdio. Compare its interpreter, site and arguments with the generated profile. The default ends with `serve` and has no operating flags. Keep local paths private.
+
+In a new session, ask Claude to read inventory and status. Confirm `access` is `read`. Check the active revision and simulated flags before using a result. A connected server may still have an idle site. [Wake a host](operate-a-site.md#wake-an-agent)
 
 ## Register the server
 

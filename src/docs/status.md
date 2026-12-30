@@ -8,11 +8,14 @@ Every result here carries one run mode: **simulated** (a simulator or synthetic 
 
 ## Edge fleet checks
 
-The [fleet guide](guides/edge-fleet.md) has a separate local deployment path. On 29 December 2026, an x86_64 Linux host ran the following checks.
+The [fleet guide](guides/edge-fleet.md) has a separate local deployment path. On 29 and 30 December 2026, an x86_64 Linux host ran the following checks.
 
 | Path | Evidence and limits |
 |---|---|
 | Agent to fleet and existing gateway | Real stdio MCP clients and a loopback gateway with simulated sensors. The tests check visibility, deployment, history, stop and rollback. |
+| [Host profiles](guides/connect-any-mcp-client.md#choose-an-agent-profile) | Nine local profiles passed first reads in a Python MCP client. [Claude Code](guides/connect-claude-code.md#check-a-fleet-connection) 2.1.358 registered the fleet profile in a disposable project. Its list and get commands reported a connected stdio server. This leaves Claude model turns and channel delivery open. Dots checks covered URL syntax only. |
+| [Wake recovery](guides/operate-a-site.md#resolve-an-uncertain-turn) | Scripted host responses covered a timeout, lost completion, failed storage and a restart. An unconfirmed turn blocked further starts. Owners can inspect and settle it separately from equipment commands. |
+| [Zero 2 W resource check](guides/pi-zero-2w.md) | A 512 MiB Cortex-A53 guest with no swap installed the offline wheels as an unprivileged user. It exercised preflight, refusal before approval, deployment, a scripted turn receipt, scheduled sampling, stop and reopening. The guest used a synthetic device identity. Physical memory use, timing and power behavior remain open. |
 | [Codex turn](guides/connect-codex.md#wake-a-local-host) | A simulated wake launched an isolated Codex CLI 0.172.0-alpha.2 app-server turn. The host read the fresh dry index through read-only MCP. A local relay sent one numeric readback request to Qwen2.5 1.5B on an x86 CPU. The model had no tools. It returned 98, matching the simulated input. The host matched the thread, turn and completion. The next unchanged poll produced no repeat. This fixture allowed 360 seconds of freshness for CPU startup. An earlier yes/no check failed its answer assertion. The trial supports the handoff only. |
 | Two board families | Real mpremote over pseudo-terminals with scripted pins on the MicroPython 1.29 Unix port. The Pico, original ESP32, ESP32-C3 and ESP32-S3 each ran in RAM and resident mode. Physical USB reset, flash, pin behavior and power-loss recovery remain unverified. |
 | Raspberry Pi Zero 2 W | QEMU Cortex-A53 ran ARM64 Python 3.11 with a scripted Pi device tree and thermal zone. ARM64 mpremote read a scripted Pico. The Pi exported one computed fact to the receiving host through a restricted loopback SSH test server. The local CPU model produced a label. After link loss, ESP32 readings stayed fresh and the label cleared. GPIO lines were scripted. Physical pins, Wi-Fi and on-device resource use remain unverified. |
