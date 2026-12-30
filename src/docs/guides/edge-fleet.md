@@ -115,9 +115,11 @@ For each model that preflight inspects, read `model_state` in its `checks` entry
 |---|---|
 | `digest_matched` | The local service reported the expected digest. |
 | `manifest_matched` | The cached manifest matched. The weights still need a loading test. |
-| `missing` | The model was absent from the checked inventory. With `allow_pull`, `ok` can be true because an approved deployment may download it. |
+| `missing` | The model was absent from the checked inventory. With `allow_pull`, `ok` can be true when activating a new or stopped revision. |
 | `digest_mismatch` | The digest differs from the registered pin. Verify the model and review the binding before proceeding. |
 | `unknown` | The inventory or cache could not be checked. Resolve the reported problem and repeat preflight. |
+
+If the model disappears from a running revision, restore the pinned model locally and repeat preflight. Sampling never downloads weights. Deploying the running revision again returns `already_active` and skips model preparation.
 
 Preflight leaves inference, memory use, timing and GPU allocation unverified.
 

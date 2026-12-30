@@ -20,7 +20,7 @@ from .ledger import SCHEMA, Ledger
 from .managed import ManagedError, Runtimes
 from .overview import clock_ready, cycle_advice, overview, reviewed_change
 from .plan import Plan
-from .preflight import preflight
+from .preflight import preflight, require_installed_models
 from .readiness import readiness
 from .report import summarize
 from .schema import Obj, Program, Replay, Site, decode
@@ -259,9 +259,13 @@ class Fleet:
     def preflight(self, revision: str) -> Obj:
         plan, _ = self._get(revision)
         checks = preflight(plan)
-        # Permissions can change while waiting for the local model inventory.
-        review = self.review(revision)
-        if not plan.local_only and not clock_ready(self._slot(), system_clock()):
+        # Approval and activation can change while waiting for the local model inventory.
+        with self._snapshot(may_expire=True):
+            review = self.review(revision)
+            slot = self._slot()
+        if slot["running"] and slot["active"] == revision:
+            require_installed_models(checks)
+        if not plan.local_only and not clock_ready(slot, system_clock()):
             checks.append(
                 {
                     "device": "host",

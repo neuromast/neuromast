@@ -7,7 +7,7 @@ from pathlib import Path
 
 from neuromast.private_file import private_opener
 
-from . import boards, managed, peers, process
+from . import boards, gpio, managed, peers, process
 from .models import Ollama
 from .plan import Plan
 from .schema import Adapter, Board, Gateway, Generate, Gpio, Host, Obj, Peer, Read
@@ -110,12 +110,14 @@ def preflight(plan: Plan) -> list[Obj]:
                     else "check the connection, registered port and serial permissions",
                 )
             elif isinstance(device, Gpio):
-                installed = importlib.util.find_spec("gpiod") is not None
+                installed = gpio.available()
                 check(
                     name,
                     "gpiod",
                     installed,
-                    "installed" if installed else "install neuromast[gpio] on Linux",
+                    "gpiod input API available"
+                    if installed
+                    else "install neuromast[gpio] on Linux for the gpiod v2 input API",
                 )
                 accessible = _accessible(device.chip)
                 check(
@@ -219,3 +221,13 @@ def preflight(plan: Plan) -> list[Obj]:
             check(name, key, True, "digest matched, inference and GPU untested")
             checks[-1]["model_state"] = "digest_matched"
     return checks
+
+
+def require_installed_models(checks: list[Obj]) -> None:
+    """A running revision skips preparation even on a repeat deployment."""
+    for check in checks:
+        if check.get("model_state") == "missing" and check["ok"]:
+            check.update(
+                ok=False,
+                detail="restore the pinned model locally, a running revision will not download it",
+            )

@@ -29,9 +29,23 @@ def api() -> MagicMock:
     return driver
 
 
+@pytest.mark.parametrize("error", [None, ImportError(), OSError()])
+def test_old_or_unloadable_gpio_driver_blocks_before_open(
+    error: Exception | None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    legacy = SimpleNamespace(Chip=MagicMock())
+    with patch.object(gpio, "import_module", return_value=legacy, side_effect=error):
+        assert not gpio.available()
+        assert main(["gpio-info", "--chip", "/dev/gpiochip0"]) == 1
+        assert "gpiod v2" in capsys.readouterr().err
+    legacy.Chip.assert_not_called()
+
+
 def test_gpio_info_does_not_claim_lines(capsys: pytest.CaptureFixture[str]) -> None:
     driver = api()
-    with patch.object(gpio, "_api", return_value=driver):
+    with patch.object(gpio, "import_module", return_value=driver):
+        assert gpio.available()
+        driver.Chip.assert_not_called()
         assert main(["gpio-info", "--chip", "/dev/gpiochip0"]) == 0
         info = capsys.readouterr().out
         assert "GPIO17" in info and "pinctrl-bcm2835" in info

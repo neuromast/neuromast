@@ -93,6 +93,8 @@ Check for a fitted 40-pin header. Some Zero 2 W boards ship with bare pads. You 
 
 Use `uv sync --locked --no-dev --extra gpio` for the Linux GPIO driver. Include `--extra boards` as well if this installation uses USB samplers. Run `.venv/bin/neuromast fleet gpio-info --chip /dev/gpiochip0` on the Pi to read metadata without claiming any line.
 
+Some OS images ship older Python bindings under the same `gpiod` name. The GPIO preflight checks for the v2 input API without opening a chip. If that check fails, install the GPIO extra in the same environment that runs the station. A passing check still leaves the line name, offset, direction and wiring to verify.
+
 The contact example assumes an externally biased, active-low, 3.3 V input on BCM17. Treat the chip path, chip label, offset and line name as placeholders until verified against the running kernel and header. A GPIO offset and a physical header position use different numbering. Confirm the board is unpowered before changing wiring. Use only a dedicated sensor input and check for conflicting overlays, reserved functions and other consumers.
 
 Use the contact site and program in a fresh home. [Replay a closed contact](../../examples/fleet/pi-contact-readings.json) with `true` and change it to `false` to try the opposite state. The driver checks the host, chip label, line name, direction and current use. It requests only the selected inputs, leaves the bias unchanged and releases the lines after the reading. A busy or mismatched line blocks that batch. The program samples a level every 15 seconds and can miss short pulses.

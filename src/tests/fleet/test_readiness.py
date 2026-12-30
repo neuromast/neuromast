@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pytest
 
 from neuromast.fleet import Fleet, Program, Site, boards, initialize, managed, peers, preflight
-from neuromast.fleet.models import Ollama
+from neuromast.fleet.models import Generation, Ollama
 from neuromast.fleet.plan import Plan
 from neuromast.fleet.readiness import readiness
 from neuromast.fleet.server import Surface
@@ -103,6 +103,69 @@ def test_peer_and_model_are_checked_separately_without_contacting_devices(
         assert fleet.status()["health"] == "idle"
 
 
+@pytest.mark.parametrize("supervised", [False, True])
+def test_missing_model_needs_restoration_only_on_the_running_revision(
+    tmp_path: Path, supervised: bool
+) -> None:
+    site = example("model", "site")
+    host = site["devices"]["edge"]
+    model = host["models"]["local"]
+    model["allow_pull"] = True
+    if supervised:
+        host["managed_ollama"] = {
+            "executable": "/private/command",
+            "digest": "sha256:" + "b" * 64,
+            "models_dir": "/private/weights",
+        }
+    initialize(tmp_path, Site.model_validate(site))
+    program = Program.model_validate(example("model", "program"))
+    with (
+        Fleet(tmp_path) as fleet,
+        patch.object(Ollama, "_api", side_effect=AssertionError),
+        patch.object(managed, "check_host", return_value=2048),
+        patch.object(managed, "cached", return_value=False) as cache,
+        patch.object(Ollama, "tags", return_value={}) as tags,
+    ):
+        revision = fleet.plan(program)["revision"]
+        fleet.authorize(revision, approve=True)
+        with (
+            patch.object(managed.Runtimes, "client", return_value=Ollama(11434)),
+            patch.object(Ollama, "verify"),
+            patch.object(
+                Ollama,
+                "generate",
+                side_effect=[Generation(label, 0) for label in ("inspect", "wait", "inspect")],
+            ),
+        ):
+            assert fleet.deploy(revision)["outcome"] == "ok"
+        candidate = fleet.plan(program.model_copy(update={"name": "candidate"}))["revision"]
+        assert fleet.deploy(revision)["outcome"] == "already_active"
+        history = fleet.history()
+        with patch.object(managed.Runtimes, "client", side_effect=AssertionError):
+            active = fleet.preflight(revision)
+            assert active["next"] == "resolve_checks"
+            assert active["readiness"]["blocked_steps"] == ["summary"]
+            missing = active["checks"][-1]
+            assert missing["model_state"] == "missing" and not missing["ok"]
+            assert "restore the pinned model" in missing["detail"]
+            staged = fleet.preflight(candidate)
+            assert staged["next"] == "owner_review"
+            assert staged["checks"][-1]["ok"] and staged["readiness"]["blocked_steps"] == []
+            cache.return_value = True
+            tags.return_value = {model["tag"]: model["sha256"]}
+            restored = fleet.preflight(revision)
+            assert restored["checks"][-1]["ok"] and restored["readiness"]["blocked_steps"] == []
+            cache.return_value = False
+            tags.return_value = {}
+            assert fleet.history() == history
+            fleet.stop()
+            stopped = fleet.preflight(revision)
+            assert stopped["next"] == "deploy"
+            assert stopped["checks"][-1]["detail"] == "download on approved deployment"
+            assert stopped["readiness"]["blocked_steps"] == []
+            assert (cache.call_count, tags.call_count) == ((4, 0) if supervised else (0, 4))
+
+
 def test_only_used_pi_channels_and_their_dependants_are_blocked() -> None:
     plan = bound("pi-pico")
     missing = [{"device": "pot", "dependency": "serial", "ok": False}]
@@ -177,11 +240,10 @@ def test_gpio_and_host_failures_follow_their_dependencies_but_clock_blocks_the_s
     initialize(tmp_path, Site.model_validate(site))
     with (
         Fleet(tmp_path) as fleet,
-        patch.object(preflight, "importlib") as libraries,
+        patch.object(preflight.gpio, "available", return_value=fault != "gpiod"),
         patch.object(boards, "host_info", return_value={"pi_zero_2w": fault != "pi_zero_2w"}),
         patch.object(preflight, "_accessible", return_value=fault != "gpio"),
     ):
-        libraries.util.find_spec.return_value = None if fault == "gpiod" else object()
         revision = fleet.plan(Program.model_validate(program))["revision"]
         if fault == "clock":
             fleet.db.execute("UPDATE slot SET last_io=?", (system_clock() + 60_000,))

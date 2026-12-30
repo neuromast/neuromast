@@ -8,9 +8,21 @@ from .schema import Gpio, Obj, Program, Read
 
 def _api() -> Any:
     try:
-        return import_module("gpiod")
-    except ImportError as error:
-        raise ValueError("install neuromast[gpio] on Linux for GPIO inputs") from error
+        api = import_module("gpiod")
+        if callable(api.LineSettings) and callable(api.Chip.request_lines):
+            return api
+    except (ImportError, OSError, AttributeError):
+        pass
+    raise ValueError("install neuromast[gpio] on Linux for the gpiod v2 input API")
+
+
+def available() -> bool:
+    """Check the bindings without opening a GPIO chip or claiming a line."""
+    try:
+        _api()
+    except ValueError:
+        return False
+    return True
 
 
 def describe(path: str) -> Obj:
