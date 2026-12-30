@@ -231,10 +231,21 @@ def _directory(directory: Path) -> Generator[int]:
         os.close(fd)
 
 
+def turn_snapshot(directory: Path) -> tuple[Turn | None, str | None]:
+    """Read the last attempt and any unstarted wake ID from the same checkpoint."""
+    with _directory(directory) as fd:
+        state = Inbox(fd).saved
+    if not state or state.version != 2:
+        return None, None
+    # An unconfirmed attempt retains its own wake until it is settled.
+    if state.pending and (not state.turn or state.turn.id != state.pending.id):
+        return state.turn, state.pending.id
+    return state.turn, None
+
+
 def latest(directory: Path) -> Turn | None:
     """Read one atomically published checkpoint even while a runner is active."""
-    with _directory(directory) as fd:
-        return Inbox(fd).turn
+    return turn_snapshot(directory)[0]
 
 
 @contextmanager

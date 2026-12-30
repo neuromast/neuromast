@@ -87,16 +87,22 @@ Only a separate run record can show that the host started a turn. If the host la
 
 Use this route when the owner has a local program that can start a host turn and check how it ended. For a working example, run `uv run python examples/fleet/rehearse_turn.py` from `src/`. It runs a [read-only MCP client](../../examples/fleet/read_turn.py) against a temporary simulation. The client checks the revision and fresh advice. An unchanged poll starts no second turn. The example uses no model or account.
 
-1. Keep the runner, its interpreter, working directory and dependencies under owner control. Use a trusted absolute executable path. Pin the file's SHA-256 digest as 64 lowercase hexadecimal characters. A pin checks the program file only. Use a dedicated account with the permissions and spending limits you intend. The runner runs as the caller.
-2. Run `neuromast agent run --home SITE --state TURN_INBOX --runner /absolute/program SHA256 --once`. Use a new private directory for this runner. A first check can already see an alert. An idle check returns `receipt` as null. For a gateway, replace `--home SITE` with the loopback URL and token file options from the wait example.
-3. The program receives one wake as JSON on standard input. It gets only PATH and LANG in the environment. Keep the host configuration outside the wake. Use the wake ID as the host's deduplication key. Check current access, revision and freshness through MCP. Keep an independent record of the ID and the host result.
-4. After the host reports success, print exactly `{"completed":"ID"}` with the matching ID and exit with code zero. A queue acceptance is insufficient. Read `neuromast agent receipt --state TURN_INBOX` for the most recent attempt. A completed receipt records the runner's report. Check the host record separately for the actual turn and answer.
+**Choose a new private inbox for this runner.** Reusing a queue inbox is a one-way migration. Reconcile any outstanding delivery with its original receiver first. The first successful `agent run` poll writes format 2 even when `--once` finds no wake. Older clients and the queue commands `wait`, `pending` and `ack` cannot use that inbox.
+
+1. Install an owner-controlled wrapper at an absolute path. The executable must be a regular file of at most 16 MiB, owned by the calling account or root, without group or other write permission. Use the file itself instead of a symlink. Pin its SHA-256 digest as 64 lowercase hexadecimal characters. The pin covers only that file. Protect the interpreter, working directory, host configuration and dependencies separately. The wrapper runs as the caller, so use a dedicated account with appropriate permissions and spending limits.
+2. Run `neuromast agent run --home SITE --state TURN_INBOX --runner /absolute/program SHA256 --once`. A first check can already see an alert. An idle check returns `receipt` as null. For a gateway, replace `--home SITE` with the loopback URL and token file options from the wait example.
+3. Neuromast starts the wrapper directly with no arguments, sets only `PATH` and `LANG`, and sends one JSON wake on standard input. Use the wake ID as the host's deduplication key. Check current access, revision and freshness through MCP. Keep an independent record of the ID and the host result. Neuromast discards standard error.
+4. Wait for the host to finish successfully. Print only `{"completed":"ID"}` with the matching ID on standard output and exit with code zero. Neuromast rejects output above 128 KiB and cleans up the wrapper's process group even on success. A queue acceptance is insufficient. A completed receipt records the wrapper's report. Check the host record separately for the actual turn and answer.
 
 Without `--once`, the command waits for one wake. Use `--turns 3` to serve three turns, one at a time. It prints one JSON line per completion. The limit is 64 per invocation. The default `--timeout 120` bounds each runner in seconds. The wait for a wake can be indefinite. The default `--cooldown 30` sets a minimum pause between runs in the same invocation. A slower source takes precedence. A scheduler must respect `next_poll_ms`, limit restarts and enforce its own total budget.
 
 ### Resolve an uncertain turn
 
-Neuromast records `unconfirmed` before starting the program. You can read the receipt while the runner is active. A timeout, interruption or invalid response leaves the turn blocked. A runner can outlive a killed parent. Check that it has stopped, then compare the exact wake ID with the host log.
+After an interruption, read `neuromast agent receipt --state TURN_INBOX`. This command reads one saved snapshot even while the runner is active. If the original process is still running, check again when it stops. Match the IDs before deciding what to do.
+
+- The optional `staged_id` identifies a saved wake awaiting its first attempt. The accompanying `receipt` is null or belongs to an earlier turn. Resume `agent run` with the same source, inbox and reviewed runner. It handles the saved wake first.
+- An `unconfirmed` receipt blocks further turns. Neuromast saves it before starting the wrapper. A timeout, invalid reply or interruption before completion can leave it in place. A runner can outlive a killed parent. Check that it has stopped, then compare the exact wake ID with the host log before using the table below.
+- A `completed`, `owner_confirmed` or `abandoned` receipt means that ID is settled. The process may have saved the result before losing its terminal output. Do not repeat that turn.
 
 | Host evidence | Owner action |
 |---|---|
@@ -104,7 +110,7 @@ Neuromast records `unconfirmed` before starting the program. You can read the re
 | Verified completion | Use `neuromast agent resolve --state TURN_INBOX ID owner_confirmed`. |
 | The owner has decided to drop this delivery | Use `neuromast agent resolve --state TURN_INBOX ID abandoned`. This closes the wake without asserting success. |
 
-Resolution records the decision and clears the wake together. It never reruns the program. Check any separate device command by its own receipt. A turn inbox uses format 2. Older clients and the queue commands cannot consume it. Reconcile an outstanding queue item with its original receiver before changing modes. Never start a second consumer to repeat an uncertain turn.
+Resolution records the decision and clears the wake together. It never reruns the program. Check any separate device command by its own receipt. Never start a second consumer to repeat an uncertain turn.
 
 ## Recover a lost reply
 

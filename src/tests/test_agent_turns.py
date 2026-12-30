@@ -60,7 +60,8 @@ def test_restart_consumes_pending_turn_once_and_preserves_latest_receipt(
     checkpoint = tmp_path / "inbox" / "state.json"
     old = json.loads(checkpoint.read_text())
     assert old["version"] == 2 and old["turn"] is None
-    assert _call(capsys, "receipt", *state) == {"receipt": None}
+    assert _call(capsys, "receipt", *state) == {"receipt": None, "staged_id": delivery}
+    assert latest(checkpoint.parent) is None
     program, pin = runner(tmp_path)
     _rejected(capsys, "run", *args, "--runner", program, "0" * 64)
     assert not (tmp_path / "turns").exists()
@@ -78,9 +79,39 @@ def test_restart_consumes_pending_turn_once_and_preserves_latest_receipt(
     stamp = checkpoint.stat()
     assert _call(capsys, *command)["receipt"] is None
     assert checkpoint.stat().st_ino == stamp.st_ino
-    assert _call(capsys, "receipt", *state)["receipt"] == receipt
+    assert _call(capsys, "receipt", *state) == {"receipt": receipt}
     _rejected(capsys, "wait", *args)
     assert json.loads((tmp_path / "turns").read_text()) == old["pending"]
+
+
+def test_receipt_reports_an_unstarted_wake_alongside_the_previous_attempt(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    directory = tmp_path / "inbox"
+    state = ["--state", str(directory)]
+    source = identity("sim")
+    first = NotesWake(id="1" * 32, kinds=["wake"], gap=False, more=True)
+    second = NotesWake(id="2" * 32, kinds=["blind"], gap=False, more=False)
+    with locked(directory) as inbox:
+        inbox.for_turns()
+        inbox.save(Checkpoint(source=source, cursor="j1", pending=first))
+        inbox.begin("a" * 64)
+        previous = inbox.finish(first.id, "completed")
+        inbox.save(Checkpoint(source=source, cursor="j2", pending=second))
+
+        # A reader can inspect the saved wake while the poller still holds the lock.
+        checkpoint = directory / "state.json"
+        before = checkpoint.read_bytes()
+        assert _call(capsys, "receipt", *state) == {
+            "receipt": previous.model_dump(),
+            "staged_id": second.id,
+        }
+        assert latest(directory) == previous
+        assert checkpoint.read_bytes() == before
+
+        inbox.begin("a" * 64)
+        assert inbox.turn and inbox.turn.outcome == "unconfirmed"
+        assert _call(capsys, "receipt", *state) == {"receipt": inbox.turn.model_dump()}
 
 
 @pytest.mark.parametrize(
@@ -223,12 +254,14 @@ def test_queue_pending_cannot_be_run_even_after_an_ambiguous_acceptance(
         fleet.deploy(plan["revision"])
     _rejected(capsys, "wait", *flags, "--receiver", *runner(tmp_path, "sys.exit(1)"))
     wake = _call(capsys, "pending", *state)["pending"]
+    assert _call(capsys, "receipt", *state) == {"receipt": None}
     assert json.loads((tmp_path / "turns").read_text()) == wake
     command = ["run", *flags, "--runner", *runner(tmp_path)]
     _rejected(capsys, *command)
     assert json.loads((tmp_path / "turns").read_text()) == wake
     _call(capsys, "ack", wake["id"], *state)
     assert _call(capsys, *command)["receipt"] is None
+    assert _call(capsys, "receipt", *state) == {"receipt": None}
     _rejected(capsys, "wait", *flags)
     with Fleet(home) as fleet:
         fleet.stop()

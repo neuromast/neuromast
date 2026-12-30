@@ -115,11 +115,14 @@ def _run(args: argparse.Namespace) -> Any:
             demo(args.host) if args.action == "demo" else check(args.host, args.home)
         )
 
-    from .inbox import latest, locked
+    from .inbox import locked, turn_snapshot
 
     if args.action == "receipt":
-        turn = latest(args.state)
-        return {"receipt": turn.model_dump() if turn else None}
+        turn, staged_id = turn_snapshot(args.state)
+        report: dict[str, Any] = {"receipt": turn.model_dump() if turn else None}
+        if staged_id is not None:
+            report["staged_id"] = staged_id
+        return report
     if args.action in ("wait", "run"):
         source_home = args.home or args.sim_home
         if source_home and args.state.resolve() == source_home.resolve():

@@ -12,11 +12,12 @@ Put equipment in a safe state and stop the services. Keep a private backup of th
 - An [older pruned journal](docs/safety.md#journal-recovery-and-retention) can block new actions. Preserve the original history and reconcile uncertain commands before proceeding.
 - For an existing fleet, [review interrupted operations](docs/guides/operate-a-site.md#upgrade-an-existing-site) before restarting the watcher.
 
-A queue inbox with an outstanding wake must be reconciled with its original receiver before moving it to turn mode. Use a separate inbox per mode and source. Earlier clients cannot open a turn inbox.
+Use a separate inbox per mode and source. Reusing a queue inbox for `agent run` is a one-way migration. Reconcile any outstanding wake with the original receiver first. Even an idle `run --once` poll writes format 2, which earlier clients and queue commands cannot use.
 
 ### Changes
 
-- [Run a bounded turn](docs/guides/operate-a-site.md#run-a-turn-on-a-wake) with an owner-selected executable. Read the latest receipt even while the runner is active. A missing or invalid completion blocks further turns until local inspection.
+- [Run a bounded turn](docs/guides/operate-a-site.md#run-a-turn-on-a-wake) with an owner-controlled, digest-pinned wrapper that reads a JSON wake on standard input and confirms completion by ID.
+- [Recover an interrupted turn](docs/guides/operate-a-site.md#resolve-an-uncertain-turn) with `agent receipt`. The optional `staged_id` identifies a saved wake awaiting its first attempt. An `unconfirmed` attempt blocks further turns until local inspection.
 - Inspect the [hardware checks](docs/guides/edge-fleet.md#read-the-preflight-result) for each program before deployment. Trace unavailable inputs to affected steps and identify checks that need a physical witness.
 - Separate cycle reservation, device work and publication. A concurrent stop can still cancel the result at the last permission check.
 
